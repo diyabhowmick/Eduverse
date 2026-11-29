@@ -53,6 +53,7 @@ FEATURES = {
     "knowledge_graph": False,
     "school_bulk_upload": True,
     "dark_mode": True,
+    "past_paper_topics": False,  # the reader shows how many past paper questions match each subtopic (past_topics.py)
 }
 
 PERMISSIONS = {

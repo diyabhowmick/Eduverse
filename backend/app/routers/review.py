@@ -469,6 +469,8 @@ def publish(bid: int, body: Decision, db: Session = Depends(get_db), me=Depends(
     b.reviewed_by, b.reviewed_at, b.review_note = me.email, datetime.utcnow(), body.comment.strip()
     from .tests import draft_on_publish
     drafted = draft_on_publish(db, b)
+    from ..past_topics import refresh_book
+    refresh_book(db, b)              # this version's section ids may differ: match the linked packs' papers again
     log(db, me, "review.publish", "book", bid, title=b.title, pages=p["total"], test_drafts=drafted)
     db.commit()
     return {"status": b.status}

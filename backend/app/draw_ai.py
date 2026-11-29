@@ -7,8 +7,11 @@ script is validated, solved, compiled and checked. If anything fails (unreadable
 that cannot be placed, an error from the gate) the model gets its reply back with the findings and one chance
 to fix it. Never more than one: MAX_ATTEMPTS is 2.
 
-The gate's verdict is final. A drawing with an error finding is never final, whatever the model says about it,
-and it is kept as status "rejected" with its findings, as evidence of what the model gets wrong. A skip is a
+The gate can reject but never approve. A drawing with an error finding is rejected, whatever the model says about
+it, and kept as status "rejected" with its findings, as evidence of what the model gets wrong. One that passes is
+stored as "pending": the gate proves a drawing is consistent, not that it answers the question, so only a reviewer
+can make it "approved". (Result.verdict is this run's outcome, not the row's status: "final" there means the
+gate passed it.) A skip is a
 correct answer and creates no drawing. Every model call that answers is recorded as kind "drawing" for the cost
 dashboard; a call that raised has no token count and is not. Nothing here commits: the caller does.
 
@@ -206,7 +209,7 @@ def draw(db, term: str, *, subject="", grade="", paragraph="", definition="", bo
         errors = [f for f in findings if f["severity"] == "error"]
         if not errors:
             res.verdict = "final"
-            res.drawing = _store(db, res, spec, solved, "final", explanation_id)
+            res.drawing = _store(db, res, spec, solved, "pending", explanation_id)   # a reviewer decides the rest
             return res
         last = (spec, solved)
         if attempt == 1:

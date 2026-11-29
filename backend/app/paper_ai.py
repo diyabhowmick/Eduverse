@@ -547,7 +547,10 @@ def read(paper_id: int):
             twice = merge_duplicates(rows)
             missing, lost, _, jumps = numbering(rows)
             # Only now, with every page read, does the earlier attempt get replaced. A failure above keeps it.
-            for q in db.query(Question).filter(Question.paper_id == paper_id).all():
+            old = db.query(Question).filter(Question.paper_id == paper_id).all()
+            from .past_topics import forget_questions
+            forget_questions(db, [q.id for q in old])     # none while the paper is not approved; never leave one behind
+            for q in old:
                 db.delete(q)
             db.flush()
             images, drawn = embedded_images(doc), {}

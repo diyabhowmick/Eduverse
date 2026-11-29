@@ -103,6 +103,12 @@ export default function Reader() {
   const ch = useMemo(() => bk?.chapters.find(c => c.number === chNo), [bk, chNo])
   const loadMine = () => ch && api(`/api/student/study/chapter?book_id=${id}&chapter=${ch.number}`).then(setMine).catch(() => {})
   useEffect(() => { loadMine() }, [ch?.number])
+  // Past paper questions matched to each subtopic, precomputed on the server (past_topics.py). Only asked for when
+  // the setting is on, and only for packs this student owns, so every number shown can be opened and checked.
+  const [past, setPast] = useState({})
+  useEffect(() => { setPast({}); if (bk?.past_topics && ch) api(`/api/student/books/${id}/past-topics?chapter=${ch.number}`).then(setPast).catch(() => {}) }, [bk?.past_topics, ch?.number])
+  const pastHref = sid => `/student/exam/${past[sid].pack}?tab=matched&book=${id}&chapter=${ch.number}&section=${encodeURIComponent(sid)}`
+  const pastWords = p => `${p.n} related question${p.n === 1 ? '' : 's'} in past ${p.exam} papers`
   // Highlights and note markers painted onto the page after it renders.
   useEffect(() => {
     const page = pageRef.current; if (!page || !ch) return
@@ -341,9 +347,10 @@ export default function Reader() {
         <Link to="/student" className="btn ghost sm">My books</Link>
         <div className="sbook">{bk.title}<div className="bar-track" style={{ marginTop: 6 }}><i style={{ width: bk.progress.percent + '%' }} /></div><span className="muted" style={{ fontSize: 12 }}>{bk.progress.percent}% of the book read</span></div>
         <select className="input" value={chNo} onChange={e => setChNo(+e.target.value)}>{bk.chapters.map(c => <option key={c.number} value={c.number}>{c.number ? `Unit ${c.number}: ` : ''}{c.title}</option>)}</select>
-        <div className="stopics">{secs.map(s => { const sep = tail(s) && !sepShown; if (sep) sepShown = true; return <div key={s.id}>{sep && <div className="sep" />}
+        <div className="stopics">{secs.map(s => { const sep = tail(s) && !sepShown; if (sep) sepShown = true; return <div key={s.id} className={past[s.id] ? 'has-past' : undefined}>{sep && <div className="sep" />}
           <a className={'l' + s.level + (cur === s.id ? ' cur' : '') + (bk.progress.sections.includes(s.id) ? ' done' : '')} onClick={() => scrollToSec(pageRef.current, s.id)}>
-            {s.number && <span className="num">{s.number}</span>}{s.title}</a></div> })}</div>
+            {s.number && <span className="num">{s.number}</span>}{s.title}</a>
+            {past[s.id] && <Link className="past-n" to={pastHref(s.id)} title={pastWords(past[s.id])} aria-label={pastWords(past[s.id])}>{past[s.id].n} past Q{past[s.id].n === 1 ? '' : 's'}</Link>}</div> })}</div>
       </nav>
       <article className={'spage ' + look.theme} style={{ '--rs': look.size, '--rl': look.lead }} ref={pageRef} onScroll={onScroll} onMouseUp={onMouseUp}>
         <div className="rbar"><Link to="/student" className="btn ghost sm" aria-label="Back to home"><Icon n="left" s={18} /></Link>
@@ -358,7 +365,13 @@ export default function Reader() {
             <button className="btn ghost sm" onClick={() => setPanel('notes')}><Icon n="note" s={16} />My notes{mine.notes.length ? ` (${mine.notes.length})` : ''}</button>
             {!pageMode && <button className="btn ghost sm" onClick={() => setLookOpen(true)}><Icon n="text" s={16} />Text size and colour</button>}</span></div>
           {pageMode ? <PageView bookId={id} layout={bk.layout} ch={ch} notes={mine.notes} onWord={onPageWord} />
-            : ch.blocks.map(b => <Blk key={b.id} b={b} bookId={id} onWord={onWord} onFig={f => setFigAsk({ f, n: Date.now() })} />)}
+            : ((seen = new Set()) => ch.blocks.flatMap(b => {
+              const blk = <Blk key={b.id} b={b} bookId={id} onWord={onWord} onFig={f => setFigAsk({ f, n: Date.now() })} />
+              // after the first heading of a subtopic that has matches: the full wording, and the way to check it
+              if (b.type !== 'heading' || !past[b.section] || seen.has(b.section)) return [blk]
+              seen.add(b.section)
+              return [blk, <Link key={'past-' + b.id} className="past-chip" to={pastHref(b.section)}><Icon n="note" s={14} />{pastWords(past[b.section])}</Link>]
+            }))()}
           <div className="chap-end">
             <div style={{ flex: 1, minWidth: 200 }}><b>{ch.number ? `End of unit ${ch.number}` : `End of ${ch.title || "the opening pages"}`}</b><div className="muted" style={{ fontSize: 13 }}>{bk.tests?.[ch.number] ? 'Check what stayed with you. Eddie will go through anything you miss.' : bk.practice_packs?.length ? 'Check what stayed with you: try past exam questions from this chapter.' : bk.chapters.find(c => c.number > ch.number) ? 'Well done. On to the next one.' : 'Well done. You have reached the end of this book.'}</div></div>
             {bk.tests?.[ch.number] > 0 && <div className="chap-test"><EddieBot size={34} jet={false} />

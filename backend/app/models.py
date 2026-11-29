@@ -246,6 +246,20 @@ class Question(Base):
                                                                        # the text says where each is printed with [[fig:N]]
 
 
+class QuestionTopic(Base):
+    """The subtopic (section) of a linked textbook that a past paper question is about, found by the words they
+    share (past_topics.py, papers.tag_section). Derived, never edited: written when a paper is approved, a
+    question of an approved paper changes, or the textbook is republished; removed when the paper is reopened."""
+    __tablename__ = "question_topics"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    question_id: Mapped[int] = mapped_column(ForeignKey("questions.id"), index=True)
+    pack_id: Mapped[int] = mapped_column(ForeignKey("books.id"), index=True)   # the exam pack the paper is in
+    book_id: Mapped[int] = mapped_column(ForeignKey("books.id"), index=True)   # the textbook the section belongs to
+    chapter: Mapped[int] = mapped_column(Integer)
+    section: Mapped[str] = mapped_column(String(80))                           # section id in that book's book.json
+    score: Mapped[float] = mapped_column(Float, default=0)
+
+
 class MockAttempt(Base):
     __tablename__ = "mock_attempts"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -410,7 +424,8 @@ class Explanation(Base):
 
 class Drawing(Base):
     """A drawing that goes with an explanation: a script (see draw_spec.py) compiled to SVG and checked by draw_check.py.
-    Reviewed before a student sees it; only a final drawing is shown. explanation_id is empty while a drawing is
+    Reviewed before a student sees it: one that passes the gate waits as pending, and only one a reviewer approves
+    is shown. The gate proves a drawing is consistent, not that it answers the question. explanation_id is empty while a drawing is
     compiled and checked before it is attached to anything."""
     __tablename__ = "drawings"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -421,7 +436,7 @@ class Drawing(Base):
     svg: Mapped[str] = mapped_column(Text, default="")                    # the compiled output
     width: Mapped[int] = mapped_column(Integer, default=0)
     height: Mapped[int] = mapped_column(Integer, default=0)
-    status: Mapped[str] = mapped_column(String(20), default="candidate")  # candidate | final | rejected
+    status: Mapped[str] = mapped_column(String(20), default="pending")    # pending | approved | rejected: the gate sets pending or rejected, a reviewer approved or rejected
     checks: Mapped[list] = mapped_column(JSON, default=list)              # what the gate found: [{severity, code, message}]
     model: Mapped[str] = mapped_column(String(80), default="")           # the model that wrote the script; empty when written by hand
     source: Mapped[str] = mapped_column(String(20), default="authored")   # authored | generated

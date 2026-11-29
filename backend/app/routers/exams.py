@@ -18,6 +18,7 @@ from ..audit import log
 from ..defaults import AI
 from .. import papers as P
 from .. import content as C
+from .. import past_topics as PT
 
 router = APIRouter(prefix="/api/exams", tags=["exams"])
 srouter = APIRouter(prefix="/api/student/exams", tags=["student exams"])
@@ -225,6 +226,7 @@ def add_question(pid: int, body: QIn, db: Session = Depends(get_db), me=Depends(
     q = Question(paper_id=pid, position=(last.position + 1) if last else 0, **{k: v for k, v in body.model_dump().items() if v is not None})
     q.text = q.text or ""
     db.add(q); db.flush()
+    PT.refresh_question(db, q)
     log(db, me, "paper.question_add", "paper", pid)
     db.commit()
     return q_out(q)
@@ -252,6 +254,7 @@ def edit_question(qid: int, body: QIn, db: Session = Depends(get_db), me=Depends
         for bid, num, title, _ in chapter_idx(db, pack):
             if title == q.chapter:
                 q.chapter_ref = {"book_id": bid, "chapter": num}; break
+    PT.refresh_question(db, q)
     log(db, me, "paper.question_edit", "question", qid, fields=list(ch))
     db.commit()
     return q_out(q)
@@ -263,6 +266,7 @@ def delete_question(qid: int, db: Session = Depends(get_db), me=Depends(staff)):
     if not q:
         raise HTTPException(404, "Question not found")
     _editable(db, db.get(QuestionPaper, q.paper_id), me)
+    PT.forget_questions(db, [qid])
     db.delete(q)
     log(db, me, "paper.question_delete", "question", qid)
     db.commit()
@@ -324,6 +328,7 @@ def publish(db, p: QuestionPaper, me):
     pack = db.get(Book, p.book_id)
     p.status, p.reviewed_by = "approved", me.name
     _pack_live(db, p)
+    PT.refresh_paper(db, p)
     log(db, me, "paper.publish", "paper", p.id, pack=pack.title)
     db.commit()
     return paper_out(p)
@@ -517,6 +522,7 @@ def paper_action(pid: int, action: str, body: dict | None = None, db: Session = 
             raise HTTPException(409, "The AI is still working on this paper")
         from ..tidy import tidy_paper
         r = tidy_paper(db, pid, apply=True)
+        PT.refresh_paper(db, p)
         log(db, me, "paper.tidy", "paper", pid, changed=len(r["changed"]), reordered=r["reordered"])
         db.commit()
         return {"changed": len(r["changed"]), "reordered": r["reordered"], "duplicates": r["duplicates"]}
@@ -524,7 +530,8 @@ def paper_action(pid: int, action: str, body: dict | None = None, db: Session = 
         if me.role != "super_admin":
             raise HTTPException(403, "Not allowed for your role")
         qs = db.query(Question).filter(Question.paper_id == pid).all()
-        n = retag(db, db.get(Book, p.book_id), qs); db.commit()
+        n = retag(db, db.get(Book, p.book_id), qs)
+        PT.refresh_paper(db, p); db.commit()
         return {"tagged": n, "of": len(qs)}
     if action not in moves:
         raise HTTPException(404, "Unknown action")
@@ -548,6 +555,7 @@ def paper_action(pid: int, action: str, body: dict | None = None, db: Session = 
         p.reviewed_by, p.review_note = me.name, note
     if action == "approve":
         _pack_live(db, p)
+    PT.refresh_paper(db, p)
     log(db, me, "paper." + action, "paper", pid, note=note)
     db.commit()
     return paper_out(p)
@@ -558,6 +566,7 @@ def delete_paper(pid: int, db: Session = Depends(get_db), me=Depends(sa)):
     p = db.get(QuestionPaper, pid)
     if not p:
         raise HTTPException(404, "Paper not found")
+    PT.forget_questions(db, [q.id for q in db.query(Question.id).filter(Question.paper_id == pid)])
     db.query(Question).filter(Question.paper_id == pid).delete()
     db.delete(p)
     log(db, me, "paper.delete", "paper", pid)
@@ -638,6 +647,26 @@ def pack_topics(bid: int, years: int = 10, db: Session = Depends(get_db), me=Dep
     for q, p in approved_qs(db, bid, years):
         groups[q.chapter or "Not tagged"].append({**q_out(q), "year": p.year, "session": p.session})
     return [{"chapter": c, "questions": v} for c, v in sorted(groups.items(), key=lambda kv: -len(kv[1]))]
+
+
+@srouter.get("/{bid}/matched")
+def pack_matched(bid: int, book: int, chapter: int, section: str, db: Session = Depends(get_db), me=Depends(student)):
+    """The past paper questions counted for one textbook section (past_topics.py), so a student can check the count."""
+    from .student import feature
+    if not feature(db, "past_paper_topics"):
+        raise HTTPException(404, "Not found")
+    owned_pack(db, me, bid)
+    rows = PT.matched_questions(db, bid, book, chapter, section)
+    sec, book_title = {}, ""
+    loaded = PT._load(db, book)
+    if loaded:
+        book_title = loaded[0].title
+        for ch in loaded[1].get("chapters", []):
+            if ch.get("number") == chapter:
+                sec = next((s for s in ch.get("sections", []) if s.get("id") == section), {})
+    return {"section": {"id": section, "number": sec.get("number", ""), "title": sec.get("title", "")},
+            "book": {"id": book, "title": book_title, "chapter": chapter},
+            "questions": [{**q_out(q), "year": p.year, "session": p.session} for q, p in rows]}
 
 
 class RecapIn(BaseModel):

@@ -330,3 +330,111 @@ def tag(question_text: str, idx) -> dict | None:
     if not best or score < 3:
         return None
     return {"book_id": best[0], "chapter": best[1], "title": best[2], "score": score}
+
+
+# ---------------- one level down: which section of a chapter a question is about ----------------
+# Used by past_topics.py to count past paper questions per subtopic. The same word rules as chapter_index() and
+# tag(), applied to the sections of one chapter, with three additions because a section has far fewer words than
+# a chapter and its neighbours share most of them:
+#   - plurals fold ("angles" -> "angle"), here only, so chapter tagging is unchanged;
+#   - a question must share at least SECTION_WORDS distinct words with the section, and those must be at least
+#     SECTION_COVER of all the distinct words the question uses;
+#   - sections are ranked by score times coverage (the share of the question's words the section accounts for), so a
+#     section must explain the question both strongly and broadly, not win on one heavy generic word;
+#   - the best section must clearly beat the runner-up (SECTION_MARGIN), or the question counts for no section.
+# Every rule errs towards counting too few. A missed question costs a student one fewer pointer; a wrong one
+# teaches them that the number cannot be trusted.
+#
+# None of the three numbers was set from data: there were no real past papers linked to a real textbook when this
+# was written. They were set against hand-written cases (backend/tests/test_past_topics.py) and should be tuned
+# once real papers exist, by reading the questions each section gets and the ones it narrowly misses.
+SECTION_MIN = 3          # the same floor tag() uses for a chapter: a lower score is a word or two in passing
+SECTION_WORDS = 2        # one shared word is how "angle of elevation" lands in "Types of angles"; two is the least
+                         # that says the question and the section are about the same thing
+SECTION_COVER = 0.4      # the share of the question's own words the section must account for. Two shared words are
+                         # not enough on their own: "From a point 50 m from the foot of a tower, the angle of elevation
+                         # ..." shares "angle", "point" and "degree" with "Types of angles" (3 of its 8 words, 0.38),
+                         # while the hand-written on-topic questions shared 0.62 to 0.83 of theirs with their own
+                         # section. 0.4 sits just above the stray match: it is the tightest of these numbers.
+                         # The denominator is the question as asked plus its right MCQ option (past_topics._stem),
+                         # never the distractors or the worked solution, which would dilute it. The hand-written
+                         # cases had no options or solutions, so this is the same denominator they were set on.
+SECTION_MARGIN = 1.5     # the best section must rank (score x coverage) half as much again as the next best. Sections of one chapter
+                         # share vocabulary, so a narrow win is usually a coin toss between two neighbours; at 1.5 the
+                         # winner shares clearly more of the question's distinctive words. Raise it for fewer, surer
+                         # counts; at 1.0 every question goes to its argmax, as tag() does for chapters.
+
+
+def _fold(w: str) -> str:
+    return w[:-1] if len(w) > 4 and w.endswith("s") and not w.endswith("ss") else w
+
+
+def _section_words(s) -> list[str]:
+    return [_fold(w) for w in tokens(s)]
+
+
+def section_index(chapter: dict):
+    """One chapter of book.json -> [(section id, number, title, Counter of weighted terms)]: the section's title,
+    the chapter's highlighted words that the section's own text uses, and its text, with words its sibling
+    sections also use counting for less."""
+    sections = chapter.get("sections") or []
+    texts = {s["id"]: [] for s in sections}
+
+    def walk(blocks):
+        for b in blocks:
+            if b.get("type") == "box":
+                walk(b.get("children") or [])
+                continue
+            sid = b.get("section")
+            if sid not in texts:
+                continue
+            if b.get("type") in ("paragraph", "heading", "subheading"):
+                texts[sid].append(b.get("text", ""))
+            elif b.get("type") == "list":
+                texts[sid].extend(i.get("text", "") for i in b.get("items", []))
+    walk(chapter.get("blocks", []))
+    bodies = {sid: Counter(_section_words(" ".join(t))) for sid, t in texts.items()}
+    df = Counter(w for body in bodies.values() for w in body)
+    idx = []
+    for s in sections:
+        c, body = Counter(), bodies[s["id"]]
+        for w in _section_words(s.get("title", "")):
+            c[w] += 3
+        # The highlighted words, by their printed term. The converter also works out each word's other surface
+        # forms (keywords.py, "forms": plural, case, phrasing) and then throws them away; keeping them in book.json
+        # would be a better signal here than the term alone. Not done: it is an upstream change to the converter.
+        # Once per word: "angle" is in three of a geometry chapter's highlighted words, and adding it three times
+        # made that one generic word outweigh everything else a question said.
+        found = set()
+        for k in chapter.get("keywords", []):
+            kw = _section_words(k.get("term", ""))
+            if kw and all(w in body for w in kw):
+                found.update(kw)
+        for w in found:
+            c[w] += 2
+        for w, n in body.items():
+            c[w] += min(n, 3) / df[w]
+        idx.append((s["id"], s.get("number", ""), s.get("title", ""), c))
+    return idx
+
+
+def tag_section(question_text: str, idx) -> dict | None:
+    """The section of one chapter a question is about, or None when no section clearly is (see SECTION_*)."""
+    words = Counter(_section_words(question_text))
+    if not words:
+        return None
+    scored = []
+    for sid, num, title, c in idx:
+        shared = [w for w in words if w in c]
+        score = sum(c[w] * min(words[w], 2) for w in shared)
+        cover = len(shared) / len(words)
+        scored.append((score * cover, score, len(shared), cover, sid, num, title))
+    scored.sort(key=lambda r: -r[0])
+    rank, score, n_shared, cover, sid, num, title = scored[0]
+    if score < SECTION_MIN or n_shared < SECTION_WORDS or cover < SECTION_COVER:
+        return None
+    runner = scored[1][0] if len(scored) > 1 else 0.0
+    if rank < SECTION_MARGIN * runner:
+        return None
+    return {"section": sid, "number": num, "title": title, "score": round(score, 2), "cover": round(cover, 2),
+            "rank": round(rank, 2), "runner_up": round(runner, 2)}

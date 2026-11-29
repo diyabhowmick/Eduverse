@@ -393,7 +393,18 @@ def read_book(bid: int, db: Session = Depends(get_db), me=Depends(student)):
     return {"practice_packs": [{"id": x.id, "title": x.title, "owned": x.id in owned_ids(db, me)} for x in packs],
             "id": b.id, "title": b.title, "board": b.board, "grade": b.grade, "subject": b.subject, "book": data["book"], "toc": data["toc"],
             "chapters": data["chapters"], "progress": {"percent": round(p.percent) if p else 0, "sections": p.sections if p else [], "position": p.position if p else {}},
-            "rules": rules_for(db, me), "tests": test_counts(db, bid), "layout": _layout(b)}
+            "rules": rules_for(db, me), "tests": test_counts(db, bid), "layout": _layout(b),
+            **({"past_topics": True} if feature(db, "past_paper_topics") else {})}
+
+
+@router.get("/books/{bid}/past-topics")
+def past_topics(bid: int, chapter: int, db: Session = Depends(get_db), me=Depends(student)):
+    """How many past paper questions match each section of one chapter, in packs this student owns (past_topics.py).
+    Precomputed: one grouped count, no matching on a page load."""
+    if not feature(db, "past_paper_topics"):
+        raise HTTPException(404, "Not found")
+    from ..past_topics import section_counts
+    return section_counts(db, me, readable_book(db, me, bid), chapter)
 
 
 def _layout(b):

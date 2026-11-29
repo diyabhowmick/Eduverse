@@ -512,3 +512,18 @@ ol.own-labels li.sub, ul.own-labels li.sub { margin-left: 1.8em; }
 [data-theme=dark] .map-node.boss.attempted .disc{background:var(--red);box-shadow:0 3px 0 var(--red-ink),0 7px 16px rgba(224,33,47,.3)}
 [data-theme=dark] .map-chip.gold{border-color:#5A4720;color:#F0C766}
 [data-theme=dark] .map-chip.fire{border-color:#5E3F23;color:#F3AC6B}
+
+/* past paper questions matched to a subtopic (Reader.jsx, past_topics.py). The topic list gets a compact count,
+   the Reading view the full wording; both open the exam pack on the questions counted. */
+.stopics .has-past{display:flex;align-items:center;gap:4px}
+.stopics .has-past>a:first-of-type{flex:1;min-width:0}
+/* .stopics a.past-n: the topic list styles every link in it as a full-width row; this one is a small pill */
+.stopics a.past-n{display:inline-block;flex:none;font-size:11px;font-weight:700;line-height:1.5;color:var(--ink-2);background:var(--bg);
+  border:1px solid var(--line);border-radius:999px;padding:0 7px;white-space:nowrap;text-decoration:none;cursor:pointer}
+.stopics a.past-n:hover{background:var(--bg);border-color:var(--red);color:var(--red)}
+.past-chip{display:inline-flex;align-items:flex-start;gap:6px;max-width:100%;margin:-2px 0 12px;padding:5px 11px;border:1px solid var(--line);
+  border-radius:12px;background:var(--panel);color:var(--ink-2);font-size:13px;font-weight:600;line-height:1.35;text-decoration:none}
+.past-chip svg{flex:none;margin-top:2px;color:var(--red)}
+.past-chip:hover{border-color:var(--red);color:var(--ink)}
+.matched-head{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px 14px;margin-bottom:12px}
+.matched-head p{margin:4px 0 10px;color:var(--ink-3);font-size:13.5px}

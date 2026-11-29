@@ -62,7 +62,7 @@ def test_mock_script_goes_end_to_end_to_a_final_drawing():
     r = draw_ai.draw(db, "right-angled triangle", subject="Maths", grade="8", ai=MOCK)
     assert r.verdict == "final" and r.attempts == 1, (r.verdict, r.findings)
     row = db.query(Drawing).one()
-    assert (row.status, row.source, row.model, row.term) == ("final", "generated", "test", "right-angled triangle")
+    assert (row.status, row.source, row.model, row.term) == ("pending", "generated", "test", "right-angled triangle")
     assert row.svg.startswith("<svg") and "TEST DRAWING (mock model)" in row.svg
     assert [u.kind for u in usage_rows(db)] == ["drawing"]
 
@@ -102,7 +102,7 @@ def test_failure_then_a_good_retry_is_final_after_two_calls():
     db, model = fresh_db(), Model(lying("5 cm"), lying("3 cm"))
     r = draw_ai.draw(db, "right-angled triangle", ai=STUB, ask=model)
     assert model.calls == 2 and r.verdict == "final" and r.attempts == 2
-    assert db.query(Drawing).one().status == "final"
+    assert db.query(Drawing).one().status == "pending"
 
 
 def test_every_call_is_recorded_as_drawing_retries_included():

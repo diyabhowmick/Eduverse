@@ -66,6 +66,24 @@ function Papers({ id, home, onTest }) {
     {!home.papers.length && <div className="card empty">No papers in this window yet</div>}</div>
 }
 
+// The past paper questions the reader counted for one textbook subtopic, so the student can see what the number is made of.
+function Matched({ id, params }) {
+  const q = new URLSearchParams({ book: params.get('book') || '', chapter: params.get('chapter') || '', section: params.get('section') || '' })
+  const { data, error } = useLoad(`/api/student/exams/${id}/matched?${q}`, [q.toString()])
+  if (error) return <div className="card empty">{error}</div>
+  if (!data) return <div className="empty">Loading</div>
+  const s = data.section, name = [s.number, s.title].filter(Boolean).join(' ') || 'this subtopic'
+  return <div>
+    <div className="matched-head">
+      <b>{plural(data.questions.length, 'past paper question')} matched to {name}</b>
+      <p>Matched by the words they share with the subtopic in {data.book.title || 'your textbook'}. The match is automatic, so a few may be off-topic.</p>
+      <Link className="btn sm" to={`/student/read/${data.book.id}?ch=${data.book.chapter}&sec=${encodeURIComponent(s.id)}`}>Back to {name}</Link>
+    </div>
+    {data.questions.map(x => <QuestionCard key={x.id} q={x} pack={id} />)}
+    {!data.questions.length && <div className="card empty">No questions are matched to this subtopic now.</div>}
+  </div>
+}
+
 function Topics({ id, years }) {
   const { data } = useLoad(`/api/student/exams/${id}/topics?years=${years}`, [years])
   const [open, setOpen] = useState(null)
@@ -123,6 +141,7 @@ export default function ExamPack() {
       {tab === 'topics' && <Topics id={id} years={years} />}
       {tab === 'weight' && <Weight home={home} />}
       {tab === 'recap' && <Recap id={id} home={home} />}
+      {tab === 'matched' && <Matched id={id} params={params} />}
     </Page>
   )
 }
