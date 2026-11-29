@@ -439,7 +439,12 @@ class Drawing(Base):
     status: Mapped[str] = mapped_column(String(20), default="pending")    # pending | approved | rejected: the gate sets pending or rejected, a reviewer approved or rejected
     checks: Mapped[list] = mapped_column(JSON, default=list)              # what the gate found: [{severity, code, message}]
     model: Mapped[str] = mapped_column(String(80), default="")           # the model that wrote the script; empty when written by hand
-    source: Mapped[str] = mapped_column(String(20), default="authored")   # authored | generated
+    source: Mapped[str] = mapped_column(String(20), default="authored")   # authored | generated | edited (a reviewer changed the script)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)            # model answers it took: 1, or 2 after the one retry
+    original_script: Mapped[str] = mapped_column(Text, default="")       # the model's own script, kept on a reviewer's first edit
+    reviewed_by: Mapped[str] = mapped_column(String(160), default="")    # who decided (email); empty while only the gate has
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    review_note: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
 
 

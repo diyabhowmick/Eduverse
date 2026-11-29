@@ -49,6 +49,7 @@ const ExamPapers = lazy(() => import('./pages/ExamPapers'))
 const RPapers = lazy(() => import('./pages/reviewer/Papers'))
 const RTests = lazy(() => import('./pages/reviewer/Tests'))
 const RExplain = lazy(() => import('./pages/reviewer/Explanations'))
+const RDrawings = lazy(() => import('./pages/reviewer/Drawings'))
 const RTestBooks = lazy(() => import('./pages/reviewer/Tests').then(m => ({ default: m.TestBooks })))
 const SMap = lazy(() => import('./pages/student/LearningMap'))
 const SNotebook = lazy(() => import('./pages/student/Notebook'))
@@ -103,14 +104,14 @@ function AdminShell() {
   )
 }
 
-const RV_NAV = [['', 'inbox', 'Review queue'], ['explanations', 'book', 'Explanations'], ['tests', 'check', 'Chapter tests'], ['papers', 'job', 'Question papers'], ['history', 'audit', 'Reviewed books']]
+const RV_NAV = [['', 'inbox', 'Review queue'], ['explanations', 'book', 'Explanations'], ['drawings', 'image', 'Drawings'], ['tests', 'check', 'Chapter tests'], ['papers', 'job', 'Question papers'], ['history', 'audit', 'Reviewed books']]
 
 function ReviewerShell() {
   const [n, setN] = useState(0); const loc = useLocation()
   useEffect(() => { api('/api/review/queue').then(q => setN(q.filter(b => b.status === 'in_review' && b.has_content).length)).catch(() => {}) }, [loc.pathname])
   return (
     <Layout nav={RV_NAV} base="/review" role="Reviewer" loginPath="/login/reviewer" counts={{ '': n }}>
-      <Routes><Route index element={<RQueue />} /><Route path="papers" element={<RPapers />} /><Route path="history" element={<RHistory />} /><Route path="books/:id" element={<RWorkspace />} /><Route path="tests" element={<RTestBooks />} /><Route path="tests/:id" element={<RTests />} /><Route path="explanations" element={<RExplain />} /></Routes>
+      <Routes><Route index element={<RQueue />} /><Route path="papers" element={<RPapers />} /><Route path="history" element={<RHistory />} /><Route path="books/:id" element={<RWorkspace />} /><Route path="tests" element={<RTestBooks />} /><Route path="tests/:id" element={<RTests />} /><Route path="explanations" element={<RExplain />} /><Route path="drawings" element={<RDrawings />} /></Routes>
     </Layout>
   )
 }

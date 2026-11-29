@@ -225,6 +225,6 @@ def _store(db, res: Result, spec, solved, status, explanation_id) -> Drawing:
     w, h = (solved["width"], solved["height"]) if solved else (0, 0)      # a script that never solved has no canvas
     row = Drawing(explanation_id=explanation_id, term=res.term[:200], kind="geometry",
                   script=json.dumps(spec) if isinstance(spec, dict) else res.script, svg=res.svg or "",
-                  width=w, height=h, status=status, checks=res.findings, model=res.model, source="generated")
+                  width=w, height=h, status=status, checks=res.findings, model=res.model, source="generated", attempts=res.attempts)
     db.add(row)
     return row

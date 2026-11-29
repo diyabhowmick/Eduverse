@@ -4,7 +4,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from .config import settings
 from .db import Base, engine, SessionLocal
-from .routers import auth, admins, schools, pricing, books, jobs, platform, analytics, school, requests, explain, review, reviewers, student, teacher, pipeline, exams, learn, tests, voice, study, issues, reviewtools
+from .routers import auth, admins, schools, pricing, books, jobs, platform, analytics, school, requests, explain, review, reviewers, student, teacher, pipeline, exams, learn, tests, voice, study, issues, reviewtools, drawings
 from .seed import ensure_core
 from .content import ContentMissing
 from fastapi.middleware.gzip import GZipMiddleware
@@ -119,6 +119,7 @@ def _is_staff(request) -> bool:
 
 app.include_router(reviewtools.router)
 app.include_router(issues.router)  # before books: /api/books/issues must not be read as a book id
+app.include_router(drawings.router)
 for r in (auth, admins, schools, pricing, books, jobs, platform, analytics, school, requests, explain, review, reviewers, student, teacher, pipeline):
     app.include_router(r.router)
 app.include_router(review.public)
