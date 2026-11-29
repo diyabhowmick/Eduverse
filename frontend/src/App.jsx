@@ -61,7 +61,7 @@ const SA_NAV = [
   ['', 'home', 'Overview'], ['add', 'upload', 'Add content'],
   ['__group', 'Content'], ['catalogue', 'book', 'Catalogue'], ['issues', 'shield', 'Flags and issues'], ['processing', 'job', 'Processing'], ['extraction', 'scan', 'Book reading (M1)'], ['figures', 'image', 'Figure redraw (M2)'],
   ['__group', 'People'], ['schools', 'school', 'Organisations'], ['requests', 'inbox', 'Organisation requests'], ['admins', 'admins', 'Admins'], ['reviewers', 'shield', 'Reviewers'],
-  ['__group', 'Business'], ['pricing', 'price', 'Pricing'], ['analytics', 'chart', 'Analytics'], ['usage', 'target', 'AI usage'], ['explanations', 'book', 'Explanations'],
+  ['__group', 'Business'], ['pricing', 'price', 'Pricing'], ['analytics', 'chart', 'Analytics'], ['usage', 'target', 'AI usage'], ['explanations', 'book', 'Explanations'], ['drawings', 'image', 'Drawings'],
   ['__group', 'Settings'], ['ai', 'ai', 'AI settings'], ['platform', 'settings', 'Platform settings'], ['audit', 'audit', 'Audit log'],
 ]
 const AD_NAV = [
@@ -81,7 +81,7 @@ function SuperShell() {
             require("reviewer", "super_admin"), so no new endpoint is involved;
             the page hides its review actions unless the book is in review. */}
         <Route path="books/:id" element={<RWorkspace />} />
-        <Route path="processing" element={<Processing />} /><Route path="ai" element={<AISettings />} /><Route path="usage" element={<AiUsage />} /><Route path="explanations" element={<RExplain />} /><Route path="extraction" element={<M1Settings />} /><Route path="figures" element={<M2Settings />} /><Route path="analytics" element={<Analytics />} />
+        <Route path="processing" element={<Processing />} /><Route path="ai" element={<AISettings />} /><Route path="usage" element={<AiUsage />} /><Route path="explanations" element={<RExplain />} /><Route path="drawings" element={<RDrawings />} /><Route path="extraction" element={<M1Settings />} /><Route path="figures" element={<M2Settings />} /><Route path="analytics" element={<Analytics />} />
         <Route path="platform" element={<Platform />} /><Route path="audit" element={<Audit />} />
       </Routes>
     </Layout>
