@@ -113,6 +113,7 @@ def book(bid: int, db: Session = Depends(get_db), me=Depends(reviewer)):
             "toc": data["toc"], "pages": pages, "progress": progress(db, bid), "report": {k: rep.get(k) for k in ("blocks", "figures", "sections", "ledger")},
             "flags": rep.get("needs_review", []), "m2": C.load_extra(b, "m2_report.json"), "to_choose": sum(choose.values()),
             "flag_options": flag_options(), "missing_pages": missing_pages(db, b), "updating_live": bool(b.live_key) and b.status != "live",
+            **_drawings_waiting(db, b),
             "review_note": b.review_note, "reviewed_by": b.reviewed_by, "reviewed_at": b.reviewed_at}
 
 
@@ -435,6 +436,12 @@ def approve_remaining(bid: int, db: Session = Depends(get_db), me=Depends(review
     return {"approved": n, "held": held, "progress": progress(db, bid)}
 
 
+def _drawings_waiting(db, b: Book) -> dict:
+    """The pending drawings that hold up publishing, shown with the other blockers. Absent with drawings off."""
+    from .drawings import publish_block, pending_for_book
+    return {"pending_drawings": pending_for_book(db, b.id)} if publish_block(db, b) else {}
+
+
 def missing_pages(db, b: Book) -> list[int]:
     """Pages of the original that had content but never made it into the review list."""
     flow = C.load_extra(b, "flow_pages.json") or {}
@@ -463,6 +470,10 @@ def publish(bid: int, body: Decision, db: Session = Depends(get_db), me=Depends(
         raise HTTPException(409, f"Pages {page_list(missing)} of the uploaded book are not in the digital book, so nobody has reviewed them. Send the book back so it can be converted again.")
     from .learn import explain_gate
     block = explain_gate(db, b, me)
+    if block:
+        raise HTTPException(409, block)
+    from .drawings import publish_block
+    block = publish_block(db, b)              # only with drawings_in_prepare on
     if block:
         raise HTTPException(409, block)
     b.status, b.live_at, b.live_key = "live", datetime.utcnow(), b.content_key

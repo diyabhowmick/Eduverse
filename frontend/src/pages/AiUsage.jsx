@@ -77,7 +77,8 @@ export default function AiUsage() {
               return <tr key={b.id}><td><b>{b.title}</b><div className="muted">{b.track === 'exam' ? 'Exam pack' : 'Textbook'}</div></td><td><Tag s={b.status} /></td>
                 <td>{j ? <>{['queued', 'running'].includes(j.status) ? <><div className="bar-track" style={{ maxWidth: 160 }}><i style={{ width: (j.total ? j.done / j.total * 100 : 0) + '%' }} /></div><span className="muted">{j.done} of {j.total}</span></>
                   : <><Tag s={j.status === 'done' ? 'done' : 'failed'}>{j.status === 'done' ? 'Done' : 'Failed'}</Tag> <span className="muted">{j.done} written{j.failed ? `, ${j.failed} failed` : ''}, {num(j.tokens)} tokens, {when(j.finished_at)}</span></>}
-                  {j.error && j.status !== 'running' && <div className="muted" style={{ fontSize: 12 }}>{j.error}</div>}</> : <span className="muted">Never</span>}</td>
+                  {j.error && j.status !== 'running' && <div className="muted" style={{ fontSize: 12 }}>{j.error}</div>}
+                  {j.drawings && <div className="muted" style={{ fontSize: 12 }}>Drawings: {j.drawings.drawn} drawn, {j.drawings.skipped} skipped, {j.drawings.gate_rejected} rejected by the gate{j.drawings.reused ? `, ${j.drawings.reused} reused` : ''}{j.drawings.failed ? `, ${j.drawings.failed} failed` : ''} ({j.drawings.attempted} asked){j.drawings.note && <><br /><b>{j.drawings.note}</b></>}</div>}</> : <span className="muted">Never</span>}</td>
                 <td className="acts"><button className="btn sm" disabled={running} onClick={() => setPrep(b)}>Write ahead</button></td></tr>
             })}</tbody></table></div>
         <div className="row">

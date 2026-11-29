@@ -30,6 +30,7 @@ AI = {
         "match_high": 0.6,           # a student's own question this close to something saved is answered from it, with no model call
         "match_low": 0.28,           # between low and high, the model writes two or three lines that lead into the saved answer
         "embeddings": "local",       # local (free, no model) | openai (text-embedding-3-small, uses the OpenAI key)
+        "drawings_per_book": 40,     # most drawings writing ahead asks the model for, per book, over every run (feature drawings_in_prepare)
     },
 }
 
@@ -53,7 +54,8 @@ FEATURES = {
     "knowledge_graph": False,
     "school_bulk_upload": True,
     "dark_mode": True,
-    "past_paper_topics": False,  # the reader shows how many past paper questions match each subtopic (past_topics.py)
+    "past_paper_topics": False,
+    "drawings_in_prepare": False,  # writing ahead also asks for a drawing per explanation; a pending drawing then holds up publishing  # the reader shows how many past paper questions match each subtopic (past_topics.py)
 }
 
 PERMISSIONS = {

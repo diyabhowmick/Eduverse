@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from ..audit import log
 from ..db import get_db
 from ..draw_ai import judge
-from ..models import Drawing
+from ..models import Book, Drawing, Explanation
 from ..security import require
 
 router = APIRouter(prefix="/api/review/drawings", tags=["drawings"])
@@ -32,6 +32,25 @@ VIEWS = {
     "rejected": lambda q: q.filter(Drawing.status == "rejected", Drawing.reviewed_by != ""),
     "approved": lambda q: q.filter(Drawing.status == "approved"),
 }
+
+
+def pending_for_book(db, book_id: int) -> int:
+    """Drawings on a textbook still waiting for a reviewer. A drawing reaches a book through its explanation."""
+    return db.query(Drawing).join(Explanation, Drawing.explanation_id == Explanation.id).filter(
+        Explanation.book_id == book_id, Drawing.status == "pending").count()
+
+
+def publish_block(db, book: Book) -> str | None:
+    """Why a textbook cannot go live because of its drawings, or None. Only when drawings are made during writing
+    ahead (feature drawings_in_prepare): with the feature off there are none, and nobody is held up by it."""
+    from .student import feature
+    if book.track == "exam" or not feature(db, "drawings_in_prepare"):
+        return None
+    n = pending_for_book(db, book.id)
+    if not n:
+        return None
+    return (f"{n} drawing{'s are' if n != 1 else ' is'} still waiting for a reviewer. Open Drawings, approve or reject "
+            f"{'them' if n != 1 else 'it'}, then publish.")
 
 
 class ScriptIn(BaseModel):
@@ -50,10 +69,10 @@ def _pretty(script: str) -> str:
         return script                # not JSON (a parse failure kept as evidence): show it as the model wrote it
 
 
-def out(d: Drawing) -> dict:
-    return {"id": d.id, "term": d.term, "explanation_id": d.explanation_id, "status": d.status, "svg": d.svg,
+def out(d: Drawing, book=None) -> dict:
+    return {"id": d.id, "term": d.term, "explanation_id": d.explanation_id, "book": book, "status": d.status, "svg": d.svg,
             "width": d.width, "height": d.height, "script": _pretty(d.script), "checks": d.checks or [], "model": d.model,
-            "source": d.source, "attempts": d.attempts, "edited": bool(d.original_script),
+            "source": d.source, "attempts": d.attempts, "edited": bool(d.original_script), "concept_key": d.concept_key,
             "original_script": _pretty(d.original_script) if d.original_script else "",
             "reviewed_by": d.reviewed_by, "reviewed_at": d.reviewed_at, "review_note": d.review_note, "created_at": d.created_at}
 
@@ -69,12 +88,24 @@ def compiled(script: str) -> dict:
 
 
 @router.get("")
-def queue(view: str = "pending", db: Session = Depends(get_db), _=Depends(reviewer)):
+def queue(view: str = "pending", book: int | None = None, db: Session = Depends(get_db), _=Depends(reviewer)):
+    """One view of the queue, with counts for every view. book narrows it to one textbook's drawings (through
+    their explanations), as the publish blocker links to it."""
     if view not in VIEWS:
         raise HTTPException(404, "Unknown view")
-    counts = {k: f(db.query(Drawing)).count() for k, f in VIEWS.items()}
-    rows = VIEWS[view](db.query(Drawing)).order_by(Drawing.created_at.desc(), Drawing.id.desc()).all()
-    return {"counts": counts, "drawings": [out(d) for d in rows]}
+    def base():
+        q = db.query(Drawing)
+        if book is not None:
+            q = q.join(Explanation, Drawing.explanation_id == Explanation.id).filter(Explanation.book_id == book)
+        return q
+    counts = {k: f(base()).count() for k, f in VIEWS.items()}
+    rows = VIEWS[view](base()).order_by(Drawing.created_at.desc(), Drawing.id.desc()).all()
+    eids = {d.explanation_id for d in rows if d.explanation_id}
+    books = {e_id: {"id": b_id, "title": title} for e_id, b_id, title in
+             db.query(Explanation.id, Book.id, Book.title).join(Book, Book.id == Explanation.book_id).filter(Explanation.id.in_(eids or [0]))}
+    b = db.get(Book, book) if book is not None else None
+    return {"counts": counts, "book": {"id": b.id, "title": b.title} if b else None,
+            "drawings": [out(d, books.get(d.explanation_id)) for d in rows]}
 
 
 @router.post("/compile")
