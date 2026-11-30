@@ -13,7 +13,7 @@
 }
 *{box-sizing:border-box}
 html,body,#root{height:100%}
-body{margin:0;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.45;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.45;color:var(--ink);background:var(--page,var(--bg));-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--red);outline-offset:2px}
@@ -46,7 +46,7 @@ a{color:inherit}
 .collapsed .company{display:none}.collapsed .company-mark{display:block}
 .collapsed .brand,.collapsed .nav a span,.collapsed .count,.collapsed .rail-tools span{display:none}
 .rail-tools{display:flex;gap:6px}
-.icon-btn{border:1px solid var(--line);background:var(--bg);border-radius:8px;height:32px;min-width:32px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;cursor:pointer;color:var(--ink-2)}
+.icon-btn{border:1px solid var(--line);background:var(--bg);border-radius:8px;height:32px;min-height:var(--tap,auto);min-width:var(--tap,32px);display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;cursor:pointer;color:var(--ink-2)}
 .icon-btn:hover{color:var(--ink);border-color:var(--line-2)}
 .main{overflow-y:auto;min-width:0}
 .topbar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 28px;height:58px}
@@ -62,8 +62,8 @@ a{color:inherit}
 /* controls */
 .btn{border:1px solid var(--line-2);background:var(--bg);border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:700;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .btn:hover{border-color:var(--ink-3)}
-.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
-.btn.primary:hover{background:var(--red-ink)}
+.btn.primary{background:var(--red);border-color:var(--primary-edge,var(--red));color:var(--primary-ink,#fff)}
+.btn.primary:hover{background:var(--primary-hover,var(--red-ink))}
 .btn.ghost{border-color:transparent;background:none;color:var(--ink-2);padding:6px 8px}
 .btn.ghost:hover{color:var(--ink);background:var(--panel)}
 .btn.danger{color:var(--red);border-color:var(--red-soft)}
@@ -90,10 +90,10 @@ a{color:inherit}
 .switch input:checked+i:before{transform:translateX(16px)}
 
 /* surfaces */
-.card{border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.card{border:1px solid var(--card-edge,var(--line));border-radius:12px;background:var(--bg)}
 .card-h{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
 .card-h h3{margin:0;font-size:15px}
-.card-h .sub{color:var(--ink-3);font-size:13px}
+.card-h .sub{color:var(--ink-3);font-size:calc(13px + var(--fs-step,0px))}
 .card-h .right{margin-left:auto}
 .card-b{padding:16px 18px}
 .stack{display:flex;flex-direction:column;gap:18px}
@@ -354,7 +354,7 @@ span.chip{cursor:default}
 .nav{mask-image:linear-gradient(180deg,#000 calc(100% - 28px),transparent);-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 28px),transparent);padding-bottom:22px}
 @media (max-height:820px){.rail-foot{padding:10px 14px;gap:6px}.rail-foot .tagline{display:none}.rail-foot .zlogo-img{height:18px}.nav a{padding-top:7px;padding-bottom:7px}}
 .shell.collapsed .rail-tools{flex-direction:column;align-items:center}
-.shell.collapsed .rail-tools .icon-btn{min-width:32px;padding:0 8px}
+.shell.collapsed .rail-tools .icon-btn{min-width:var(--tap,32px);padding:0 8px}
 /* buttons that are disabled for a reason look it */
 .btn:disabled[title]{cursor:help}
 /* remove (x) sits top-left of a block so it never hides under the edit pen */

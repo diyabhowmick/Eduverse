@@ -9,6 +9,7 @@ import Login from './pages/Login'
 import { LaunchHost } from './Launch'
 import { HOME_CHUNKS } from './homeChunks'
 import { MyAvatar } from './avatars'
+import StatusBar from './pages/student/StatusBar'
 const Dashboard = lazy(HOME_CHUNKS['/sa'])
 const Admins = lazy(() => import('./pages/Admins'))
 const Schools = lazy(() => import('./pages/Schools'))
@@ -132,10 +133,11 @@ function TeacherShell() {
 const ST_NAV = [['', 'home', 'Home'], ['map', 'target', 'Learning map'], ['books', 'book', 'My books'], ['notebook', 'note', 'Notebook'], ['revise', 'repeat', 'Revise'], ['progress', 'chart', 'Progress'], ['store', 'price', 'Store'], ['picture', 'star', 'Your avatar']]
 
 function StudentShell() {
-  const u = auth.user(); const loc = useLocation(); const [due, setDue] = useState(0)
-  useEffect(() => { api('/api/student/study/due').then(r => setDue(r.due)).catch(() => {}) }, [loc.pathname])
+  // One request per page change, as the revise count always was: it also carries the topbar's book, streak and stars.
+  const u = auth.user(); const loc = useLocation(); const [status, setStatus] = useState(null)
+  useEffect(() => { api('/api/student/study/due').then(setStatus).catch(() => {}) }, [loc.pathname])
   return (
-    <Layout nav={ST_NAV} base="/student" role={u?.school || 'Learner'} loginPath="/login/student" collapse={loc.pathname.includes('/read/')} counts={{ revise: due }} avatar={<MyAvatar />}>
+    <Layout nav={ST_NAV} base="/student" role={u?.school || 'Learner'} loginPath="/login/student" collapse={loc.pathname.includes('/read/')} counts={{ revise: status?.due || 0 }} topbar={<StatusBar s={status} />} avatar={<MyAvatar />}>
       <Routes><Route index element={<SHome />} /><Route path="map" element={<SMap />} /><Route path="map/:id" element={<SMap />} /><Route path="books" element={<SBooks />} /><Route path="store" element={<SStore />} /><Route path="notebook" element={<SNotebook />} /><Route path="revise" element={<SRevise />} /><Route path="progress" element={<SProgress />} /><Route path="picture" element={<SPicture />} /><Route path="read/:id" element={<SReader />} /><Route path="exam/:id" element={<SExam />} /><Route path="test/:bid/:ch" element={<STest />} /><Route path="result/:aid" element={<SResult />} /></Routes>
     </Layout>
   )

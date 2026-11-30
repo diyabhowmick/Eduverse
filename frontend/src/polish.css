@@ -11,7 +11,7 @@
 
 body{
   font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
-  font-size:14.5px; line-height:1.55;
+  font-size:calc(14.5px + var(--fs-step,0px)); line-height:1.55;
   font-feature-settings:'cv02','cv03','cv04','ss01';
   letter-spacing:-.006em;
   -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
@@ -42,7 +42,7 @@ body{
 }
 .nav{padding:8px 10px; gap:1px}
 .nav a{
-  color:#A8AEBB; border-radius:var(--r-sm); padding:9px 11px;
+  color:#A8AEBB; border-radius:var(--r-sm); padding:9px 11px; min-height:var(--tap,auto);
   font-weight:500; transition:background .14s var(--ease), color .14s var(--ease);
 }
 .nav a svg{opacity:.72; transition:opacity .14s}
@@ -50,9 +50,9 @@ body{
 .nav a:hover svg{opacity:1}
 .nav a.active{
   background:rgba(255,255,255,.08); color:#fff; font-weight:650;
-  box-shadow:inset 2px 0 0 var(--red);
+  box-shadow:inset 2px 0 0 var(--rail-accent,var(--red));
 }
-.nav a.active svg{opacity:1; color:var(--red)}
+.nav a.active svg{opacity:1; color:var(--rail-accent,var(--red))}
 .nav .count{
   background:var(--red); box-shadow:0 1px 4px rgba(224,33,47,.4);
   font-size:10.5px; padding:2px 7px;
@@ -68,7 +68,7 @@ body{
 /* ---- 4 · the top bar and page head -------------------------- */
 .topbar{
   height:60px; padding:0 30px;
-  background:rgba(255,255,255,.82); backdrop-filter:saturate(180%) blur(12px);
+  background:var(--topbar-bg,rgba(255,255,255,.82)); backdrop-filter:saturate(180%) blur(12px);
 }
 [data-theme=dark] .topbar{background:rgba(22,24,29,.82)}
 .topbar .crumb{font-size:13.5px; font-weight:500}
@@ -81,11 +81,12 @@ body{
 .page-head h1{
   font-size:27px; font-weight:730; letter-spacing:-.032em; line-height:1.18;
 }
-.page-head p{font-size:14.5px; color:var(--ink-3); max-width:68ch; line-height:1.6}
+.page-head p{font-size:calc(14.5px + var(--fs-step,0px)); color:var(--ink-3); max-width:68ch; line-height:1.6}
 
 /* ---- 5 · buttons -------------------------------------------- */
 .btn{
-  border-radius:var(--r-sm); padding:9px 15px; font-weight:600; font-size:13.5px;
+  border-radius:var(--r-sm); padding:9px 15px; font-weight:600; font-size:calc(13.5px + var(--fs-step,0px));
+  min-height:var(--tap,auto); min-width:var(--tap,auto);
   transition:transform .1s var(--ease), box-shadow .16s var(--ease),
              border-color .16s, background .16s;
   box-shadow:0 1px 2px rgba(16,18,24,.04);
@@ -93,34 +94,34 @@ body{
 .btn:hover{border-color:var(--line-2); box-shadow:var(--shadow)}
 .btn:active{transform:translateY(.5px)}
 .btn.primary{
-  background:linear-gradient(145deg,#EC2B38,var(--red));
-  box-shadow:0 1px 2px rgba(224,33,47,.2), 0 4px 14px rgba(224,33,47,.24);
+  background:var(--primary-bg,linear-gradient(145deg,#EC2B38,var(--red)));
+  box-shadow:var(--primary-shadow,0 1px 2px rgba(224,33,47,.2), 0 4px 14px rgba(224,33,47,.24));
 }
-.btn.primary:hover{box-shadow:0 2px 4px rgba(224,33,47,.24), 0 8px 22px rgba(224,33,47,.3)}
+.btn.primary:hover{box-shadow:var(--primary-shadow-hover,0 2px 4px rgba(224,33,47,.24), 0 8px 22px rgba(224,33,47,.3))}
 .btn.ghost{box-shadow:none}
-.btn.sm{padding:6px 11px; font-size:12.5px}
+.btn.sm{padding:6px 11px; font-size:calc(12.5px + var(--fs-step,0px))}
 
 /* ---- 6 · inputs --------------------------------------------- */
 .input,select.input,textarea.input{
-  border-radius:var(--r-sm); padding:9px 12px; font-size:14px;
+  border-radius:var(--r-sm); padding:9px 12px; font-size:calc(14px + var(--fs-step,0px)); min-height:var(--tap,auto);
   transition:border-color .14s, box-shadow .14s; background:var(--bg);
 }
 .input:hover{border-color:var(--line-2)}
 .input:focus{box-shadow:var(--ring)}
-.field label{font-size:12.5px; font-weight:600; letter-spacing:.005em}
+.field label{font-size:calc(12.5px + var(--fs-step,0px)); font-weight:600; letter-spacing:.005em}
 .seg{border-radius:var(--r-sm); overflow:hidden; box-shadow:0 1px 2px rgba(16,18,24,.04)}
-.seg button{font-size:13px; font-weight:550; padding:7px 13px; transition:background .14s}
+.seg button{font-size:calc(13px + var(--fs-step,0px)); font-weight:550; padding:7px 13px; min-height:var(--tap,auto); transition:background .14s}
 .seg button:hover{background:var(--panel)}
 .seg button.on{background:var(--ink); color:var(--bg); font-weight:650}
 
 /* ---- 7 · cards and tables ----------------------------------- */
 .card{
-  border-radius:var(--r); box-shadow:var(--shadow);
+  border-radius:var(--card-r,var(--r)); box-shadow:var(--card-elev,var(--shadow));
   transition:box-shadow .2s var(--ease);
 }
-.card-h{padding:15px 20px}
-.card-h h3{font-size:15px; font-weight:680; letter-spacing:-.012em}
-.card-b{padding:18px 20px}
+.card-h{padding:var(--card-head-pad,15px 20px)}
+.card-h h3{font-size:calc(15px + var(--fs-step,0px)); font-weight:680; letter-spacing:-.012em}
+.card-b{padding:var(--card-pad,18px 20px)}
 .t th{
   font-size:11px; font-weight:700; letter-spacing:.07em; text-transform:uppercase;
   padding:11px 16px; background:var(--panel); color:var(--ink-3);
@@ -133,7 +134,7 @@ body{
 
 /* ---- 8 · tags ----------------------------------------------- */
 .tag{
-  font-size:11.5px; font-weight:650; padding:3px 10px; letter-spacing:.004em;
+  font-size:calc(11.5px + var(--fs-step,0px)); font-weight:650; padding:3px 10px; letter-spacing:.004em;
   border:1px solid transparent;
 }
 .tag.ok{border-color:rgba(31,122,77,.18)}
@@ -237,7 +238,8 @@ body{
 }
 .mono{font-family:'JetBrains Mono',ui-monospace,monospace; font-size:12.5px}
 .muted{color:var(--ink-3)}
-.sub,.tagline,.hint{font-size:12.5px}
+.sub,.hint{font-size:calc(12.5px + var(--fs-step,0px))}
+.tagline{font-size:12.5px}
 
 /* ---- 16 · the reader —  made for reading, not scanning -------
    A serif at a generous measure. Someone reads a chapter here;
