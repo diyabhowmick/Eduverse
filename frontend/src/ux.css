@@ -105,7 +105,7 @@ body[data-immersive] .main{padding-bottom:0}
 .today>div{display:flex;align-items:center;gap:14px;padding:var(--card-pad,14px 16px);border:1px solid var(--card-edge,var(--line));border-radius:var(--card-r,14px);background:var(--bg);box-shadow:var(--card-elev,none)}
 .today .v{font-size:22px;font-weight:750;letter-spacing:-.02em;line-height:1.1}
 .today .l{font-size:calc(12.5px + var(--fs-step,0px));color:var(--ink-3)}
-.today .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--panel);color:var(--red);flex:none}
+.today .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--panel);color:var(--deco-ink,var(--red));flex:none}
 @media (max-width:760px){.today{grid-template-columns:1fr}}
 .linkbtn{background:none;border:0;padding:0;color:var(--red);font:inherit;font-size:12.5px;font-weight:650;cursor:pointer}
 .suggest{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}

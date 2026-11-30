@@ -33,6 +33,9 @@
   --primary-shadow:0 1px 2px rgba(16,18,24,.12),0 4px 14px rgba(16,18,24,.14);
   --primary-shadow-hover:0 2px 4px rgba(16,18,24,.14),0 8px 22px rgba(16,18,24,.2);
   --primary-shadow-lg:0 8px 20px -10px rgba(16,18,24,.55);
+  /* Home's decorative icons are neutral, and a primary action written as text ("Continue") is ink. Badge counts
+     stay red: "3 things need you" is meaning, not decoration. */
+  --deco-ink:var(--ink-2); --deco-soft:var(--panel); --text-action:var(--ink);
 }
 
 /* light only: a warm off-white page, with warm lines and panels to match. Cards and inputs stay white (--bg), so

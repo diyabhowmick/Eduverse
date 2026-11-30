@@ -103,7 +103,7 @@ mark.uhl{color:inherit;border-radius:3px;padding:0 1px;cursor:pointer;animation:
 .rv-peek-q{font-size:22px;font-weight:800;color:var(--ink);letter-spacing:-.02em;line-height:1.25;max-width:420px}
 .rv-home{display:flex;gap:14px;align-items:center;padding:var(--card-pad,16px 18px);border:1px solid var(--card-edge,var(--line));border-radius:var(--card-r,18px);box-shadow:var(--card-elev,none);background:var(--bg);color:inherit;text-decoration:none;transition:transform .25s,box-shadow .25s}
 .rv-home:hover{transform:translateY(-2px);box-shadow:var(--lift)}.rv-home>div{flex:1}.rv-home .muted{font-size:13px}
-.rv-home-ic{width:44px;height:44px;border-radius:12px;background:var(--red-soft);color:var(--red);display:grid;place-items:center;flex:none}
+.rv-home-ic{width:44px;height:44px;border-radius:12px;background:var(--deco-soft,var(--red-soft));color:var(--deco-ink,var(--red));display:grid;place-items:center;flex:none}
 /* the flashcard */
 .rv-session{max-width:640px;margin:0 auto;display:grid;gap:14px}
 .rv-prog{height:6px;border-radius:4px;background:var(--panel);overflow:hidden}.rv-prog i{display:block;height:100%;background:var(--red);transition:width .4s var(--ease-out)}

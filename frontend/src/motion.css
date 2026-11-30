@@ -124,7 +124,7 @@ a.tile:hover .tile-cover .cover-card{transform:scale(1.015)}
 .cont-card:hover{transform:translateY(-3px);box-shadow:var(--lift);border-color:var(--line-2)}
 .cont-card .cover-card.sm{width:64px;border-radius:9px}
 .cont-b{flex:1;min-width:0;display:grid;gap:2px}.cont-b b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cont-b .muted{font-size:12.5px}
-.cont-go{font-size:12.5px;font-weight:700;color:var(--red)}
+.cont-go{font-size:12.5px;font-weight:700;color:var(--text-action,var(--red))}
 .cont-card:hover .cont-go{text-decoration:underline}
 
 /* ---- reviewer explanations: list on the left, book and explanation side by side ---- */
