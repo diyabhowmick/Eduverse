@@ -156,10 +156,10 @@
 /* ---------------- store: one segment ---------------- */
 .sx-head{display:flex;align-items:center;gap:14px;margin-bottom:18px;flex-wrap:wrap}
 .sx-head h1{font-size:clamp(26px,3.6vw,36px);letter-spacing:-.035em;margin:0}
-.sx-back{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;cursor:pointer;color:var(--ink);transition:transform .3s cubic-bezier(.22,1,.36,1)}
+.sx-back{width:var(--tap,40px);height:var(--tap,40px);border-radius:50%;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;cursor:pointer;color:var(--ink);transition:transform .3s cubic-bezier(.22,1,.36,1)}
 .sx-back:hover{transform:translateX(-3px);border-color:var(--ink-3)}
 .sx-scrub{position:relative;display:inline-flex;gap:2px;padding:4px;border-radius:999px;background:var(--panel);border:1px solid var(--line);overflow-x:auto;max-width:100%;scrollbar-width:none}
-.sx-scrub button{position:relative;z-index:1;border:0;background:none;font:inherit;font-weight:700;font-size:14px;color:var(--ink-2);padding:8px 16px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:color .3s}
+.sx-scrub button{position:relative;z-index:1;min-height:var(--tap,auto);border:0;background:none;font:inherit;font-weight:700;font-size:14px;color:var(--ink-2);padding:8px 16px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:color .3s}
 .sx-scrub button.on{color:#fff}
 .sx-scrub .sx-pill{position:absolute;z-index:0;top:4px;bottom:4px;border-radius:999px;background:var(--red);box-shadow:0 4px 14px rgba(224,33,47,.35);transition:left .45s cubic-bezier(.22,1,.36,1),width .45s cubic-bezier(.22,1,.36,1)}
 .sx-shelf{position:relative;margin:26px 0 8px;padding:10px 18px 0;animation:sx-slide .5s cubic-bezier(.22,1,.36,1) both}

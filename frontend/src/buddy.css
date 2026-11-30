@@ -1,5 +1,5 @@
 /* Eddie, the study buddy on the student home */
-.buddy{position:relative;display:grid;grid-template-columns:150px 1fr;gap:6px 22px;padding:22px 24px 20px;border:1px solid var(--line);border-radius:18px;
+.buddy{position:relative;display:grid;grid-template-columns:150px 1fr;gap:6px 22px;padding:22px 24px 20px;border:1px solid var(--card-edge,var(--line));border-radius:var(--card-r,18px);
   background:radial-gradient(120% 140% at 0% 0%,var(--red-soft) 0%,transparent 42%),var(--bg);box-shadow:0 1px 2px rgba(16,18,24,.04),0 12px 32px -18px rgba(16,18,24,.18);overflow:hidden}
 .bd-bot{position:relative;display:flex;align-items:flex-start;justify-content:center;padding-top:8px}
 .bd-bot .eddie-svg{position:relative;z-index:1;filter:drop-shadow(0 10px 14px rgba(156,14,24,.22))}
@@ -13,7 +13,7 @@
 .bd-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .bd-head b{font-size:17px}.bd-head span{margin-left:8px;font-size:12.5px;color:var(--red);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
 .bd-tools{display:flex;gap:6px}
-.bd-icon{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;cursor:pointer;color:var(--ink-2);transition:border-color .2s,color .2s}
+.bd-icon{width:var(--tap,34px);height:var(--tap,34px);border-radius:50%;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;cursor:pointer;color:var(--ink-2);transition:border-color .2s,color .2s}
 .bd-icon:hover{border-color:var(--red);color:var(--red)}.bd-icon:disabled{opacity:.4;cursor:default}
 .bd-icon.off{color:var(--ink-3)}
 .bd-icon svg,.bd-mic svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -81,7 +81,7 @@
 @media (max-width:520px){.rd-panel{width:calc(100vw - 24px);max-height:72vh}.rd-bot{width:64px;height:68px}}
 @media (max-width:900px){.reddie{bottom:calc(74px + env(safe-area-inset-bottom))}.rd-panel{max-height:calc(100vh - 220px)}}
 /* figures: Ask Eddie button, and the figure card inside his panel */
-.fig-ask{display:inline-flex;align-items:center;gap:5px;margin-left:10px;padding:3px 10px 3px 5px;border-radius:20px;border:1px solid var(--line);background:var(--bg);
+.fig-ask{display:inline-flex;min-height:var(--tap,auto);align-items:center;gap:5px;margin-left:10px;padding:3px 10px 3px 5px;border-radius:20px;border:1px solid var(--line);background:var(--bg);
   color:var(--ink-2);font:inherit;font-size:12px;font-weight:700;cursor:pointer;vertical-align:middle;transition:border-color .2s,color .2s}
 .fig-ask:hover{border-color:var(--red);color:var(--red)}
 .fig-ask .eddie-svg .ed-float{animation:none}

@@ -455,6 +455,28 @@ def _test_stars(score: int, out_of: int) -> int:
     return 3 if pct >= 0.9 else 2 if pct >= 0.7 else 1 if pct >= 0.5 else 0
 
 
+def topbar_status(db, me) -> dict:
+    """What the student's topbar shows: the book they are in and its unit, their reading streak, and their stars from
+    unit tests. It rides on /study/due, which the student shell asks on every page change, so it stays a few indexed
+    queries and never opens a book's content: the unit is the number the reader saved, not its title."""
+    from ..models import ChapterAttempt
+    reading, ids = None, owned_ids(db, me)
+    if ids:
+        for p in db.query(StudentProgress).filter(StudentProgress.user_id == me.id, StudentProgress.book_id.in_(list(ids)),
+                                                  StudentProgress.last_read.isnot(None)).order_by(StudentProgress.last_read.desc()):
+            b = db.get(Book, p.book_id)
+            if b and C.serving(b) and C.reader_key(b):         # what Home's "continue" would open
+                reading = {"book_id": b.id, "title": b.title, "unit": (p.position or {}).get("chapter")}
+                break
+    best = {}                                                   # the map's rule: each unit's best finished test
+    for a in db.query(ChapterAttempt).filter(ChapterAttempt.user_id == me.id, ChapterAttempt.finished_at.isnot(None),
+                                             ChapterAttempt.level != "daily"):
+        k = (a.book_id, a.chapter)
+        if k not in best or a.score > best[k].score:
+            best[k] = a
+    return {"reading": reading, "streak": streak_days(db, me.id), "stars": sum(_test_stars(a.score, a.total) for a in best.values())}
+
+
 @router.get("/books/{bid}/map")
 def learning_map(bid: int, db: Session = Depends(get_db), me=Depends(student)):
     """The book as a road: one stretch per chapter, one stop per section.

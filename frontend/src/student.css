@@ -1,0 +1,93 @@
+/* ============================================================
+   The student portal.
+
+   Layout writes the portal on <html> (data-portal, beside data-theme), and :root[data-portal="student"] is the
+   one way the CSS asks "is this the student portal". It is <html> and not .shell because sheets and the test
+   screen are portalled to <body>, outside .shell, and need the same values.
+
+   Almost everything here is a token. The shared rules read each one with the value they always had as the
+   fallback (font-size:calc(13.5px + var(--fs-step,0px)), padding:var(--card-pad,18px 20px) and so on), so a
+   portal that defines none of them computes exactly what it did before. The few rules at the end are scoped
+   to the student portal and have no counterpart elsewhere.
+   ============================================================ */
+
+/* both themes */
+:root[data-portal="student"]{
+  /* type one step up: the UI's 13px becomes 15px, body text 14.5px becomes 16.5px. The reader's own scale is SIZES in
+     Reader.jsx. Text a component sets in its own px, outside the shared rules, keeps its size. */
+  --fs-step:2px;
+
+  /* air: cards breathe, and sit on soft elevation instead of a border */
+  --card-r:20px; --card-pad:24px; --card-head-pad:18px 24px;
+  --card-edge:transparent;
+  --card-elev:0 1px 2px rgba(60,44,28,.05),0 8px 24px rgba(60,44,28,.08);
+
+  /* nothing tappable under 44px */
+  --tap:44px;
+
+  /* red means progress: the active page and ordinary primary buttons are ink. The rail is dark in both themes, so
+     its ink is white. */
+  --rail-accent:#fff;
+  --nav-accent:var(--ink); --nav-accent-text:var(--bg); --nav-accent-soft:var(--panel); --nav-accent-ink:var(--ink);
+  --primary-bg:var(--ink); --primary-edge:var(--ink); --primary-ink:var(--bg); --primary-hover:var(--ink-2);
+  --primary-shadow:0 1px 2px rgba(16,18,24,.12),0 4px 14px rgba(16,18,24,.14);
+  --primary-shadow-hover:0 2px 4px rgba(16,18,24,.14),0 8px 22px rgba(16,18,24,.2);
+  --primary-shadow-lg:0 8px 20px -10px rgba(16,18,24,.55);
+  /* Home's decorative icons are neutral, and a primary action written as text ("Continue") is ink. Badge counts
+     stay red: "3 things need you" is meaning, not decoration. */
+  --deco-ink:var(--ink-2); --deco-soft:var(--panel); --text-action:var(--ink);
+}
+
+/* light only: a warm off-white page, with warm lines and panels to match. Cards and inputs stay white (--bg), so
+   they lift off the page. Dark mode is untouched, the map's dusk colours included. */
+:root[data-portal="student"]:not([data-theme="dark"]){
+  --page:#FAF8F5; --panel:#F4F0EA; --line:#EAE4DA; --line-2:#DCD4C7;
+  --topbar-bg:rgba(250,248,245,.86); --tabbar-bg:rgba(250,248,245,.94);
+}
+
+/* dark: elevation alone would vanish on a dark page, so a faint edge carries it */
+:root[data-portal="student"][data-theme="dark"]{
+  --card-elev:0 0 0 1px rgba(255,255,255,.06),0 10px 28px rgba(0,0,0,.35);
+  --primary-shadow:0 1px 2px rgba(0,0,0,.3); --primary-shadow-hover:0 4px 14px rgba(0,0,0,.4); --primary-shadow-lg:0 8px 20px -10px rgba(0,0,0,.6);
+}
+
+/* On the dark hero cards (Home, Revise) ink would disappear in light mode: there the button is the light one. */
+:root[data-portal="student"] :is(.hero,.rv-today) .btn.primary{
+  --primary-bg:#fff; --primary-edge:#fff; --primary-ink:#15171C; --primary-hover:#E6E8EC;
+}
+
+/* ---- the topbar: where the student is, their streak and their stars (StatusBar.jsx) ---- */
+.st-bar{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.st-book{display:inline-flex;align-items:center;gap:8px;min-width:0;min-height:44px;padding:0 12px 0 10px;margin-left:-10px;
+  border-radius:12px;color:var(--ink);text-decoration:none;font-weight:650}
+.st-book:hover{background:var(--panel)}
+.st-book svg{flex:none;color:var(--ink-3)}
+.st-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-unit{flex:none;color:var(--ink-3);font-weight:600}
+.st-unit:before{content:"·";margin-right:8px}
+.st-pill{flex:none;display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:999px;
+  background:var(--panel);color:var(--ink-2);white-space:nowrap}
+.st-pill b{font-weight:750;color:var(--ink)}
+.st-pill svg{color:var(--ink-3)}
+.st-pill.on svg{color:var(--red)}                                 /* the streak is progress */
+.st-pill.star.on svg{color:#C88A00;fill:#F5C445}                  /* the map's gold */
+@media (max-width:900px){
+  .st-bar{gap:6px}
+  .st-book{padding:0 8px;margin-left:-8px}.st-book svg{display:none}
+  .st-pill{padding:0 9px;gap:4px}.st-l{display:none}
+  /* on phones Sign out is in the More menu: the topbar's room goes to the book's name */
+  :root[data-portal="student"] .topbar .who .btn{display:none}
+}
+/* The phone tab bar keeps its 11px labels: a fifth of a 390px screen fits "Learning map" at 11px and not at 12px. */
+
+/* ---- the reader has no topbar (Layout drops it with collapse), so the book takes the full height ---- */
+.shell.no-top .sreader{height:100vh}
+
+/* ---- targets that cannot simply be made 44px tall ---- */
+/* "Change" sits in a line of small text: the tappable area grows, the line does not */
+:root[data-portal="student"] .linkbtn{position:relative}
+:root[data-portal="student"] .linkbtn:after{content:"";position:absolute;left:-6px;right:-6px;top:50%;height:44px;margin-top:-22px}
+/* the book names on Progress are links in a table-like row */
+:root[data-portal="student"] .acc a{display:inline-flex;align-items:center;min-height:var(--tap)}
+/* the narrow rail (the reader) is 68px wide: its foot gives the 44px buttons room */
+:root[data-portal="student"] .shell.collapsed .rail-foot{padding-left:12px;padding-right:12px}

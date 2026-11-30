@@ -415,7 +415,9 @@ def chapter_view(book_id: int, chapter: int, db: Session = Depends(get_db), me=D
 
 @router.get("/due")
 def due(db: Session = Depends(get_db), me=Depends(student)):
-    return summary(db, me.id)
+    """Asked by the student shell on every page change: the menu's count of cards due, and the topbar's status."""
+    from .student import topbar_status
+    return {**summary(db, me.id), **topbar_status(db, me)}
 
 
 def summary(db, uid) -> dict:

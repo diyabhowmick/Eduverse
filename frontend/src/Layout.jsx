@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { auth } from './api'
 import { Icon, Sheet } from './ui'
@@ -10,12 +10,19 @@ export function ZLogo({ theme }) {
 
 // nav: [path, icon, label] items, with optional ['__group', 'Heading'] entries to group the menu.
 // avatar: what the round badge in the topbar shows; without it, the first letter of the name.
-export default function Layout({ nav, base, role, loginPath, counts = {}, badge, collapse = false, avatar, children }) {
+// topbar: what the topbar shows in place of the mark, the crumb and the email. collapse: the menu stays narrow and
+// there is no topbar at all (the reader).
+export default function Layout({ nav, base, role, loginPath, counts = {}, badge, topbar, collapse = false, avatar, children }) {
   const [collapsed, setCollapsed] = useState(localStorage.getItem('ev_rail') === '1')
   const [theme, setTheme] = useState(localStorage.getItem('ev_theme') || 'light')
   const [more, setMore] = useState(false)
   const [peek, setPeek] = useState(false)   // pages that keep the menu narrow (the reader) can still open it for a moment
   const go = useNavigate(); const loc = useLocation(); const user = auth.user()
+  // Which portal this is (/student -> student, /sa -> sa), for CSS: :root[data-portal="student"] scopes the student
+  // portal's tokens (student.css). It goes on <html>, beside data-theme, not on .shell: sheets and the test screen are
+  // portalled to <body>, outside .shell, and need the same tokens. Set before paint, so nothing flashes.
+  const portal = base.split('/')[1]
+  useLayoutEffect(() => { document.documentElement.dataset.portal = portal; return () => { delete document.documentElement.dataset.portal } }, [portal])
   useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem('ev_theme', theme) }, [theme])
   useEffect(() => { localStorage.setItem('ev_rail', collapsed ? '1' : '0') }, [collapsed])
   useEffect(() => { setMore(false); setPeek(false) }, [loc.pathname])
@@ -30,7 +37,7 @@ export default function Layout({ nav, base, role, loginPath, counts = {}, badge,
   const tabs = items.length <= 5 ? items : [...items.slice(0, 4), ['__more', 'menu', 'More']]
   const moreCount = items.slice(4).reduce((n, [p]) => n + (counts[p] || 0), 0)
   return (
-    <div className={'shell' + ((collapse ? !peek : collapsed) ? ' collapsed' : '')}>
+    <div className={'shell' + ((collapse ? !peek : collapsed) ? ' collapsed' : '') + (collapse ? ' no-top' : '')}>
       <aside className="rail">
         <div className="rail-top"><img className="mark-img" src="/brand/eduverse_mark.png" alt="EduVerse" /><div className="brand">EduVerse<small>{role}</small></div></div>
         <nav className="nav" aria-label="Main">
@@ -50,12 +57,12 @@ export default function Layout({ nav, base, role, loginPath, counts = {}, badge,
         </div>
       </aside>
       <main className="main">
-        <header className="topbar">
-          <img className="topbar-mark" src="/brand/eduverse_mark.png" alt="EduVerse" />
-          {badge}<span className="crumb">{role}</span><span className="crumb-sep">/</span><b>{current[2]}</b>
-          <div className="who"><span>{user?.email}</span><div className="avatar" title={user?.email}>{avatar || (user?.name || 'U')[0]}</div>
+        {!collapse && <header className="topbar">
+          {topbar || <><img className="topbar-mark" src="/brand/eduverse_mark.png" alt="EduVerse" />
+            {badge}<span className="crumb">{role}</span><span className="crumb-sep">/</span><b>{current[2]}</b></>}
+          <div className="who">{!topbar && <span>{user?.email}</span>}<div className="avatar" title={user?.email}>{avatar || (user?.name || 'U')[0]}</div>
             <button className="btn ghost" onClick={signOut} title="Sign out" aria-label="Sign out"><Icon n="out" s={16} /></button></div>
-        </header>
+        </header>}
         <div className="route-fx" key={loc.pathname}><ErrorBoundary where={loc.pathname}><Suspense fallback={<div className="empty" style={{ padding: 40 }}>Loading</div>}>{children}</Suspense></ErrorBoundary></div>
       </main>
       <nav className="tabbar" aria-label="Main">

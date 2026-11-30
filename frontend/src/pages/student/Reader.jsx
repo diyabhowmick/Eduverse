@@ -12,12 +12,15 @@ import { listShape } from '../../listlabels'
 import PageView from './PageView'
 import '../../pageview.css'
 
-const SIZES = [['15.5px', 'Small'], ['17.5px', 'Medium'], ['19.5px', 'Large'], ['22px', 'Extra large']]
+const SIZES = [['17px', 'Small'], ['19px', 'Medium'], ['21px', 'Large'], ['23.5px', 'Extra large']]
+// The scale moved up one step. A size saved from the old scale keeps its place on the new one (Medium stays Medium).
+const OLD_SIZES = ['15.5px', '17.5px', '19.5px', '22px']
+const onScale = look => (OLD_SIZES.includes(look.size) ? { ...look, size: SIZES[OLD_SIZES.indexOf(look.size)][0] } : look)
 const LEADS = [['1.6', 'Close'], ['1.8', 'Normal'], ['2.05', 'Loose']]
 const THEMES = [['', 'Light'], ['warm', 'Warm paper'], ['night', 'Night']]
 // `big` is "always open explanations in the large view" — it sits with the student's other
 // reader settings because that is where text size and colour already live.
-const loadLook = () => { try { return { size: '17.5px', lead: '1.8', theme: '', big: false, ...JSON.parse(localStorage.getItem('ev_reader') || '{}') } } catch { return { size: '17.5px', lead: '1.8', theme: '', big: false } } }
+const loadLook = () => { try { return onScale({ size: '19px', lead: '1.8', theme: '', big: false, ...JSON.parse(localStorage.getItem('ev_reader') || '{}') }) } catch { return { size: '19px', lead: '1.8', theme: '', big: false } } }
 
 // Desktop split between the book and the side panel (explain, notes, saved, mistakes): the share of their combined
 // width the panel takes. It opens wider than the book, since the explanation is what a tap asked for, and the
