@@ -437,9 +437,12 @@ def approve_remaining(bid: int, db: Session = Depends(get_db), me=Depends(review
 
 
 def _drawings_waiting(db, b: Book) -> dict:
-    """The pending drawings that hold up publishing, shown with the other blockers. Absent with drawings off."""
+    """The pending drawings and recaps that hold up publishing, shown with the other blockers. Each is absent with
+    its feature off."""
     from .drawings import publish_block, pending_for_book
-    return {"pending_drawings": pending_for_book(db, b.id)} if publish_block(db, b) else {}
+    from .recaps import publish_block as recap_block, pending_for_book as recaps_pending
+    return {**({"pending_drawings": pending_for_book(db, b.id)} if publish_block(db, b) else {}),
+            **({"pending_recaps": recaps_pending(db, b)} if recap_block(db, b) else {})}
 
 
 def missing_pages(db, b: Book) -> list[int]:
@@ -473,7 +476,8 @@ def publish(bid: int, body: Decision, db: Session = Depends(get_db), me=Depends(
     if block:
         raise HTTPException(409, block)
     from .drawings import publish_block
-    block = publish_block(db, b)              # only with drawings_in_prepare on
+    from .recaps import publish_block as recap_block
+    block = publish_block(db, b) or recap_block(db, b)   # each only with its feature on (drawings_in_prepare, recaps_in_prepare)
     if block:
         raise HTTPException(409, block)
     b.status, b.live_at, b.live_key = "live", datetime.utcnow(), b.content_key

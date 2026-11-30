@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { PageRecaps } from './Recap'
 
 /* Page view: the printed page exactly as the textbook prints it, with the book's real text laid over it.
 
@@ -94,7 +95,8 @@ function Page({ bookId, n, w, h, approx, kwRes, quotes, anchors, onWord }) {
   </div>
 }
 
-export default function PageView({ bookId, layout, ch, notes, onWord }) {
+// recaps: {sections, pages} from /recaps. Under each page, the key points of the sections printed on it.
+export default function PageView({ bookId, layout, ch, notes, onWord, recaps }) {
   // The pages this unit spans, from the blocks that came from them.
   const pages = useMemo(() => {
     let lo = Infinity, hi = -Infinity
@@ -120,7 +122,8 @@ export default function PageView({ bookId, layout, ch, notes, onWord }) {
   const kwRes = useMemo(() => (ch.keywords || []).map(k => ({ id: k.id, re: new RegExp(`(?<![A-Za-z])${esc(k.key || k.term)}(?:s|es)?(?![A-Za-z])`, 'i') })), [ch])
   const quotes = useMemo(() => (notes || []).filter(x => x.quote && x.quote.length >= 3).map(x => ({ text: x.quote.toLowerCase().slice(0, 120), color: x.color || 'yellow' })), [notes])
   return <div className="pv-wrap">
-    {pages.map(p => <Page key={p.n} n={p.n} w={p.w} h={p.h} approx={p.approx} bookId={bookId} kwRes={kwRes} quotes={quotes} onWord={onWord} anchors={anchors[p.n] || []} />)}
+    {pages.map(p => <Fragment key={p.n}><Page n={p.n} w={p.w} h={p.h} approx={p.approx} bookId={bookId} kwRes={kwRes} quotes={quotes} onWord={onWord} anchors={anchors[p.n] || []} />
+      {recaps && <PageRecaps n={p.n} items={(recaps.pages[p.n] || []).filter(sid => recaps.sections[sid]).map(sid => ({ id: sid, ...recaps.sections[sid] }))} />}</Fragment>)}
     {!pages.length && <div className="empty">This unit has no printed pages to show. Switch to Reading view.</div>}
   </div>
 }

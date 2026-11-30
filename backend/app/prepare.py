@@ -5,14 +5,15 @@ Pass 1: a level 1 explanation for every highlighted word (or exam question).
 Pass 2, textbooks only: the model picks the hard words inside each level 1 answer and writes one line tying
 each back to it (one request per answer). Pass 3: each of those words is explained once for the whole book.
 Pass 4, textbooks only and only with the drawings_in_prepare feature on: a drawing for each level 1 place
-(drawings(), below).
+(drawings(), below). Pass 5, textbooks only and only with recaps_in_prepare on: the key points of each section
+(recaps(), below).
 After this a student's taps are served from storage; the model is only asked for something nobody prepared."""
 import json, re, sys
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from .db import SessionLocal
-from .models import Book, Drawing, Explanation, ExplainLink, PrepJob
+from .models import Book, ChapterExtra, Drawing, Explanation, ExplainLink, PrepJob
 from . import explain_store as X
 
 WORKERS = 6
@@ -295,6 +296,115 @@ def drawings(db, j, book, ai, pv, session=SessionLocal, ask=None):
     return rep
 
 
+# Tokens one recap costs, for the estimate before a job starts. Measured on the mock provider: the prompt is about
+# 150 tokens of instructions plus the section, and a demo section of 225 words came to 455 tokens. A real Class 10
+# section runs 300 to 500 words, about 400 to 650 tokens of text, so a prompt of about 700. Five bullets of 25
+# words is about 170 tokens of answer. One recap in four is assumed to need the retry, which sends the prompt, the
+# first answer and the findings again (about 950 more). So about 700 + 170 + (950 + 170) / 4 = 1,150. The retry
+# share is judgement until real runs are counted (the job report says how many were retried).
+RECAP_TOKENS = 1150
+
+
+def want_recaps(db, book) -> bool:
+    """Pass 5 runs only for textbooks, and only when the recaps_in_prepare feature is on. Off is today's behaviour."""
+    from .routers.student import feature
+    return book.track != "exam" and feature(db, "recaps_in_prepare")
+
+
+def recap_sections(db, book) -> tuple[list[dict], dict]:
+    """(the sections pass 5 would ask about now, in the order it asks, and the counts behind that list). A section
+    is left out when it already has a recap of this version in any status (a rerun pays for nothing twice), or when
+    its text is too short to recap. The rest go one chapter at a time in turn, so a cap below the number of sections
+    still reaches the whole book: reading order would spend it all on the first chapters (pass 4's lesson)."""
+    from . import recaps as R
+    data = R.book_data(book)
+    have = {k for (k,) in db.query(ChapterExtra.subtopic_key).filter(ChapterExtra.book_id == book.id, ChapterExtra.kind == "recap",
+                                                                      ChapterExtra.version == (book.content_key or ""))}
+    rows, counts = [], {"sections": 0, "short": 0, "done": 0}
+    for ch in data.get("chapters", []):
+        row = []
+        for s in R.numbered_sections(ch):
+            counts["sections"] += 1
+            if s["id"] in have:
+                counts["done"] += 1
+            elif s["words"] < R.MIN_SOURCE_WORDS:
+                counts["short"] += 1
+            else:
+                row.append({**s, "chapter": ch.get("number") or 0})
+        rows.append(row)
+    order = [r[i] for i in range(max((len(r) for r in rows), default=0)) for r in rows if i < len(r)]
+    return order, counts
+
+
+def recaps_spent(db, book) -> int:
+    """Sections of this version recapped so far, over every run: each was at least one model call, and one the gate
+    refused counts too, since the cap is there to control spend."""
+    return db.query(ChapterExtra).filter(ChapterExtra.book_id == book.id, ChapterExtra.kind == "recap",
+                                         ChapterExtra.version == (book.content_key or "")).count()
+
+
+def recap_plan(db, book) -> int:
+    """How many sections a job would recap: 0 when pass 5 is off. Each is one call, or two after a retry."""
+    if not want_recaps(db, book) or not book.content_key:
+        return 0
+    order, _ = recap_sections(db, book)
+    return min(len(order), max(0, int(X.pconf(db).get("recaps_per_book") or 0) - recaps_spent(db, book)))
+
+
+def recaps(db, j, book, ai, pv, ask=None):
+    """Pass 5: the key points of each numbered section, from that section's own text, three to five bullets. One
+    call per section, through recaps.write(): the model, the gate, and one retry with the findings quoted back if
+    the gate refuses the first answer. A recap that passes waits as pending for a reviewer; one that never passes is
+    kept as rejected with no reviewer, so nobody sees it and a rerun does not pay for it again.
+
+    As _run_pool says: write() runs on a worker and only talks to the model (the gate is plain Python); every row
+    is written in save(), on this thread. Workers get plain values, never ORM objects. At most recaps_per_book
+    sections per version of the book over every run; past that it stops and says so in j.recaps."""
+    from . import recaps as R
+    from .draw_ai import provider
+    cap = int(X.pconf(ai).get("recaps_per_book") or 0)
+    name, model = provider(ai)
+    base = ask or (R.mock_ask if name == "mock" else X.ask)
+    version = book.content_key or ""
+    order, counts = recap_sections(db, book)
+    rep = {"sections": counts["sections"], "already": counts["done"], "short": counts["short"], "attempted": 0, "written": 0,
+           "gate_rejected": 0, "retried": 0, "warned": 0, "failed": 0, "cap": cap, "cap_stopped": 0, "note": ""}
+    left = max(0, cap - recaps_spent(db, book))
+    todo, stopped = order[:left], order[left:]
+    if stopped:
+        rep["cap_stopped"] = len(stopped)
+        rep["note"] = (f"Stopped at the limit of {cap} recaps for this book: {len(stopped)} section{'s' if len(stopped) != 1 else ''} not recapped. "
+                       "Raise Recaps per book in AI settings, then write ahead again.")
+    terms = R.book_terms(R.book_data(book))
+    meta = {"grade": book.grade, "subject": book.subject, "board": book.board}
+    j.total += len(todo); db.commit()
+
+    def work(sec):
+        r = R.write(sec, meta, terms, ai, base)
+        return r, r.pop("usage")
+
+    def save(sec, r, usage):
+        rep["attempted"] += 1
+        if db.query(ChapterExtra.id).filter(ChapterExtra.book_id == book.id, ChapterExtra.kind == "recap", ChapterExtra.version == version,
+                                            ChapterExtra.subtopic_key == sec["id"]).first():
+            return                                          # written meanwhile by another run: never a second row
+        rep["written" if r["status"] == "pending" else "gate_rejected"] += 1
+        rep["retried"] += r["attempts"] > 1
+        rep["warned"] += r["status"] == "pending" and any(f["severity"] == "warning" for f in r["checks"])
+        db.add(ChapterExtra(book_id=book.id, chapter=sec["chapter"], subtopic_key=sec["id"], kind="recap", status=r["status"], version=version,
+                            data={"bullets": r["bullets"], "checks": r["checks"], "first_checks": r["first_checks"], "attempts": r["attempts"],
+                                  "model": model, "source": "generated"}))
+        X.record(db, "prepare", model, usage, None, book.id, False, f"{sec['number']} {sec['title']}", "recap")
+    before = j.failed
+    _run_pool(db, j, todo, work, save)
+    rep["failed"] = j.failed - before
+    from sqlalchemy.orm.attributes import flag_modified
+    j.recaps = rep
+    flag_modified(j, "recaps")
+    db.commit()
+    return rep
+
+
 def run(job_id: int):
     db = SessionLocal()
     try:
@@ -309,6 +419,8 @@ def run(job_id: int):
             level2(db, j, book, ai, pv)
         if want_drawings(db, book):
             drawings(db, j, book, ai, pv)
+        if want_recaps(db, book):
+            recaps(db, j, book, ai, pv)
         j.status = "failed" if j.total and j.failed == j.total else "done"
         j.finished_at = datetime.utcnow(); db.commit()
     except Exception as e:

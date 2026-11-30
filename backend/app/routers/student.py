@@ -413,7 +413,8 @@ def read_book(bid: int, db: Session = Depends(get_db), me=Depends(student)):
             "id": b.id, "title": b.title, "board": b.board, "grade": b.grade, "subject": b.subject, "book": data["book"], "toc": data["toc"],
             "chapters": data["chapters"], "progress": {"percent": round(p.percent) if p else 0, "sections": p.sections if p else [], "position": p.position if p else {}},
             "rules": rules_for(db, me), "tests": test_counts(db, bid), "layout": _layout(b),
-            **({"past_topics": True} if feature(db, "past_paper_topics") else {})}
+            **({"past_topics": True} if feature(db, "past_paper_topics") else {}),
+            **({"recaps": True} if feature(db, "recaps_to_students") else {})}
 
 
 @router.get("/books/{bid}/past-topics")
@@ -424,6 +425,27 @@ def past_topics(bid: int, chapter: int, db: Session = Depends(get_db), me=Depend
         raise HTTPException(404, "Not found")
     from ..past_topics import section_counts
     return section_counts(db, me, readable_book(db, me, bid), chapter)
+
+
+@router.get("/books/{bid}/recaps")
+def book_recaps(bid: int, db: Session = Depends(get_db), me=Depends(student)):
+    """The approved key points of every section of the version this student reads, and which sections each printed
+    page holds (recaps.page_sections, by content.page_view): Reading view shows a section's own at its end, Page view
+    the union for the page. Only with recaps_to_students on; only what a reviewer approved."""
+    if not feature(db, "recaps_to_students"):
+        raise HTTPException(404, "Not found")
+    from ..models import ChapterExtra
+    from .. import recaps as R
+    b = readable_book(db, me, bid)
+    rows = db.query(ChapterExtra).filter(ChapterExtra.book_id == b.id, ChapterExtra.kind == "recap", ChapterExtra.version == C.reader_key(b),
+                                         ChapterExtra.status == "approved").all()
+    if not rows:
+        return {"sections": {}, "pages": {}}
+    data = C.load_ro(b, C.reader_key(b))
+    titles = {s["id"]: (s.get("number", ""), s.get("title", "")) for ch in data["chapters"] for s in ch["sections"]}
+    sections = {r.subtopic_key: {"chapter": r.chapter, "number": titles.get(r.subtopic_key, ("", ""))[0], "title": titles.get(r.subtopic_key, ("", ""))[1],
+                                 "bullets": (r.data or {}).get("bullets", [])} for r in rows if r.subtopic_key in titles}
+    return {"sections": sections, "pages": R.page_sections(data, set(sections))}
 
 
 def _layout(b):

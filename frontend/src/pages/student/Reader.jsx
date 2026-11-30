@@ -10,6 +10,7 @@ import { Sheet, Icon, useNarrow, useToast, MathText, BookImg } from '../../ui'
 import { NoteCard, Composer } from '../../Study'
 import { listShape } from '../../listlabels'
 import PageView from './PageView'
+import { RecapCard } from './Recap'
 import '../../pageview.css'
 
 const SIZES = [['17px', 'Small'], ['19px', 'Medium'], ['21px', 'Large'], ['23.5px', 'Extra large']]
@@ -110,6 +111,10 @@ export default function Reader() {
   // the setting is on, and only for packs this student owns, so every number shown can be opened and checked.
   const [past, setPast] = useState({})
   useEffect(() => { setPast({}); if (bk?.past_topics && ch) api(`/api/student/books/${id}/past-topics?chapter=${ch.number}`).then(setPast).catch(() => {}) }, [bk?.past_topics, ch?.number])
+  // The key points of each section (recaps.py), when students may see them: one request for the whole book, with the
+  // sections each printed page holds. Closed until the student opens one.
+  const [recaps, setRecaps] = useState({ sections: {}, pages: {} })
+  useEffect(() => { if (bk?.recaps) api(`/api/student/books/${id}/recaps`).then(setRecaps).catch(() => {}) }, [bk?.recaps, id])
   const pastHref = sid => `/student/exam/${past[sid].pack}?tab=matched&book=${id}&chapter=${ch.number}&section=${encodeURIComponent(sid)}`
   const pastWords = p => `${p.n} related question${p.n === 1 ? '' : 's'} in past ${p.exam} papers`
   // Highlights and note markers painted onto the page after it renders.
@@ -367,13 +372,15 @@ export default function Reader() {
               <button type="button" className={!pageMode ? 'on' : ''} onClick={() => pickView('flow')} title="Flowing text you can resize">Reading view</button></span>}
             <button className="btn ghost sm" onClick={() => setPanel('notes')}><Icon n="note" s={16} />My notes{mine.notes.length ? ` (${mine.notes.length})` : ''}</button>
             {!pageMode && <button className="btn ghost sm" onClick={() => setLookOpen(true)}><Icon n="text" s={16} />Text size and colour</button>}</span></div>
-          {pageMode ? <PageView bookId={id} layout={bk.layout} ch={ch} notes={mine.notes} onWord={onPageWord} />
-            : ((seen = new Set()) => ch.blocks.flatMap(b => {
+          {pageMode ? <PageView bookId={id} layout={bk.layout} ch={ch} notes={mine.notes} onWord={onPageWord} recaps={recaps} />
+            : ((seen = new Set()) => ch.blocks.flatMap((b, i, all) => {
               const blk = <Blk key={b.id} b={b} bookId={id} onWord={onWord} onFig={f => setFigAsk({ f, n: Date.now() })} />
+              // after a section's last block: its key points, closed
+              const end = recaps.sections[b.section] && all[i + 1]?.section !== b.section ? [<RecapCard key={'recap-' + b.section} r={recaps.sections[b.section]} />] : []
               // after the first heading of a subtopic that has matches: the full wording, and the way to check it
-              if (b.type !== 'heading' || !past[b.section] || seen.has(b.section)) return [blk]
+              if (b.type !== 'heading' || !past[b.section] || seen.has(b.section)) return [blk, ...end]
               seen.add(b.section)
-              return [blk, <Link key={'past-' + b.id} className="past-chip" to={pastHref(b.section)}><Icon n="note" s={14} />{pastWords(past[b.section])}</Link>]
+              return [blk, <Link key={'past-' + b.id} className="past-chip" to={pastHref(b.section)}><Icon n="note" s={14} />{pastWords(past[b.section])}</Link>, ...end]
             }))()}
           <div className="chap-end">
             <div style={{ flex: 1, minWidth: 200 }}><b>{ch.number ? `End of unit ${ch.number}` : `End of ${ch.title || "the opening pages"}`}</b><div className="muted" style={{ fontSize: 13 }}>{bk.tests?.[ch.number] ? 'Check what stayed with you. Eddie will go through anything you miss.' : bk.practice_packs?.length ? 'Check what stayed with you: try past exam questions from this chapter.' : bk.chapters.find(c => c.number > ch.number) ? 'Well done. On to the next one.' : 'Well done. You have reached the end of this book.'}</div></div>
