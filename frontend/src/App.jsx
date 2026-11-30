@@ -135,7 +135,7 @@ function StudentShell() {
   const u = auth.user(); const loc = useLocation(); const [due, setDue] = useState(0)
   useEffect(() => { api('/api/student/study/due').then(r => setDue(r.due)).catch(() => {}) }, [loc.pathname])
   return (
-    <Layout nav={ST_NAV} base="/student" role={u?.school || 'Learner'} loginPath="/login/student" collapse={loc.pathname.includes('/read/')} counts={{ revise: due }} avatar={<MyAvatar letter={(u?.name || 'U')[0]} />}>
+    <Layout nav={ST_NAV} base="/student" role={u?.school || 'Learner'} loginPath="/login/student" collapse={loc.pathname.includes('/read/')} counts={{ revise: due }} avatar={<MyAvatar />}>
       <Routes><Route index element={<SHome />} /><Route path="map" element={<SMap />} /><Route path="map/:id" element={<SMap />} /><Route path="books" element={<SBooks />} /><Route path="store" element={<SStore />} /><Route path="notebook" element={<SNotebook />} /><Route path="revise" element={<SRevise />} /><Route path="progress" element={<SProgress />} /><Route path="picture" element={<SPicture />} /><Route path="read/:id" element={<SReader />} /><Route path="exam/:id" element={<SExam />} /><Route path="test/:bid/:ch" element={<STest />} /><Route path="result/:aid" element={<SResult />} /></Routes>
     </Layout>
   )

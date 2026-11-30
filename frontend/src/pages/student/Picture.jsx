@@ -1,6 +1,6 @@
 import { auth } from '../../api'
 import { Page, useToast } from '../../ui'
-import { AVATARS, Avatar, chooseAvatar, useMyAvatars } from '../../avatars'
+import { AVATARS, Avatar, MyAvatar, chooseAvatar, useMyAvatars } from '../../avatars'
 
 // The student picks the picture classmates see. A tap chooses and saves it; earned pictures stay on show,
 // greyed and locked, with what earns them, so there is something to aim for.
@@ -23,7 +23,7 @@ export default function Picture() {
   const groups = v ? Object.entries(v.rules).map(([rule, r]) => [rule, r, AVATARS.filter(a => a.unlock === rule)]) : []
   return <Page title="Your picture">
     <div className="card pic-me">
-      <span className="pic-big">{v ? <Avatar id={v.avatar} /> : (user?.name || 'U')[0]}</span>
+      <span className="pic-big"><MyAvatar /></span>
       <div><h2>{user?.name}</h2><p className="muted">Classmates see this picture, never your name.</p></div>
     </div>
     {v && <>

@@ -206,7 +206,7 @@ export default function LearningMap() {
           {here && (
             <div className="map-hero" style={{ left: here.x + 46, top: here.y - 6 }}>
               <span className="map-hero-name">You</span>
-              <span className="map-hero-face"><MyAvatar letter="🧑‍🚀" /></span>
+              <span className="map-hero-face"><MyAvatar /></span>
             </div>
           )}
         </div>

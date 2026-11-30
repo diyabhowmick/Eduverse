@@ -119,8 +119,19 @@ export async function chooseAvatar(id) {
   catch (e) { mine = was; tell(); throw e }
 }
 
-// The student's own picture, or their initial until it has loaded, so the circle is never empty.
-export function MyAvatar({ letter }) {
+// Shown until the student's picture has loaded. Their default could be worked out from their id at once, but their
+// own choice is only known to the server, so showing the default first would flash the wrong face. Not a placeholder:
+// keep it when the artwork is replaced.
+export function Silhouette() {
+  return <svg viewBox="0 0 64 64" aria-hidden="true">
+    <rect width="64" height="64" fill="#D5D9E0" />
+    <path d="M10 64c2-11 11-16 22-16s20 5 22 16z" fill="#9AA1AD" />
+    <ellipse cx="32" cy="30" rx="12" ry="13" fill="#9AA1AD" />
+  </svg>
+}
+
+// The student's own picture, or the silhouette until it has loaded, so the circle is never empty.
+export function MyAvatar() {
   const v = useMyAvatars()
-  return v ? <Avatar id={v.avatar} /> : <>{letter}</>
+  return v ? <Avatar id={v.avatar} /> : <Silhouette />
 }
