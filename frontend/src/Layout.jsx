@@ -9,7 +9,8 @@ export function ZLogo({ theme }) {
 }
 
 // nav: [path, icon, label] items, with optional ['__group', 'Heading'] entries to group the menu.
-export default function Layout({ nav, base, role, loginPath, counts = {}, badge, collapse = false, children }) {
+// avatar: what the round badge in the topbar shows; without it, the first letter of the name.
+export default function Layout({ nav, base, role, loginPath, counts = {}, badge, collapse = false, avatar, children }) {
   const [collapsed, setCollapsed] = useState(localStorage.getItem('ev_rail') === '1')
   const [theme, setTheme] = useState(localStorage.getItem('ev_theme') || 'light')
   const [more, setMore] = useState(false)
@@ -52,7 +53,7 @@ export default function Layout({ nav, base, role, loginPath, counts = {}, badge,
         <header className="topbar">
           <img className="topbar-mark" src="/brand/eduverse_mark.png" alt="EduVerse" />
           {badge}<span className="crumb">{role}</span><span className="crumb-sep">/</span><b>{current[2]}</b>
-          <div className="who"><span>{user?.email}</span><div className="avatar" title={user?.email}>{(user?.name || 'U')[0]}</div>
+          <div className="who"><span>{user?.email}</span><div className="avatar" title={user?.email}>{avatar || (user?.name || 'U')[0]}</div>
             <button className="btn ghost" onClick={signOut} title="Sign out" aria-label="Sign out"><Icon n="out" s={16} /></button></div>
         </header>
         <div className="route-fx" key={loc.pathname}><ErrorBoundary where={loc.pathname}><Suspense fallback={<div className="empty" style={{ padding: 40 }}>Loading</div>}>{children}</Suspense></ErrorBoundary></div>

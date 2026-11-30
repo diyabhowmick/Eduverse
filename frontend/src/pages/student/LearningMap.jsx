@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useLoad, Page } from '../../ui'
 import { scenery, MapScene, labelRoom, BANNER_NUM } from './mapScenery'
+import { MyAvatar } from '../../avatars'
 
 /* The book as a road.
 
@@ -205,7 +206,7 @@ export default function LearningMap() {
           {here && (
             <div className="map-hero" style={{ left: here.x + 46, top: here.y - 6 }}>
               <span className="map-hero-name">You</span>
-              <span className="map-hero-face">🧑‍🚀</span>
+              <span className="map-hero-face"><MyAvatar letter="🧑‍🚀" /></span>
             </div>
           )}
         </div>

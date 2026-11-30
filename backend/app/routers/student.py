@@ -315,6 +315,18 @@ class ProfileIn(BaseModel):
     goal_minutes: int | None = None   # daily reading or practice goal
     nickname: str | None = None       # what Eddie calls the student
     exam_date: str | None = None      # YYYY-MM-DD, for the countdown on Home
+    avatar: str | None = None         # a picture id from avatars.py, the student's own pick
+
+
+@router.get("/avatars")
+def my_avatars(db: Session = Depends(get_db), me=Depends(student)):
+    """The picture this student shows, which pictures they may pick, and what earns the rest."""
+    from .. import avatars as A
+    have = A.earned(db, me)
+    open_ids = A.unlocked(db, me)
+    db.commit()                       # a rule met for the first time is kept
+    return {"avatar": A.current(db, me, open_ids), "chosen": (me.profile or {}).get("avatar"), "unlocked": open_ids,
+            "rules": {k: {"words": w, "earned": k in have} for k, w in A.RULES.items()}}
 
 
 @router.put("/profile")
@@ -330,6 +342,13 @@ def set_profile(body: ProfileIn, db: Session = Depends(get_db), me=Depends(stude
             raise HTTPException(422, "Exam date must look like 2027-01-24")
     if ch.get("nickname") is not None:
         ch["nickname"] = " ".join(ch["nickname"].split())[:30]
+    if "avatar" in ch:
+        from .. import avatars as A
+        if ch["avatar"] not in A.CATALOGUE:
+            raise HTTPException(422, "There is no such picture")
+        rule = A.CATALOGUE[ch["avatar"]]
+        if rule and rule not in A.earned(db, me):
+            raise HTTPException(403, f"Not unlocked yet: {A.RULES[rule].lower()} to earn this picture")
     me.profile = {**(me.profile or {}), **{k: (v.strip() if isinstance(v, str) else v) for k, v in ch.items()}}
     db.commit()
     return me.profile
