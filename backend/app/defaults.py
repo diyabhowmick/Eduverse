@@ -30,7 +30,7 @@ AI = {
         "match_high": 0.6,           # a student's own question this close to something saved is answered from it, with no model call
         "match_low": 0.28,           # between low and high, the model writes two or three lines that lead into the saved answer
         "embeddings": "local",       # local (free, no model) | openai (text-embedding-3-small, uses the OpenAI key)
-        "drawings_per_book": 40,     # most drawings writing ahead asks the model for, per book, over every run (feature drawings_in_prepare)
+        "drawing_calls_per_book": 40,  # most model calls writing ahead makes for drawings, per book, over every run; a declined term uses one (feature drawings_in_prepare)
     },
 }
 

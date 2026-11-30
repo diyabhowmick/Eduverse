@@ -56,7 +56,7 @@ class World:
         self.Session = sessionmaker(bind=engine)
         self.db = self.Session()
         self.db.add(Setting(key="features", value={"drawings_in_prepare": on}))
-        self.ai = {"provider": "stub", "providers": {"stub": {"model": "stub-model"}}, "prestore": {"drawings_per_book": cap}}
+        self.ai = {"provider": "stub", "providers": {"stub": {"model": "stub-model"}}, "prestore": {"drawing_calls_per_book": cap}}
         self.book = Book(title="Mathematics Standard 10", subject="Mathematics", board="TN", grade="10", status="in_review", content_key="k")
         self.other = Book(title="Mathematics Standard 9", subject="Mathematics", board="TN", grade="9", status="live", content_key="k9")
         self.db.add_all([self.book, self.other]); self.db.flush()
@@ -117,10 +117,37 @@ def test_the_cap_stops_cleanly_and_says_so():
     m = Model({})
     rep = w.run(m)
     assert len(m.calls) == 1 and rep["cap_stopped"] == 2
-    assert "limit of 1 drawings" in rep["note"] and "Drawings per book" in rep["note"]
+    assert "limit of 1 model calls" in rep["note"] and "Model calls for drawings, per book" in rep["note"]
     again = Model({})
     rep = w.run(again)                                            # the cap counts across runs, not per run
     assert again.calls == [] and rep["cap_stopped"] == 2
+
+
+def test_a_small_cap_is_spread_over_the_chapters_drawable_terms_first():
+    """Three calls for three chapters: one in each, the drawable term first. Reading order would spend all three on
+    chapter 1 (evaporation, isosceles triangle, acute angle); chapters in turn without the vocabulary would ask
+    about evaporation and food chain, the terms the model declines."""
+    w = World(cap=3)
+    book = {1: ["evaporation", "isosceles triangle", "acute angle", "rhombus"], 2: ["food chain", "chord"], 3: ["parallelogram"]}
+    chapter_of = {}
+    for ch, terms in book.items():
+        for t in terms:
+            chapter_of[w.explain(t, chapter=ch).id] = ch
+    m = Model({t: TRIANGLE for terms in book.values() for t in terms})
+    rep = w.run(m)
+    assert sorted(m.calls) == ["chord", "isosceles triangle", "parallelogram"], m.calls
+    drawn = {chapter_of[d.explanation_id] for d in w.rows() if d.status == "pending"}
+    assert drawn == {1, 2, 3}, drawn
+    assert rep["cap_stopped"] == 4
+
+
+def test_the_vocabulary_agrees_with_the_eval_terms():
+    """drawable() ranks; tools/drawing_terms.txt says by hand which terms a drawing helps. They must agree."""
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools", "drawing_terms.txt")
+    rows = [[c.strip() for c in line.split("|")] for line in open(path, encoding="utf-8") if line.strip() and not line.startswith("#")]
+    wrong = [(expect, term) for expect, _subject, _grade, term, *_ in rows if draw_ai.drawable(term) != (expect == "draw")]
+    assert not wrong, wrong
+    assert len(rows) >= 30
 
 
 def test_an_approved_drawing_of_the_same_concept_is_reused_as_pending():

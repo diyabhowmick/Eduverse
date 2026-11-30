@@ -90,6 +90,26 @@ def concept_key(term: str, subject: str = "") -> str:
     return f"{subject}:{'-'.join(words)}"[:160]
 
 
+# Words naming what the drawing schema (draw_spec) can draw: polygons, circles and their parts, angles, lengths. Pass 4
+# asks about terms with one of these first (prepare.spread), because the terms without one are mostly the ones the model
+# declines, and a declined term still costs a call. A priority, not a filter: every term is asked while the cap allows.
+DRAWABLE = {"triangle", "angle", "angled", "circle", "radius", "radii", "diameter", "chord", "arc", "sector", "circumference",
+            "rectangle", "square", "parallelogram", "rhombus", "trapezium", "quadrilateral", "polygon", "pentagon", "hexagon",
+            "perimeter", "isosceles", "equilateral", "scalene", "pythagoras", "hypotenuse", "perpendicular", "parallel",
+            "vertex", "vertices", "diagonal"}
+# Geometry the schema cannot express (a point placed on a segment, a graph), so "median of a triangle" is not drawable.
+NOT_DRAWABLE = {"median", "altitude", "midpoint", "bisector", "centroid", "graph", "root"}
+
+
+def drawable(term: str) -> bool:
+    """Whether a term names something the drawing schema can draw. tools/drawing_terms.txt is the check: every term
+    marked draw there is drawable, and none marked skip is (backend/tests/test_prepare_drawings.py)."""
+    import re
+    words = set(re.findall(r"[a-z]+", (term or "").lower()))
+    words |= {w[:-1] for w in words if len(w) > 4 and w.endswith("s") and not w.endswith("ss")}
+    return bool(words & DRAWABLE) and not words & NOT_DRAWABLE
+
+
 def provider(ai: dict) -> tuple:
     """(provider, model), resolved the way explain_store.ask() resolves them."""
     name = os.getenv("AI_PROVIDER_OVERRIDE") or ai["provider"]

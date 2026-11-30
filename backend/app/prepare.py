@@ -128,13 +128,13 @@ DRAW_TOKENS = 2100
 
 def drawing_plan(db, book, items) -> int:
     """How many drawings a job would ask the model for: level 1 places with no drawing yet (those being written in
-    this job and those already written), up to what is left of drawings_per_book. 0 when pass 4 is off. An upper
+    this job and those already written), up to what is left of drawing_calls_per_book. 0 when pass 4 is off. An upper
     bound: copies of the same or an approved concept cost nothing, and skips are not known in advance."""
     if not want_drawings(db, book):
         return 0
     anchors = {i["anchor"] for i in items if i.get("scope") == "book"} | set(drawing_places(db, book))
     todo = len(anchors - drawn_anchors(db, book))
-    return min(todo, max(0, int(X.pconf(db).get("drawings_per_book") or 0) - drawings_spent(db, book)))
+    return min(todo, max(0, int(X.pconf(db).get("drawing_calls_per_book") or 0) - drawings_spent(db, book)))
 
 
 def want_drawings(db, book) -> bool:
@@ -161,9 +161,34 @@ def drawn_anchors(db, book) -> set:
 
 
 def drawings_spent(db, book) -> int:
-    """Drawings of this book that cost a model call, over every run. Copies (source "reused") cost none."""
+    """Drawings of this book that cost a model call, over every run, a declined term ("skipped") included: the cap is
+    there to control spend, and a skip is a call. Copies (source "reused") cost none."""
     return db.query(Drawing).join(Explanation, Drawing.explanation_id == Explanation.id).filter(
         Explanation.book_id == book.id, Drawing.source != "reused").count()
+
+
+def _chapter(anchor: str) -> str:
+    m = re.search(r":ch([^:]*):kw:", anchor or "")
+    return m.group(1) if m else ""
+
+
+def spread(groups: "OrderedDict[str, list]") -> "OrderedDict[str, list]":
+    """The order concepts are asked in, so that a cap below the number of concepts still reaches the whole book: one
+    concept from each chapter in turn, and within a chapter the terms the schema can draw (draw_ai.drawable) first,
+    then reading order. Reading order alone spent the whole cap on the first chapter or two. A concept in several
+    chapters belongs to the first, where it is read first."""
+    from . import draw_ai as D
+    chapters: "OrderedDict[str, list]" = OrderedDict()
+    for key, members in groups.items():
+        chapters.setdefault(_chapter(members[0].anchor), []).append((key, members))
+    for row in chapters.values():
+        row.sort(key=lambda km: not D.drawable(km[1][0].term))      # stable, so reading order within each rank
+    out: "OrderedDict[str, list]" = OrderedDict()
+    for i in range(max((len(r) for r in chapters.values()), default=0)):
+        for row in chapters.values():
+            if i < len(row):
+                out[row[i][0]] = row[i][1]
+    return out
 
 
 def _copy(src: Drawing, e: Explanation, status: str) -> Drawing:
@@ -183,10 +208,10 @@ def drawings(db, j, book, ai, pv, session=SessionLocal, ask=None):
 
     Resumable: a place with a drawing in any status is skipped, and a skip is kept as a row with status
     "skipped", so a rerun pays for nothing twice. A gate-rejected concept is not copied; its other places are
-    asked again on the next run. At most drawings_per_book model-backed drawings per book over every run; past
-    that it stops and says so in j.drawings."""
+    asked again on the next run. At most drawing_calls_per_book model calls per book over every run, a declined
+    term included; past that it stops and says so in j.drawings. Which concepts get the calls: spread()."""
     from . import draw_ai as D
-    cap = int(X.pconf(ai).get("drawings_per_book") or 0)
+    cap = int(X.pconf(ai).get("drawing_calls_per_book") or 0)
     name, model = D.provider(ai)
     base = ask or (D.mock_ask if name == "mock" else X.ask)
     rep = {"places": 0, "attempted": 0, "drawn": 0, "skipped": 0, "gate_rejected": 0, "reused": 0, "failed": 0,
@@ -198,6 +223,7 @@ def drawings(db, j, book, ai, pv, session=SessionLocal, ask=None):
     for anchor, e in places.items():
         if anchor not in done:
             groups.setdefault(D.concept_key(e.term, book.subject) or "place:" + anchor, []).append(e)
+    groups = spread(groups)
     in_book = {}
     for d in db.query(Drawing).join(Explanation, Drawing.explanation_id == Explanation.id).filter(
             Explanation.book_id == book.id, Drawing.status.in_(("pending", "approved", "skipped"))):
@@ -223,8 +249,8 @@ def drawings(db, j, book, ai, pv, session=SessionLocal, ask=None):
             stopped += len(members)
     if stopped:
         rep["cap_stopped"] = stopped
-        rep["note"] = (f"Stopped at the limit of {cap} drawings for this book: {stopped} place{'s' if stopped != 1 else ''} not drawn. "
-                       "Raise Drawings per book in AI settings to draw more, then write ahead again.")
+        rep["note"] = (f"Stopped at the limit of {cap} model calls for drawings in this book: {stopped} place{'s' if stopped != 1 else ''} not drawn. "
+                       "Raise Model calls for drawings, per book in AI settings to draw more, then write ahead again.")
     j.total += len(todo)
     subject, grade, book_id = book.subject, book.grade, book.id
     db.commit()
