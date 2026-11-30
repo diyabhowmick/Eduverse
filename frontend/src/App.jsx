@@ -129,7 +129,7 @@ function TeacherShell() {
   )
 }
 
-const ST_NAV = [['', 'home', 'Home'], ['map', 'target', 'Learning map'], ['books', 'book', 'My books'], ['notebook', 'note', 'Notebook'], ['revise', 'repeat', 'Revise'], ['progress', 'chart', 'Progress'], ['store', 'price', 'Store'], ['picture', 'star', 'Your picture']]
+const ST_NAV = [['', 'home', 'Home'], ['map', 'target', 'Learning map'], ['books', 'book', 'My books'], ['notebook', 'note', 'Notebook'], ['revise', 'repeat', 'Revise'], ['progress', 'chart', 'Progress'], ['store', 'price', 'Store'], ['picture', 'star', 'Your avatar']]
 
 function StudentShell() {
   const u = auth.user(); const loc = useLocation(); const [due, setDue] = useState(0)

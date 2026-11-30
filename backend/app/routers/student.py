@@ -345,10 +345,10 @@ def set_profile(body: ProfileIn, db: Session = Depends(get_db), me=Depends(stude
     if "avatar" in ch:
         from .. import avatars as A
         if ch["avatar"] not in A.CATALOGUE:
-            raise HTTPException(422, "There is no such picture")
+            raise HTTPException(422, "There is no such avatar")
         rule = A.CATALOGUE[ch["avatar"]]
         if rule and rule not in A.earned(db, me):
-            raise HTTPException(403, f"Not unlocked yet: {A.RULES[rule].lower()} to earn this picture")
+            raise HTTPException(403, f"Not unlocked yet: {A.RULES[rule].lower()} to earn this avatar")
     me.profile = {**(me.profile or {}), **{k: (v.strip() if isinstance(v, str) else v) for k, v in ch.items()}}
     db.commit()
     return me.profile

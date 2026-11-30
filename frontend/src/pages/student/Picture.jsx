@@ -10,18 +10,18 @@ export default function Picture() {
   const v = useMyAvatars(); const toast = useToast(); const user = auth.user()
   const open = new Set(v?.unlocked || [])
   async function pick(a) {
-    if (!open.has(a.id)) { toast(v.rules[a.unlock].words + ' to earn this picture.'); return }
+    if (!open.has(a.id)) { toast(v.rules[a.unlock].words + ' to earn this avatar.'); return }
     if (a.id === v.avatar) return
     try { await chooseAvatar(a.id) } catch (e) { toast(e.message, true) }
   }
   const tile = a => {
     const locked = !open.has(a.id), on = v?.avatar === a.id
     return <button key={a.id} type="button" className={'pic-tile' + (on ? ' on' : '') + (locked ? ' locked' : '')} onClick={() => pick(a)}
-      aria-pressed={on} aria-label={locked ? `Locked. ${v.rules[a.unlock].words}` : on ? 'Your picture' : 'Choose this picture'}>
+      aria-pressed={on} aria-label={locked ? `Locked. ${v.rules[a.unlock].words}` : on ? 'Your avatar' : 'Choose this avatar'}>
       <span className="pic-face"><Avatar id={a.id} /></span>{locked && <Lock />}</button>
   }
   const groups = v ? Object.entries(v.rules).map(([rule, r]) => [rule, r, AVATARS.filter(a => a.unlock === rule)]) : []
-  return <Page title="Your picture">
+  return <Page title="Your avatar">
     <div className="card pic-me">
       <span className="pic-big"><MyAvatar /></span>
       <div><h2>{user?.name}</h2><p className="muted">Classmates see this picture, never your name.</p></div>
