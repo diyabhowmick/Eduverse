@@ -24,6 +24,7 @@ unit. Angles are in degrees.
 Known gaps, not yet expressible or checked:
   - Collinearity. There is no way to say a point lies on a segment, so an altitude, median or angle bisector
     cannot be a constraint. A triangle with one drawn in is refused: solving ABD on its own would put D off BC.
+    When this lands, or a function_graph kind, update draw_ai.NOT_DRAWABLE, which holds those terms back in pass 4.
   - An angle's label is kept clear of its own two arms, but not of other lines: in a flat triangle the label of
     a very wide angle (about 150 degrees) can reach the opposite side. A sharp angle pushes its label out along
     the bisector; under about 10 degrees the drawing may not fit at all and is refused. The gate checks labels

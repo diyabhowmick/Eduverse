@@ -97,8 +97,15 @@ DRAWABLE = {"triangle", "angle", "angled", "circle", "radius", "radii", "diamete
             "rectangle", "square", "parallelogram", "rhombus", "trapezium", "quadrilateral", "polygon", "pentagon", "hexagon",
             "perimeter", "isosceles", "equilateral", "scalene", "pythagoras", "hypotenuse", "perpendicular", "parallel",
             "vertex", "vertices", "diagonal"}
-# Geometry the schema cannot express (a point placed on a segment, a graph), so "median of a triangle" is not drawable.
-NOT_DRAWABLE = {"median", "altitude", "midpoint", "bisector", "centroid", "graph", "root"}
+# Terms the schema cannot draw yet, even with a drawable word in them ("median of a triangle"). Two groups, each
+# waiting on something on the roadmap; when it lands in draw_spec, remove its words here, or pass 4 keeps putting
+# those terms at the back of the queue:
+#   median, altitude, midpoint, bisector, centroid: the schema has no collinearity (draw_spec, Known gaps), so a
+#     point cannot be placed on a segment.
+#   graph, root: there is no function_graph kind yet. "root" also stops "square root" matching "square"; keep that
+#     case out when removing it.
+NOT_DRAWABLE = {"median", "altitude", "midpoint", "bisector", "centroid",     # until collinearity
+                "graph", "root"}                                              # until function_graph
 
 
 def drawable(term: str) -> bool:
