@@ -437,9 +437,11 @@ class Drawing(Base):
     width: Mapped[int] = mapped_column(Integer, default=0)
     height: Mapped[int] = mapped_column(Integer, default=0)
     status: Mapped[str] = mapped_column(String(20), default="pending")    # pending | approved | rejected: the gate sets pending or rejected, a reviewer approved or rejected
+                                                                         # | skipped: the model said this term has no drawing (kept so a rerun does not ask again)
     checks: Mapped[list] = mapped_column(JSON, default=list)              # what the gate found: [{severity, code, message}]
     model: Mapped[str] = mapped_column(String(80), default="")           # the model that wrote the script; empty when written by hand
-    source: Mapped[str] = mapped_column(String(20), default="authored")   # authored | generated | edited (a reviewer changed the script)
+    source: Mapped[str] = mapped_column(String(20), default="authored")   # authored | generated | edited (a reviewer changed the script) | reused (copied, no model call)
+    concept_key: Mapped[str] = mapped_column(String(160), default="", index=True)   # draw_ai.concept_key(): the same concept in another book can reuse it
     attempts: Mapped[int] = mapped_column(Integer, default=0)            # model answers it took: 1, or 2 after the one retry
     original_script: Mapped[str] = mapped_column(Text, default="")       # the model's own script, kept on a reviewer's first edit
     reviewed_by: Mapped[str] = mapped_column(String(160), default="")    # who decided (email); empty while only the gate has
@@ -528,6 +530,7 @@ class PrepJob(Base):
     failed: Mapped[int] = mapped_column(Integer, default=0)
     tokens: Mapped[int] = mapped_column(Integer, default=0)
     error: Mapped[str] = mapped_column(Text, default="")
+    drawings: Mapped[dict] = mapped_column(JSON, default=dict)            # pass 4's counts (prepare.drawings); empty when it did not run
     started_by: Mapped[str] = mapped_column(String(160), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

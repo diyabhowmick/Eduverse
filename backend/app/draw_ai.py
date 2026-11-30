@@ -75,6 +75,48 @@ class Result:
     drawing: Drawing | None = None
 
 
+def concept_key(term: str, subject: str = "") -> str:
+    """What a drawing is of, so the same concept in another book can reuse an approved one: the subject and the
+    term's own words, sorted, plurals folded, filler dropped. "Pythagoras theorem" and "theorem of Pythagoras" in
+    Mathematics are both "mathematics:pythagora-theorem". Deliberately only the term: anything cleverer (a
+    hierarchy like pythagoras.hypotenuse) needs a model or an ontology. It can join two things a printed term
+    happens to share words with ("area"), which is why a reused drawing is pending again, never approved."""
+    import re
+    from .papers import tokens
+    words = sorted({w[:-1] if len(w) > 4 and w.endswith("s") and not w.endswith("ss") else w for w in tokens(term)})
+    if not words:
+        return ""
+    subject = re.sub(r"[^a-z]+", "-", (subject or "").lower()).strip("-") or "general"
+    return f"{subject}:{'-'.join(words)}"[:160]
+
+
+# Words naming what the drawing schema (draw_spec) can draw: polygons, circles and their parts, angles, lengths. Pass 4
+# asks about terms with one of these first (prepare.spread), because the terms without one are mostly the ones the model
+# declines, and a declined term still costs a call. A priority, not a filter: every term is asked while the cap allows.
+DRAWABLE = {"triangle", "angle", "angled", "circle", "radius", "radii", "diameter", "chord", "arc", "sector", "circumference",
+            "rectangle", "square", "parallelogram", "rhombus", "trapezium", "quadrilateral", "polygon", "pentagon", "hexagon",
+            "perimeter", "isosceles", "equilateral", "scalene", "pythagoras", "hypotenuse", "perpendicular", "parallel",
+            "vertex", "vertices", "diagonal"}
+# Terms the schema cannot draw yet, even with a drawable word in them ("median of a triangle"). Two groups, each
+# waiting on something on the roadmap; when it lands in draw_spec, remove its words here, or pass 4 keeps putting
+# those terms at the back of the queue:
+#   median, altitude, midpoint, bisector, centroid: the schema has no collinearity (draw_spec, Known gaps), so a
+#     point cannot be placed on a segment.
+#   graph, root: there is no function_graph kind yet. "root" also stops "square root" matching "square"; keep that
+#     case out when removing it.
+NOT_DRAWABLE = {"median", "altitude", "midpoint", "bisector", "centroid",     # until collinearity
+                "graph", "root"}                                              # until function_graph
+
+
+def drawable(term: str) -> bool:
+    """Whether a term names something the drawing schema can draw. tools/drawing_terms.txt is the check: every term
+    marked draw there is drawable, and none marked skip is (backend/tests/test_prepare_drawings.py)."""
+    import re
+    words = set(re.findall(r"[a-z]+", (term or "").lower()))
+    words |= {w[:-1] for w in words if len(w) > 4 and w.endswith("s") and not w.endswith("ss")}
+    return bool(words & DRAWABLE) and not words & NOT_DRAWABLE
+
+
 def provider(ai: dict) -> tuple:
     """(provider, model), resolved the way explain_store.ask() resolves them."""
     name = os.getenv("AI_PROVIDER_OVERRIDE") or ai["provider"]
@@ -177,7 +219,7 @@ def judge(text: str):
 
 
 def draw(db, term: str, *, subject="", grade="", paragraph="", definition="", book_id=None, explanation_id=None,
-         ai=None, ask=None) -> Result:
+         ai=None, ask=None, concept="") -> Result:
     ai = ai or X.ai_conf(db)
     name, model = provider(ai)
     ask = ask or (mock_ask if name == "mock" else X.ask)
@@ -209,7 +251,7 @@ def draw(db, term: str, *, subject="", grade="", paragraph="", definition="", bo
         errors = [f for f in findings if f["severity"] == "error"]
         if not errors:
             res.verdict = "final"
-            res.drawing = _store(db, res, spec, solved, "pending", explanation_id)   # a reviewer decides the rest
+            res.drawing = _store(db, res, spec, solved, "pending", explanation_id, concept)   # a reviewer decides the rest
             return res
         last = (spec, solved)
         if attempt == 1:
@@ -217,14 +259,15 @@ def draw(db, term: str, *, subject="", grade="", paragraph="", definition="", bo
             p = retry_prompt(first, text or "", errors)
 
     if last is not None:                             # keep the failed script as evidence
-        res.drawing = _store(db, res, last[0], last[1], "rejected", explanation_id)
+        res.drawing = _store(db, res, last[0], last[1], "rejected", explanation_id, concept)
     return res
 
 
-def _store(db, res: Result, spec, solved, status, explanation_id) -> Drawing:
+def _store(db, res: Result, spec, solved, status, explanation_id, concept="") -> Drawing:
     w, h = (solved["width"], solved["height"]) if solved else (0, 0)      # a script that never solved has no canvas
     row = Drawing(explanation_id=explanation_id, term=res.term[:200], kind="geometry",
                   script=json.dumps(spec) if isinstance(spec, dict) else res.script, svg=res.svg or "",
-                  width=w, height=h, status=status, checks=res.findings, model=res.model, source="generated", attempts=res.attempts)
+                  width=w, height=h, status=status, checks=res.findings, model=res.model, source="generated", attempts=res.attempts,
+                  concept_key=concept)
     db.add(row)
     return row

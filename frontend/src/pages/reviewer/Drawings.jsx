@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { api, day } from '../../api'
 import { useLoad, Page, Tag, useToast } from '../../ui'
 
@@ -39,12 +40,12 @@ function Drawing({ d, onDone }) {
   }
   return <div className="rv-detail">
     <div className="card"><div className="card-h"><h3>{d.term || 'Untitled drawing'}</h3>
-      <span className="sub">{d.explanation_id ? 'For explanation ' + d.explanation_id : 'Not attached to an explanation yet'}</span></div>
+      <span className="sub">{d.book ? `${d.book.title} · explanation ${d.explanation_id}` : d.explanation_id ? 'For explanation ' + d.explanation_id : 'Not attached to an explanation yet'}</span></div>
       <div className="card-b">
         <div className="dr-plate">{shown.svg ? <img src={src(shown.svg)} alt={'Drawing for ' + d.term} /> : <div className="dr-blank">Nothing could be drawn from this script.</div>}</div>
         {preview && <div className="dr-preview">{fresh ? 'Recompiled preview, not saved' : 'The script has changed since this preview. Recompile to see it.'}</div>}
         <div className="muted dr-meta">{[d.model ? 'Written by ' + d.model : 'Written by hand', d.attempts ? (d.attempts === 1 ? 'first try' : `${d.attempts} attempts`) : '',
-          d.edited && 'edited by a reviewer', 'made ' + day(d.created_at)].filter(Boolean).join(' · ')}
+          d.source === 'reused' && 'reused from the same concept elsewhere, no model call', d.edited && 'edited by a reviewer', 'made ' + day(d.created_at)].filter(Boolean).join(' · ')}
           {d.reviewed_by && <><br />{d.status === 'pending' ? 'Reopened' : d.status === 'approved' ? 'Approved' : 'Rejected'} by {d.reviewed_by}, {day(d.reviewed_at)}{d.review_note && <>: “{d.review_note}”</>}</>}</div>
       </div></div>
     <div className="card"><div className="card-h"><h3>What the gate found</h3><span className="sub">{preview ? 'for the recompiled script' : 'for the saved script'}</span></div>
@@ -70,14 +71,16 @@ function Drawing({ d, onDone }) {
 
 export default function Drawings() {
   const [view, setView] = useState('pending'); const [at, setAt] = useState(0)
-  const { data, reload } = useLoad('/api/review/drawings?view=' + view, [view])
+  const [params] = useSearchParams(); const book = params.get('book')    // set by the publish blocker in the book workspace
+  const { data, reload } = useLoad('/api/review/drawings?view=' + view + (book ? '&book=' + book : ''), [view, book])
   useEffect(() => { setAt(0) }, [view])
   const rows = data?.drawings || []; const cur = rows[Math.min(at, rows.length - 1)]
   return <Page title="Drawings" sub="The gate checks that a drawing is consistent. You check that it answers the question: nothing reaches a student until you approve it.">
+    {book && <div className="rv-note" style={{ marginBottom: 12 }}>Only the drawings for <b>{data?.book?.title || 'this book'}</b>. <Link to="?">Show every drawing</Link></div>}
     <div className="seg" style={{ flexWrap: 'wrap', marginBottom: 12 }}>{VIEWS.map(([k, l]) => <button key={k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>{l}{data ? ` (${data.counts[k]})` : ''}</button>)}</div>
     {data && !rows.length ? <div className="card empty">{EMPTY[view]}</div> : <div className="rv-split dr-split">
       <div className="card rv-list" role="listbox" aria-label="Drawings">{rows.map((d, i) => <button key={d.id} type="button" role="option" aria-selected={i === at} className={i === at ? 'on' : ''} onClick={() => setAt(i)}>
-        <i className={'rv-dot ' + dot(d)} /><span>{d.term || 'Untitled'}</span><small>{d.checks.filter(f => f.severity === 'error').length ? 'errors' : d.checks.length ? 'warnings' : ''}</small></button>)}</div>
+        <i className={'rv-dot ' + dot(d)} /><span>{d.term || 'Untitled'}{d.book && !book && <small className="dr-book"> · {d.book.title}</small>}</span><small>{d.checks.filter(f => f.severity === 'error').length ? 'errors' : d.checks.length ? 'warnings' : ''}</small></button>)}</div>
       {cur && <Drawing key={cur.id + ':' + cur.status} d={cur} onDone={reload} />}
     </div>}
   </Page>
