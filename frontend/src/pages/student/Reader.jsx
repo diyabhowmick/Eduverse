@@ -320,7 +320,8 @@ export default function Reader() {
     try { await api('/api/student/study/notes', { method: 'POST', body: { kind: 'note', book_id: +id, chapter: ch.number, section: points.items[0].id, body: pointsText(points), tags: ['key-points'] } }); loadMine(); toast('Saved to your Notebook') }
     catch (e) { toast(e.message, true) } finally { setSavingPoints(false) }
   }
-  // Explain stays mounted, hidden, while the key points are open, so its trail, Eddie chat and votes are there on the way back.
+  // Once a word is open, Explain stays mounted behind every other tab (hidden, not unmounted), so its trail, Eddie chat and
+  // votes are there on the way back. The wrapper below keeps the word's key for the same reason.
   const xpHide = panel !== 'explain'
   // Page view folds the topic list away while the panel is open (pageview.css), so the book and panel share its room too.
   const room = Math.max(0, readerW - (pageMode && panel ? 0 : RAIL_W))
@@ -354,7 +355,7 @@ export default function Reader() {
       {!narrow && <button className="btn ghost sm" aria-label="Close" onClick={close}><Icon n="x" s={18} /></button>}</div>
     <div className="rd-tabs" role="tablist">{[['explain', 'Explain'], ['notes', 'Notes'], ['saved', 'Saved'], ['mistakes', 'Mistakes'], ...(pointsTab ? [['points', pointsTab]] : [])].map(([k, l]) =>
       <button key={k} role="tab" aria-selected={panel === k} className={panel === k ? 'on' : ''} onClick={() => k === 'points' ? openPoints() : setPanel(k)}>{l}{counts[k] ? <em>{counts[k]}</em> : null}</button>)}</div>
-    {(panel === 'explain' || (panel === 'points' && sel)) && (!sel ? <div className="empty" style={{ marginTop: 30 }}><b>Tap a highlighted word</b><br />or select any words and choose Explain.</div> : <>
+    {(panel === 'explain' || sel) && (!sel ? <div className="empty" style={{ marginTop: 30 }}><b>Tap a highlighted word</b><br />or select any words and choose Explain.</div> : <>
       {bk.rules.exam_mode && <div className="note" hidden={xpHide} style={{ marginBottom: 10 }}>{bk.rules.exam_mode}: exam answers only</div>}
       <div className="scard" hidden={xpHide}><div className="h">What your book says</div>{sel.definition || 'Your book uses this word without defining it here.'}</div>
       <div className="scard ai" hidden={xpHide}><div className="h">Explanation</div>
@@ -421,7 +422,7 @@ export default function Reader() {
       {focus && <div className="focus-veil" onMouseDown={() => grow(false)} aria-hidden="true" />}
       <aside ref={sideRef} className={'sside' + (focus ? ' focus' : '')} id="reader-side" aria-hidden={!panel || narrow}
         {...(focus ? { role: 'dialog', 'aria-modal': true, 'aria-label': (panel === 'explain' && sel?.term) || 'This unit' } : {})}>
-        {panel && !narrow && <div className="sside-in" key={panel === 'explain' || (panel === 'points' && sel) ? sel?.key : 'study'}>{side}</div>}
+        {panel && !narrow && <div className="sside-in" key={sel ? sel.key : 'study'}>{side}</div>}
       </aside>
       {/* the divider has nothing to resize while the panel is a centred window, and it must
           not sit in the window's tab order, so it is not rendered then */}
