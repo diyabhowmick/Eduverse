@@ -138,10 +138,11 @@ def page(bid: int, page: int, db: Session = Depends(get_db), me=Depends(reviewer
     flow = C.load_extra(b, "flow_pages.json") or {}
     rep = C.load_extra(b, "report.json") or {}
     r = db.get(ReviewPage, (bid, page))
+    from .reviewtools import removed_on_page
     return {**C.page_view(data, page), "original": {"pdf": _has_pdf_page(b, page),
                                                    "flow": flow.get(str(page), [])},
             "flags": [f for f in rep.get("needs_review", []) if f["page"] == page],
-            "removed": [l for l in C.ledger(b) if l.get("page") == page and "removed" in l.get("what", "")],
+            "removed": removed_on_page(db, b, page, data),
             "status": r.status if r else "pending", "comment": r.comment if r else "",
             "category": r.category if r else "", "rerun": r.rerun if r else "",
             "fixed_by": r.fixed_by if r else ""}
@@ -216,7 +217,10 @@ def delete_block(bid: int, block_id: str, db: Session = Depends(get_db), me=Depe
         raise HTTPException(404, "Block not found")
     (parent["children"] if parent else ch["blocks"]).remove(blk)
     C.save(b, data)
-    log(db, me, "review.remove_block", "book", bid, block=block_id, type=blk["type"], page=blk.get("page"), text=str(blk.get("text", blk.get("caption", "")))[:200])
+    from .reviewtools import forget_restore
+    entry = forget_restore(db, b, blk, me)   # a block put back from the ledger: Remove again counts it as dropped once more
+    log(db, me, "review.remove_block", "book", bid, block=block_id, type=blk["type"], page=blk.get("page"), text=str(blk.get("text", blk.get("caption", "")))[:200],
+        **({"restored_entry": entry} if entry is not None else {}))
     db.commit()
     return {"ok": True}
 
