@@ -55,6 +55,8 @@ def get_setting(key: str, db: Session = Depends(get_db), _=Depends(super_admin))
     val = s.value if s else ALL[key]
     if key == "ai":   # settings saved before a new section existed still show it, with its defaults
         val = {**ALL["ai"], **val, "prestore": {**ALL["ai"]["prestore"], **(val.get("prestore") or {})}}
+    elif isinstance(ALL[key], dict):   # likewise a flag or permission added since the row was saved: shown, at its default
+        val = {**ALL[key], **val}
     return mask(val) if key == "ai" else val
 
 
