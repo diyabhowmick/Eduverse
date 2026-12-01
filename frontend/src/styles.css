@@ -500,9 +500,6 @@ ol.own-labels li.sub, ul.own-labels li.sub { margin-left: 1.8em; }
 .avatar,.map-hero-face{overflow:hidden}
 .avatar>svg,.map-hero-face>svg,.pic-face>svg,.pic-big>svg{width:100%;height:100%;display:block}
 .map-road .map-hero-face>svg{position:static}   /* not one of the road's layers */
-.pic-me{display:flex;align-items:center;gap:18px;padding:18px;margin-bottom:20px}
-.pic-me h2{margin:0 0 4px;font-size:20px}
-.pic-me p{margin:0}
 .pic-big{width:96px;height:96px;flex:none;border-radius:50%;overflow:hidden;display:grid;place-items:center;
   background:var(--ink);color:var(--bg);font-size:36px;font-weight:700;box-shadow:var(--shadow)}
 .pic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:12px;max-width:880px}
@@ -513,14 +510,14 @@ ol.own-labels li.sub, ul.own-labels li.sub { margin-left: 1.8em; }
 .pic-tile.on{border-color:var(--red)}
 .pic-tile:focus-visible{outline:2px solid var(--info);outline-offset:2px}
 .pic-tile.locked{cursor:default}
-.pic-tile.locked .pic-face{filter:grayscale(1);opacity:.42}
+/* locked: dimmed and partly desaturated, never flattened. These avatars differ mainly by colour (skin, shirt, ground),
+   so full grayscale at .42 turned every one into the same grey head. The lock badge says locked; the picture stays itself */
+.pic-tile.locked .pic-face{filter:grayscale(.6) contrast(.92);opacity:.72}
 .pic-lock{position:absolute;right:0;bottom:0;width:26px;height:26px;padding:5px;border-radius:50%;
   background:var(--ink);border:2px solid var(--bg)}
 .pic-lock rect{fill:var(--bg)}
 .pic-lock path{stroke:var(--bg);stroke-width:2.4}
-.pic-earn{margin-top:24px}
-.pic-earn h3{font-size:14px;font-weight:650;margin:0 0 10px;color:var(--ink-2)}
-@media (max-width:600px){.pic-grid{grid-template-columns:repeat(4,1fr);gap:8px}.pic-me{padding:14px}.pic-big{width:80px;height:80px}}
+@media (max-width:600px){.pic-grid{grid-template-columns:repeat(4,1fr);gap:8px}}
 .map-chip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;border-radius:999px;
   padding:6px 12px;border:1px solid var(--line);background:var(--panel)}
 .map-chip.gold{background:var(--warn-soft);border-color:#F0DCAE;color:#7A5200}

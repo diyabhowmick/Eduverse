@@ -320,13 +320,15 @@ class ProfileIn(BaseModel):
 
 @router.get("/avatars")
 def my_avatars(db: Session = Depends(get_db), me=Depends(student)):
-    """The picture this student shows, which pictures they may pick, and what earns the rest."""
+    """The picture this student shows, which pictures they may pick, and what earns the rest: per rule, whether it
+    is earned (for keeps, once met) and where the student stands on it, so a locked picture is a goal with a distance."""
     from .. import avatars as A
-    have = A.earned(db, me)
-    open_ids = A.unlocked(db, me)
+    now = A.progress(db, me)
+    have = A.earned(db, me, now)
+    open_ids = A.unlocked(db, me, have)
     db.commit()                       # a rule met for the first time is kept
     return {"avatar": A.current(db, me, open_ids), "chosen": (me.profile or {}).get("avatar"), "unlocked": open_ids,
-            "rules": {k: {"words": w, "earned": k in have} for k, w in A.RULES.items()}}
+            "rules": {k: {"words": w, "earned": k in have, **now[k]} for k, w in A.RULES.items()}}
 
 
 @router.put("/profile")

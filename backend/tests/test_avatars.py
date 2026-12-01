@@ -141,6 +141,28 @@ def test_choice_no_longer_in_catalogue_falls_back(w):
     assert w.mine()["avatar"] == A.default_for(w.me)
 
 
+@world
+def test_each_rule_says_how_far_the_student_is(w):
+    rules = w.mine()["rules"]
+    assert {k: (r["value"], r["target"], r["kind"], r["earned"]) for k, r in rules.items()} ==         {"unit": (0, 0, "count", False), "streak7": (0, 7, "count", False), "stars3": (0, 3, "best", False)}
+    w.db.add(StudentDay(user_id=w.me.id, day=date.today().isoformat(), seconds=60))            # read today: a 1-day streak
+    w.db.add(StudentProgress(user_id=w.me.id, book_id=1, sections=["1.1"]))                     # half of unit 1
+    w.db.add(ChapterAttempt(user_id=w.me.id, book_id=1, chapter=1, level="quick", score=7, total=10, finished_at=now()))   # two stars
+    w.db.commit()
+    rules = w.mine()["rules"]
+    assert (rules["streak7"]["value"], rules["streak7"]["target"]) == (1, 7)                    # "1 of 7"
+    assert (rules["unit"]["value"], rules["unit"]["target"]) == (1, 2)                          # the closest unit, 1 of its 2
+    assert (rules["stars3"]["value"], rules["stars3"]["kind"]) == (2, "best")                   # "best so far 2"
+    # a rule met once stays earned after the streak breaks; the figure shows where the student is now
+    for n in range(1, 7):
+        w.db.add(StudentDay(user_id=w.me.id, day=(date.today() - timedelta(days=n)).isoformat(), seconds=60))
+    w.db.commit()
+    assert w.mine()["rules"]["streak7"]["earned"]
+    w.db.query(StudentDay).delete(); w.db.commit()
+    r = w.mine()["rules"]["streak7"]
+    assert r["earned"] and r["value"] == 0
+
+
 def test_frontend_catalogue_matches():
     """avatars.jsx draws the pictures and the server decides unlocks: both must name the same ids and rules."""
     src = open(CATALOGUE_JSX, encoding="utf-8").read()

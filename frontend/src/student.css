@@ -80,6 +80,45 @@
 }
 /* The phone tab bar keeps its 11px labels: a fifth of a 390px screen fits "Learning map" at 11px and not at 12px. */
 
+/* ---- My avatar (Picture.jsx): opened from the avatar in the top bar; a centred panel on larger screens, a sheet on
+   phones. The header stays put and the pictures scroll inside it, so a short laptop screen still shows the header ---- */
+.avatar-btn{width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
+.avatar-btn:hover .avatar,.avatar-btn:focus-visible .avatar{box-shadow:0 0 0 2px var(--line-2)}
+.sheet.av-sheet{display:flex;flex-direction:column;overflow:hidden;padding:0}
+@media (min-width:901px){.sheet.av-sheet{width:min(980px,94vw);max-height:min(86vh,820px);padding:0}}
+.av-sheet .grab{flex:none;margin:8px auto 0}
+.av-head{flex:none;display:flex;align-items:center;gap:16px;padding:18px 24px;border-bottom:1px solid var(--line)}
+.av-head .av-me{width:64px;height:64px;font-size:24px}
+.av-who{flex:1;min-width:0}
+.av-who h2{margin:0;font-size:20px;line-height:1.25}
+.av-who p{margin:2px 0 0}
+.av-k{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.av-count{flex:none;padding:6px 12px;border-radius:999px;background:var(--panel);font-weight:650;white-space:nowrap}
+.av-close{flex:none}
+.av-body{flex:1;min-height:0;overflow:auto;padding:20px 24px 24px}
+.av-body section+section{margin-top:26px}
+.av-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 12px;font-size:16px;font-weight:700}
+.av-h>span{color:var(--ink-3);font-weight:600}
+.av-h>.av-ok{color:var(--ok);font-weight:650}
+.av-sheet .pic-grid{grid-template-columns:repeat(8,84px);gap:14px;max-width:none}
+.av-goals{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.av-goal{padding:14px 16px 16px;border-radius:16px;background:var(--panel)}
+.av-goal-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.av-goal-h span{flex:none;color:var(--ink-2);font-weight:650;white-space:nowrap}
+.av-goal .bar-track{margin:10px 0 12px;background:var(--line-2)}
+.av-goal-row{display:flex;flex-wrap:wrap;gap:8px}
+.av-goal-row .pic-tile{width:60px}      /* four in a row in a third of the panel */
+.av-tick{position:absolute;right:0;bottom:0;width:24px;height:24px;padding:4px;border-radius:50%;background:var(--ok);border:2px solid var(--bg);
+  fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:900px){
+  .av-head{display:grid;grid-template-columns:auto 1fr auto;column-gap:12px;row-gap:6px;padding:4px 16px 14px}
+  .av-head .av-me{width:52px;height:52px;grid-row:span 2}
+  .av-count{grid-column:2;justify-self:start;padding:4px 10px}
+  .av-close{grid-column:3;grid-row:1}
+  .av-body{padding:16px}
+  .av-sheet .pic-grid{grid-template-columns:repeat(4,1fr);gap:10px}
+}
+
 /* ---- the reader has no topbar (Layout drops it with collapse), so the book takes the full height ---- */
 .shell.no-top .sreader{height:100vh}
 
