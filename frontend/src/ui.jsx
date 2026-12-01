@@ -141,15 +141,16 @@ export function Dropzone({ file, onFile, accept, label, hint, small }) {
   </div>
 }
 
-// A panel that slides up from the bottom on phones and sits in the middle on larger screens.
-export function Sheet({ title, onClose, children, footer }) {
+// A panel that slides up from the bottom on phones and sits in the middle on larger screens. className sizes one
+// sheet of its own; label names it for a screen reader when it has no title bar.
+export function Sheet({ title, onClose, children, footer, className = '', label }) {
   useEffect(() => {
     const k = e => e.key === 'Escape' && onClose()
     addEventListener('keydown', k); const prev = document.body.style.overflow; document.body.style.overflow = 'hidden'
     return () => { removeEventListener('keydown', k); document.body.style.overflow = prev }
   }, [])
   return createPortal(<div className="sheet-wrap" onMouseDown={e => e.target === e.currentTarget && onClose()}>
-    <div className="sheet" role="dialog" aria-modal="true" aria-label={title}><div className="grab" />
+    <div className={'sheet' + (className ? ' ' + className : '')} role="dialog" aria-modal="true" aria-label={label || title}><div className="grab" />
       {title && <div className="sheet-h"><h2>{title}</h2><button className="btn ghost" style={{ marginLeft: 'auto' }} onClick={onClose} aria-label="Close"><Icon n="x" /></button></div>}
       {children}{footer && <div className="sheet-f">{footer}</div>}</div></div>, document.body)
 }

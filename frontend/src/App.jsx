@@ -55,6 +55,7 @@ const RDrawings = lazy(() => import('./pages/reviewer/Drawings'))
 const RTestBooks = lazy(() => import('./pages/reviewer/Tests').then(m => ({ default: m.TestBooks })))
 const SMap = lazy(() => import('./pages/student/LearningMap'))
 const SPicture = lazy(() => import('./pages/student/Picture'))
+const SAvatarPanel = lazy(() => import('./pages/student/Picture').then(m => ({ default: m.AvatarPanel })))
 const SNotebook = lazy(() => import('./pages/student/Notebook'))
 const SRevise = lazy(() => import('./pages/student/Revise'))
 const STest = lazy(() => import('./pages/student/ChapterTest'))
@@ -130,15 +131,16 @@ function TeacherShell() {
   )
 }
 
-const ST_NAV = [['', 'home', 'Home'], ['map', 'target', 'Learning map'], ['books', 'book', 'My books'], ['notebook', 'note', 'Notebook'], ['revise', 'repeat', 'Revise'], ['progress', 'chart', 'Progress'], ['store', 'price', 'Store'], ['picture', 'star', 'Your avatar']]
+const ST_NAV = [['', 'home', 'Home'], ['map', 'target', 'Learning map'], ['books', 'book', 'My books'], ['notebook', 'note', 'Notebook'], ['revise', 'repeat', 'Revise'], ['progress', 'chart', 'Progress'], ['store', 'price', 'Store']]   // My avatar opens from the avatar in the top bar
 
 function StudentShell() {
   // One request per page change, as the revise count always was: it also carries the topbar's book, streak and stars.
-  const u = auth.user(); const loc = useLocation(); const [status, setStatus] = useState(null)
+  const u = auth.user(); const loc = useLocation(); const [status, setStatus] = useState(null); const [avatarOpen, setAvatarOpen] = useState(false)
   useEffect(() => { api('/api/student/study/due').then(setStatus).catch(() => {}) }, [loc.pathname])
   return (
-    <Layout nav={ST_NAV} base="/student" role={u?.school || 'Learner'} loginPath="/login/student" collapse={loc.pathname.includes('/read/')} counts={{ revise: status?.due || 0 }} topbar={<StatusBar s={status} />} avatar={<MyAvatar />}>
-      <Routes><Route index element={<SHome />} /><Route path="map" element={<SMap />} /><Route path="map/:id" element={<SMap />} /><Route path="books" element={<SBooks />} /><Route path="store" element={<SStore />} /><Route path="notebook" element={<SNotebook />} /><Route path="revise" element={<SRevise />} /><Route path="progress" element={<SProgress />} /><Route path="picture" element={<SPicture />} /><Route path="read/:id" element={<SReader />} /><Route path="exam/:id" element={<SExam />} /><Route path="test/:bid/:ch" element={<STest />} /><Route path="result/:aid" element={<SResult />} /></Routes>
+    <Layout nav={ST_NAV} base="/student" role={u?.school || 'Learner'} loginPath="/login/student" collapse={loc.pathname.includes('/read/')} counts={{ revise: status?.due || 0 }} topbar={<StatusBar s={status} />} avatar={<MyAvatar />} onAvatar={() => setAvatarOpen(true)}>
+      <Routes><Route index element={<SHome />} /><Route path="map" element={<SMap />} /><Route path="map/:id" element={<SMap />} /><Route path="books" element={<SBooks />} /><Route path="store" element={<SStore />} /><Route path="notebook" element={<SNotebook />} /><Route path="revise" element={<SRevise />} /><Route path="progress" element={<SProgress />} /><Route path="picture" element={<><SHome /><SPicture /></>} /><Route path="read/:id" element={<SReader />} /><Route path="exam/:id" element={<SExam />} /><Route path="test/:bid/:ch" element={<STest />} /><Route path="result/:aid" element={<SResult />} /></Routes>
+      {avatarOpen && <Suspense fallback={null}><SAvatarPanel onClose={() => setAvatarOpen(false)} /></Suspense>}
     </Layout>
   )
 }

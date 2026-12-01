@@ -41,40 +41,57 @@ def _chapters_of(db, book_id: int):
         return []
 
 
-def _finished_a_unit(db, user: User) -> bool:
-    """A unit counts as finished as the learning map counts it: every numbered section opened."""
+def _closest_unit(db, user: User) -> tuple[int, int]:
+    """(sections opened, sections in it) for the unit this student is closest to finishing, counted as the learning
+    map counts it: numbered sections only. (0, 0) when they have opened no book yet."""
+    best = (0, 0)
     for p in db.query(StudentProgress).filter(StudentProgress.user_id == user.id):
         seen = set(p.sections or [])
         for ch in _chapters_of(db, p.book_id):
             secs = [s["id"] for s in ch.get("sections", []) if s.get("number")]
-            if secs and all(s in seen for s in secs):
-                return True
-    return False
+            if not secs:
+                continue
+            done = sum(s in seen for s in secs)
+            # the largest share done; between equal shares, the one with fewer sections left
+            if not best[1] or (done / len(secs), done - len(secs)) > (best[0] / best[1], best[0] - best[1]):
+                best = (done, len(secs))
+    return best
 
 
-def _three_stars(db, user: User) -> bool:
-    """A unit test with three stars, as the map gives them (the Daily 5 spans the book and is not a unit's test)."""
+def _best_stars(db, user: User) -> int:
+    """The most stars any unit test has given this student, as the map gives them (the Daily 5 spans the book and is
+    not a unit's test)."""
     from .routers.student import _test_stars
-    return any(_test_stars(a.score, a.total) == 3 for a in db.query(ChapterAttempt).filter(
-        ChapterAttempt.user_id == user.id, ChapterAttempt.finished_at.isnot(None), ChapterAttempt.level != "daily"))
+    return max((_test_stars(a.score, a.total) for a in db.query(ChapterAttempt).filter(
+        ChapterAttempt.user_id == user.id, ChapterAttempt.finished_at.isnot(None), ChapterAttempt.level != "daily")), default=0)
 
 
-def earned(db, user: User) -> set:
-    """Rules this student has met, now or before. A newly met rule is recorded in their profile (the caller commits)."""
+def progress(db, user: User) -> dict:
+    """Where this student stands on each rule: {rule: {value, target, kind}}. kind "count" reads "1 of 7"; kind
+    "best" is a high-water mark ("best so far 2"). A unit's target is that unit's own number of sections."""
     from .routers.student import streak_days
+    done, total = _closest_unit(db, user)
+    return {"unit": {"value": done, "target": total, "kind": "count"},
+            "streak7": {"value": streak_days(db, user.id), "target": 7, "kind": "count"},
+            "stars3": {"value": _best_stars(db, user), "target": 3, "kind": "best"}}
+
+
+def earned(db, user: User, now: dict | None = None) -> set:
+    """Rules this student has met, now or before. A newly met rule is recorded in their profile (the caller commits).
+    now: progress() already worked out, to save working it out twice."""
     prof = dict(user.profile or {})
     have = set(prof.get("avatars_earned") or [])
-    checks = {"unit": lambda: _finished_a_unit(db, user), "streak7": lambda: streak_days(db, user.id) >= 7,
-              "stars3": lambda: _three_stars(db, user)}
-    new = {rule for rule, met in checks.items() if rule not in have and met()}
+    now = now or progress(db, user)
+    met = lambda r: now[r]["target"] > 0 and now[r]["value"] >= now[r]["target"]
+    new = {rule for rule in RULES if rule not in have and met(rule)}
     if new:
         prof["avatars_earned"] = sorted(have | new)
         user.profile = prof
     return have | new
 
 
-def unlocked(db, user: User) -> list[str]:
-    rules = earned(db, user)
+def unlocked(db, user: User, rules: set | None = None) -> list[str]:
+    rules = earned(db, user) if rules is None else rules
     return [i for i, rule in CATALOGUE.items() if rule is None or rule in rules]
 
 
