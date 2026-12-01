@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import CropTool from './CropTool'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import katex from 'katex'
@@ -69,7 +69,8 @@ function Block({ b, kws, bookId, onChange, onRemove, act, onMove, onCrop }) {
     case 'figure': return wrap(<><FigureM2 b={b} bookId={bookId} act={act} />
       {onCrop && <div className="m2-bar"><button className="btn sm" onClick={() => onCrop(b)} title="Cut off, too tight, in pieces or the wrong part: draw the right box on the printed page">Crop again on the original page</button></div>}
       <Editable value={b.caption || ''} multiline={false} onSave={t => save({ caption: t })}><div className="rv-cap">{b.number ? <b>Figure {b.number} </b> : null}{b.caption || <i className="muted">No caption</i>}</div></Editable>
-      {b.desc ? <details className="rv-desc"><summary>Image description for the AI</summary>{b.desc.summary}</details> : <div className="tag warn">No description</div>}</>)
+      {b.desc ? <details className="rv-desc"><summary>Image description for the AI</summary>{b.desc.summary}</details> : <div className="tag warn">No description</div>}
+      {b.restored && <div className="rv-back muted">Put back from what the converter removed, by {b.restored.by}</div>}</>)
     case 'table': return wrap(<>
       <Editable value={b.caption || ''} multiline={false} onSave={t => save({ caption: t })}><div className="rv-cap">{b.number ? <b>{b.label || 'Table'} {b.number} </b> : null}{b.caption || <i className="muted">No caption</i>}</div></Editable>
       <div style={{ overflowX: 'auto' }}><table className="rv-table"><tbody>{b.rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} title="Click to edit" onClick={() => { const v = prompt('Cell text', c); if (v !== null) save({ cell: [i, j], text: v }) }}>{c}</td>)}</tr>)}</tbody></table></div></>)
@@ -79,11 +80,14 @@ function Block({ b, kws, bookId, onChange, onRemove, act, onMove, onCrop }) {
   }
 }
 
-function Original({ bookId, page, orig }) {
+function Original({ bookId, page, orig, spot }) {
   const [zoom, setZoom] = useState(false)   // click the printed page to read fine print, subscripts and labels
+  const mark = useRef()
   useEffect(() => setZoom(false), [page])
-  if (orig.pdf) return <img className={'rv-orig' + (zoom ? ' zoom' : '')} src={`/api/review/books/${bookId}/pages/${page}/original.png`} alt={'Original page ' + page}
+  useEffect(() => { spot && mark.current?.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }) }, [spot, zoom])
+  if (orig.pdf) return <div className={'rv-origw' + (zoom ? ' zoom' : '')}><img className={'rv-orig' + (zoom ? ' zoom' : '')} src={`/api/review/books/${bookId}/pages/${page}/original.png`} alt={'Original page ' + page}
     title={zoom ? 'Click to fit the page' : 'Click to zoom in'} onClick={() => setZoom(z => !z)} />
+    {spot && <div ref={mark} className="rv-spot" style={{ left: spot[0] * 100 + '%', top: spot[1] * 100 + '%', width: (spot[2] - spot[0]) * 100 + '%', height: (spot[3] - spot[1]) * 100 + '%' }} />}</div>
   return <div className="rv-flow">{orig.flow.map((e, i) => {
     if (e.kind === 'image') return <BookImg key={i} src={`/api/content/${bookId}/${e.src}`} alt="" />
     if (e.kind === 'table') return <table key={i} className="rv-table"><tbody>{e.rows.map((r, j) => <tr key={j}>{r.map((c, k) => <td key={k}>{c}</td>)}</tr>)}</tbody></table>
@@ -91,6 +95,47 @@ function Original({ bookId, page, orig }) {
     if (e.kind === 'math') return <div key={i} className="rv-eq" dangerouslySetInnerHTML={{ __html: tex(e.latex) }} />
     return <div key={i} className={'rv-ft ' + (e.style || '')}>{e.text}</div>
   })}{!orig.flow.length && <div className="empty">Nothing extracted on this page</div>}</div>
+}
+
+const when = at => new Date(at + 'Z').toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+const NOUN = { furniture_header: ['a running header', 'running headers'], furniture_pageno: ['a page number', 'page numbers'],
+  furniture_printmark: ["a printer's mark", "printer's marks"], empty: ['an empty block', 'empty blocks'], duplicate: ['a duplicate', 'duplicates'],
+  outside_page: ['something outside the page', 'things outside the page'], converter: ['a figure label', 'figure labels'] }
+const and = xs => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1]
+function quietLine(items, more) {
+  const n = {}; items.forEach(r => { n[r.reason] = (n[r.reason] || 0) + 1 })
+  return `${items.length} ${more ? 'more ' : ''}removed: ` + and(Object.entries(n).map(([k, c]) => c === 1 ? (NOUN[k] || ['one other'])[0] : `${c} ${(NOUN[k] || ['', 'others'])[1]}`))
+}
+
+/* What was taken off the page, cut from the printed page so it can be judged at a glance. The judgement calls each get
+   a button; the reasons that are almost always right sit under one line (reviewtools.py, QUIET). */
+function Removed({ items, bookId, status, spot, onSpot, onRestore, onRemove }) {
+  const main = items.filter(r => !r.quiet); const quiet = items.filter(r => r.quiet)
+  const item = r => {
+    const thumb = r.box && (() => {
+      const [x0, y0, x1, y1] = r.box; let ph = 66 / (y1 - y0)     // 66px tall, or 96px wide for a wide one
+      if ((x1 - x0) * ph * r.aspect > 96) ph = 96 / ((x1 - x0) * r.aspect)
+      return { width: Math.max(14, (x1 - x0) * ph * r.aspect), height: (y1 - y0) * ph, backgroundImage: `url(/api/review/books/${bookId}/pages/${r.page}/original.png)`,
+        backgroundSize: `${ph * r.aspect}px ${ph}px`, backgroundPosition: `${-x0 * ph * r.aspect}px ${-y0 * ph}px` }
+    })()
+    const on = spot?.ref === r.ref
+    return <div key={r.ref} className={'rv-rm' + (r.restored ? ' back' : '')}>
+      <span className="rv-rm-t">{thumb && <button type="button" className={'rv-thumb' + (on ? ' on' : '')} style={thumb} onClick={() => onSpot(on ? null : { ref: r.ref, box: r.box })} aria-label={'See on the page: ' + r.label} />}</span>
+      <div className="rv-rm-b">
+        <div className="rv-rm-w"><b>{r.label[0].toUpperCase() + r.label.slice(1)}</b>{r.detail && <span className="muted">{r.detail}</span>}</div>
+        {r.restored && <div className="rv-rm-done"><span className="tag ok">Put back</span> by {r.restored.by}, {when(r.restored.at)}</div>}
+        {r.why_not && <div className="rv-rm-why">{r.why_not}</div>}
+        {r.box && r.index != null && status !== 'in_review' && !r.restored && <div className="rv-rm-why">{status === 'live'
+          ? 'This book is published. It must be reopened for review before anything is put back.' : 'This book is not in review, so nothing can be put back.'}</div>}
+        {r.box && <div className="rv-rm-acts">
+          {status === 'in_review' && r.index != null && !r.restored && <button className="btn sm" onClick={() => onRestore(r)}>Put it back</button>}
+          {status === 'in_review' && r.restored && <button className="btn ghost sm" onClick={() => onRemove({ id: r.restored.block })}>Remove again</button>}
+          <button className="btn ghost sm" onClick={() => onSpot(on ? null : { ref: r.ref, box: r.box })}>{on ? 'Hide on the page' : 'See on the page'}</button></div>}
+      </div></div>
+  }
+  return <div className="rv-card"><div className="h">Removed from this page ({items.length})</div>
+    {main.map(item)}
+    {quiet.length > 0 && <details className="rv-quiet"><summary>{quietLine(quiet, main.length > 0)}</summary>{quiet.map(item)}</details>}</div>
 }
 
 /* One workspace, two readers.
@@ -115,6 +160,8 @@ export default function Workspace() {
   const [final, setFinal] = useState(null); const [note, setNote] = useState('')
   const [bookErr, setBookErr] = useState(''); const [pageErr, setPageErr] = useState('')
   const [crop, setCrop] = useState(null)   // {mode: 'replace' | 'add', figure}
+  const [spot, setSpot] = useState(null)   // {ref, box}: a removed item, shown on the original page
+  useEffect(() => setSpot(null), [page])
   const loadBook = useCallback(() => api('/api/review/books/' + id).then(b => { setBook(b); setPage(p => p ?? wanted ?? (b.pages.find(x => x.status !== 'approved') || b.pages[0])?.page) }), [id, wanted])
   const loadPage = useCallback(() => page != null && api(`/api/review/books/${id}/pages/${page}`).then(r => { setPageErr(''); setPg(r) }).catch(e => setPageErr(e.message || 'This page could not be loaded')), [id, page])
   useEffect(() => { loadBook().catch(e => { setBookErr(e.message || 'This book could not be loaded'); toast(e.message, true) }) }, [loadBook])
@@ -131,6 +178,7 @@ export default function Workspace() {
   const change = (bid, body) => act(() => api(`/api/review/books/${id}/blocks/${bid}`, { method: 'PATCH', body }), 'Saved')
   const move = (b, dir) => act(() => api(`/api/review/books/${id}/blocks/${b.id}/move`, { method: 'POST', body: { dir } }), null)
   const remove = async b => (await ask('Remove this block from the digital book? The original stays in the source.', { yes: 'Remove' })) && act(() => api(`/api/review/books/${id}/blocks/${b.id}`, { method: 'DELETE' }), 'Block removed')
+  const restore = r => act(() => api(`/api/review/books/${id}/removed/${r.index}/restore`, { method: 'POST' }), `Put back on page ${r.page}, as a picture where it was printed`)
   const decide = (d, c = '', extra = {}) => act(() => api(`/api/review/books/${id}/pages/${page}/${d}`, { method: 'POST', body: { comment: c, ...extra } }), d === 'approve' ? `Page ${page} approved` : d === 'reject' ? `Page ${page} rejected` : 'Page reopened', () => d === 'approve' && next())
   const p = book.progress; const allOk = p.total && p.approved === p.total
   const canCrop = book.status === 'in_review' && !!pg?.original?.pdf
@@ -160,7 +208,7 @@ export default function Workspace() {
         <nav className="rv-pages">{book.pages.map(x => <button key={x.page} className={'rv-p ' + x.status + (x.page === page ? ' cur' : '')} onClick={() => setPage(x.page)} title={`Page ${x.page}${x.flags ? `, ${x.flags} flagged` : ''}`}>
           {x.page}{x.choose ? <i className="m2" title={`${x.choose} pictures to choose`}>{x.choose}</i> : x.flags ? <i>{x.flags}</i> : null}</button>)}</nav>
         <section className="rv-col"><div className="rv-colh">Original page {page}<span className="muted">{!pg ? '' : pg.original.pdf ? 'Uploaded PDF' : 'M1 extraction'}</span></div>
-          <div className="rv-scroll">{pg ? <Original bookId={id} page={page} orig={pg.original} /> : <div className="empty">{pageErr ? 'Page ' + page + ' could not be loaded: ' + pageErr : 'Loading'}</div>}</div></section>
+          <div className="rv-scroll">{pg ? <Original bookId={id} page={page} orig={pg.original} spot={spot?.box} /> : <div className="empty">{pageErr ? 'Page ' + page + ' could not be loaded: ' + pageErr : 'Loading'}</div>}</div></section>
         <section className="rv-col"><div className="rv-colh">Digital book, page {page}<span className="muted">{pg?.chapters.map(c => (c.number ? `Unit ${c.number} ` : 'Opening pages: ') + c.title).join(', ')}</span></div>
           <div className="rv-scroll rv-digital">
             {canCrop && <div className="rv-addpic"><button className="btn ghost sm" onClick={() => setCrop({ mode: 'add' })} title="A picture is missing, or one picture should be two">+ Add a picture from this page</button></div>}
@@ -185,7 +233,7 @@ export default function Workspace() {
               {!onPageKws.length && <span className="muted">None highlighted here</span>}</div>
             {chapterNo != null && book.status === 'in_review' && <form onSubmit={e => { e.preventDefault(); word.trim() && act(() => api(`/api/review/books/${id}/keywords`, { method: 'POST', body: { chapter: chapterNo, term: word } }), `${word} highlighted`, () => setWord('')) }} style={{ display: 'flex', gap: 6, marginTop: 10 }}>
               <input className="input" placeholder={chapterNo ? `Add a word to Unit ${chapterNo}` : 'Add a word to the opening pages'} value={word} onChange={e => setWord(e.target.value)} /><button className="btn sm">Add</button></form>}</div>
-          {pg?.removed.length > 0 && <div className="rv-card"><div className="h">Removed by the converter ({pg.removed.length})</div>{pg.removed.map((r, i) => <div key={i} className="rv-flag"><span className="muted">{r.what}:</span> {r.text || 'image'}</div>)}</div>}
+          {pg?.removed.length > 0 && <Removed key={page} items={pg.removed.map(r => ({ ...r, page }))} bookId={id} status={book.status} spot={spot} onSpot={setSpot} onRestore={restore} onRemove={remove} />}
         </aside>
       </div>
       {crop && <CropTool bookId={id} page={page} mode={crop.mode} figure={crop.figure} figures={pageFigs} blocks={pageBlocks}

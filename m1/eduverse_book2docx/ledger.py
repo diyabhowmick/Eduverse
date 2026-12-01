@@ -1,5 +1,12 @@
 """Drop ledger. The invariant detected == emitted + dropped is the only thing
-that catches silent loss, so every discard goes through here with a reason."""
+that catches silent loss, so every discard goes through here with a reason.
+
+A reviewer can put a dropped item back (backend/app/routers/reviewtools.py).
+That is neither a new drop nor a lost one: the drop entry stays as it was, a
+restore entry is written after it, and the item counts as emitted instead of
+dropped, so the sum is unchanged. "Remove again" writes an unrestore entry and
+moves it back. Both are replayed from the file, so the summary line can always
+be checked against the entries below it."""
 
 from __future__ import annotations
 
@@ -29,7 +36,9 @@ class Ledger:
     detected: int = 0
     emitted: int = 0
     entries: List[Dict[str, Any]] = field(default_factory=list)
+    events: List[Dict[str, Any]] = field(default_factory=list)   # restore / unrestore, in order
     _started: float = field(default_factory=time.time)
+    _elapsed: Optional[float] = None
 
     def detect(self, n: int = 1) -> None:
         self.detected += n
@@ -48,9 +57,41 @@ class Ledger:
             "bbox": bbox,
         })
 
+    def restored(self) -> Dict[int, Dict[str, Any]]:
+        """The drops that are back in the book now: entry index -> its restore entry."""
+        out: Dict[int, Dict[str, Any]] = {}
+        for e in self.events:
+            if "restore" in e:
+                out[e["restore"]] = e
+            else:
+                out.pop(e["unrestore"], None)
+        return out
+
+    def restore(self, index: int, block_id: str, by: str, at: str) -> Dict[str, Any]:
+        """Drop `index` is back in the book as `block_id`: one fewer dropped, one more emitted."""
+        if not 0 <= index < len(self.entries):
+            raise IndexError(index)
+        if index in self.restored():
+            raise ValueError("already restored")
+        e = {"restore": index, "id": self.entries[index]["id"], "page": self.entries[index]["page"],
+             "block": block_id, "by": by, "at": at}
+        self.events.append(e)
+        self.emitted += 1
+        return e
+
+    def unrestore(self, index: int, by: str, at: str) -> Dict[str, Any]:
+        """A restored item taken out again: dropped once more, as the converter had it."""
+        was = self.restored().get(index)
+        if not was:
+            raise ValueError("not restored")
+        e = {"unrestore": index, "id": was["id"], "page": was["page"], "block": was["block"], "by": by, "at": at}
+        self.events.append(e)
+        self.emitted -= 1
+        return e
+
     @property
     def dropped(self) -> int:
-        return len(self.entries)
+        return len(self.entries) - len(self.restored())
 
     def balanced(self) -> bool:
         return self.detected == self.emitted + self.dropped
@@ -64,18 +105,39 @@ class Ledger:
             out[e["reason"]] = out.get(e["reason"], 0) + 1
         return out
 
+    def dumps(self) -> str:
+        summary = {
+            "detected": self.detected,
+            "emitted": self.emitted,
+            "dropped": self.dropped,
+            "balanced": self.balanced(),
+            "imbalance": self.imbalance(),
+            "by_reason": self.by_reason(),
+            "elapsed_s": self._elapsed if self._elapsed is not None else round(time.time() - self._started, 1),
+        }
+        if self.events:
+            summary["restored"] = len(self.restored())
+        return "".join(json.dumps(x, ensure_ascii=False) + "\n"
+                       for x in [{"_summary": summary}, *self.entries, *self.events])
+
     def save(self, path) -> None:
         with open(path, "w", encoding="utf-8") as fh:
-            fh.write(json.dumps({
-                "_summary": {
-                    "detected": self.detected,
-                    "emitted": self.emitted,
-                    "dropped": self.dropped,
-                    "balanced": self.balanced(),
-                    "imbalance": self.imbalance(),
-                    "by_reason": self.by_reason(),
-                    "elapsed_s": round(time.time() - self._started, 1),
-                }
-            }, ensure_ascii=False) + "\n")
-            for e in self.entries:
-                fh.write(json.dumps(e, ensure_ascii=False) + "\n")
+            fh.write(self.dumps())
+
+    @classmethod
+    def loads(cls, text: str) -> "Ledger":
+        """A saved ledger, to add restore entries to. The counts come from the summary line, which already
+        includes earlier restores; the entries and events are read as written."""
+        led = cls()
+        for line in text.splitlines():
+            if not line.strip():
+                continue
+            x = json.loads(line)
+            if "_summary" in x:
+                led.detected, led.emitted = x["_summary"]["detected"], x["_summary"]["emitted"]
+                led._elapsed = x["_summary"].get("elapsed_s")   # how long M1 took, not how long ago
+            elif "restore" in x or "unrestore" in x:
+                led.events.append(x)
+            else:
+                led.entries.append(x)
+        return led
