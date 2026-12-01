@@ -120,28 +120,26 @@
   .av-sheet .pic-grid{grid-template-columns:repeat(4,1fr);gap:10px}
 }
 
-/* ---- key points (Recap.jsx): closed until opened, calm, part of the page rather than over it ---- */
-.rc{margin:22px 0 26px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
-.rc-h{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:10px 14px;border:0;background:none;color:var(--ink-2);
-  font:inherit;font-weight:650;text-align:left;cursor:pointer;border-radius:14px}
-.rc-h:hover{color:var(--ink)}
-.rc-h>svg{flex:none;color:var(--ink-3)}
-.rc-t{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
-.rc-sec{font-weight:500;color:var(--ink-3);font-size:.92em}
-.rc-chev{flex:none;display:grid;place-items:center;transition:transform .2s}
-.rc.open .rc-chev{transform:rotate(90deg)}
-.rc-b{padding:0 18px 14px 42px}
-.rc-list{margin:0;padding-left:18px;display:grid;gap:6px}
-.spage .rc-list li{font-family:inherit!important;font-size:16px!important;line-height:1.55!important}
-.spage .rc-note{font-family:inherit!important;font-size:12.5px!important;line-height:1.5!important}
-.rc-list li::marker{color:var(--ink-3)}
-.rc-group+.rc-group{margin-top:14px}
-.rc-group h4{margin:0 0 6px;font-size:15px}
-.rc-note{margin:10px 0 0;font-size:12.5px;color:var(--ink-3)}
-.rc-page{width:100%;max-width:900px;margin:-8px 0 4px}
-.spage.night .rc{background:#1A1D22;border-color:#2C3038;color:#D9DCE2}.spage.night .rc-h{color:#B9BEC8}
-.spage.warm .rc{background:#F4ECDD;border-color:#E6DAC4}
-@media (max-width:640px){.rc-b{padding:0 14px 12px 16px}}
+/* ---- key points from the reader (Recap.jsx): a button beside the words, there the whole time, and the side panel's
+   This page / This topic tab. The button's row sits under the unit heading and then stays at the top as the book scrolls ---- */
+.pp-dock{position:sticky;top:12px;z-index:4;display:flex;justify-content:flex-end;margin:0 0 6px;pointer-events:none}
+.pp-btn{pointer-events:auto;border-radius:999px;background:var(--bg);box-shadow:var(--shadow-lift,0 4px 14px rgba(16,18,24,.12))}
+/* on a phone there is no margin for a floating button: it gets a strip of its own under the sticky chapter bar, the same
+   colour, so the words scroll beneath both and none is covered */
+@media (max-width:1000px){.pp-dock{top:61px;margin:0 -18px 10px;padding:6px 12px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
+  .pp-btn{box-shadow:none}}
+.pp-meta{margin-top:4px;font-size:13px;color:var(--ink-3)}
+.kp{display:grid;gap:16px;padding-top:4px}
+.kp-free{display:flex;gap:6px;align-items:flex-start;margin:0;font-size:13px;line-height:1.5;color:var(--ink-3)}
+.kp-free svg{flex:none;margin-top:2px;color:var(--ok)}
+.kp-group h3{margin:0 0 6px;font-size:15.5px}
+.kp-group ul{margin:0;padding-left:20px;display:grid;gap:6px;line-height:1.6}
+.kp-group li::marker{color:var(--ink-3)}
+.kp-save{justify-self:start}
+.sside.focus .kp-group h3{font-size:18px}.sside.focus .kp-group ul{font-size:16.5px}
+.scard[hidden],.note[hidden]{display:none}          /* Explain, kept mounted behind the key points */
+/* five tabs on a phone: each as wide as its label, on one line ("This page" wrapped to two). Four tabs are unchanged */
+.rd-tabs:has(>:nth-child(5)) button{flex:1 1 auto;white-space:nowrap;padding-left:6px;padding-right:6px}
 
 /* ---- the reader has no topbar (Layout drops it with collapse), so the book takes the full height ---- */
 .shell.no-top .sreader{height:100vh}

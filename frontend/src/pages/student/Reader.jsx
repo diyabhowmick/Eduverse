@@ -10,7 +10,7 @@ import { Sheet, Icon, useNarrow, useToast, MathText, BookImg } from '../../ui'
 import { NoteCard, Composer } from '../../Study'
 import { listShape } from '../../listlabels'
 import PageView from './PageView'
-import { RecapCard } from './Recap'
+import { KeyPoints, pointsMinutes, pointsText } from './Recap'
 import '../../pageview.css'
 
 const SIZES = [['17px', 'Small'], ['19px', 'Medium'], ['21px', 'Large'], ['23.5px', 'Extra large']]
@@ -112,9 +112,11 @@ export default function Reader() {
   const [past, setPast] = useState({})
   useEffect(() => { setPast({}); if (bk?.past_topics && ch) api(`/api/student/books/${id}/past-topics?chapter=${ch.number}`).then(setPast).catch(() => {}) }, [bk?.past_topics, ch?.number])
   // The key points of each section (recaps.py), when students may see them: one request for the whole book, with the
-  // sections each printed page holds. Closed until the student opens one.
+  // sections each printed page holds. They open from a button beside the words, as a word opens its explanation: the
+  // page in view (Page view) or the topic being read (Reading view). points is what the panel shows, fixed when opened.
   const [recaps, setRecaps] = useState({ sections: {}, pages: {} })
   useEffect(() => { if (bk?.recaps) api(`/api/student/books/${id}/recaps`).then(setRecaps).catch(() => {}) }, [bk?.recaps, id])
+  const [curPage, setCurPage] = useState(null); const [points, setPoints] = useState(null); const [savingPoints, setSavingPoints] = useState(false)
   const pastHref = sid => `/student/exam/${past[sid].pack}?tab=matched&book=${id}&chapter=${ch.number}&section=${encodeURIComponent(sid)}`
   const pastWords = p => `${p.n} related question${p.n === 1 ? '' : 's'} in past ${p.exam} papers`
   // Highlights and note markers painted onto the page after it renders.
@@ -164,6 +166,11 @@ export default function Reader() {
     for (const el of page.querySelectorAll('[data-sec]')) { if (el.getBoundingClientRect().top < top) s = el.dataset.sec; else break }
     s = s || ch?.sections[0]?.id
     if (s !== curRef.current) { curRef.current = s; setCur(s); ping(s) }
+    if (bk?.recaps) {     // the printed page in view: the one that reaches the upper third of the reader
+      let n = null
+      for (const el of page.querySelectorAll('[data-pv-page]')) { if (el.getBoundingClientRect().top < top + page.clientHeight / 3) n = +el.dataset.pvPage; else break }
+      if (n !== null) setCurPage(n)
+    }
     setSelBtn(null)
   }
   function explain(term, paragraph, definition, figs, keyword_id, block_id) {
@@ -215,6 +222,7 @@ export default function Reader() {
       setSelBtn({ t, x: r.left, y: r.bottom + 6, para: host?.closest('p,li')?.textContent || '', block: host?.closest('[id]')?.id || '', section: host?.closest('[data-sec]')?.dataset.sec || cur || '' })
     }, 0)
   }
+  useEffect(() => { if (bk?.recaps) onScroll() }, [viewPick])      // a different view has different pages
   function close() { setPanel(null); setSel(null); setDraft(null); setFocus(false); document.querySelectorAll('.kw.sel').forEach(x => x.classList.remove('sel')) }
 
   /* ---- the large view ---- */
@@ -283,7 +291,7 @@ export default function Reader() {
       removeEventListener('popstate', pop)
       if (history.state?.evPanel) history.back()
     }
-  }, [narrow, panel])
+  }, [narrow, !!panel])   // open or closed, not which tab: a tab change used to run the cleanup, go back, and close the sheet
   function noteAt(b) { setDraft({ book_id: +id, chapter: ch.number, section: b.section || cur || '', block_id: b.block || '', quote: b.t.slice(0, 1200) }); setPanel('notes') }
   async function highlight(b) {
     try { await api('/api/student/study/notes', { method: 'POST', body: { kind: 'highlight', book_id: +id, chapter: ch.number, section: b.section || '', block_id: b.block || '', quote: b.t.slice(0, 1200), color: 'yellow' } }); loadMine() }
@@ -299,6 +307,21 @@ export default function Reader() {
   const secTitle = ch.sections.find(x => x.id === cur)?.title || ch.title
   const hasPages = !!bk.layout?.available
   const pageMode = hasPages && (viewPick ? viewPick === 'page' : !narrow)
+  // Key points for where the student is now, or null: then there is no button and no tab, never one that leads nowhere.
+  const herePage = pageMode && (curPage ?? Math.min(...ch.blocks.map(b => b.page).filter(Number.isFinite)))
+  const hereItems = !bk.recaps ? [] : pageMode ? (recaps.pages[herePage] || []).filter(sid => recaps.sections[sid]).map(sid => ({ id: sid, ...recaps.sections[sid] }))
+    : recaps.sections[cur] ? [{ id: cur, ...recaps.sections[cur] }] : []
+  const here = hereItems.length ? { mode: pageMode ? 'page' : 'topic', page: herePage, items: hereItems } : null
+  const pointsTab = bk.recaps && (here || points) ? ((here || points).mode === 'page' ? 'This page' : 'This topic') : null
+  const openPoints = () => { if (here) setPoints(here); setPanel('points') }
+  const pointsSaved = !!points && mine.notes.some(n => n.body === pointsText(points))
+  async function savePoints() {
+    setSavingPoints(true)
+    try { await api('/api/student/study/notes', { method: 'POST', body: { kind: 'note', book_id: +id, chapter: ch.number, section: points.items[0].id, body: pointsText(points), tags: ['key-points'] } }); loadMine(); toast('Saved to your Notebook') }
+    catch (e) { toast(e.message, true) } finally { setSavingPoints(false) }
+  }
+  // Explain stays mounted, hidden, while the key points are open, so its trail, Eddie chat and votes are there on the way back.
+  const xpHide = panel !== 'explain'
   // Page view folds the topic list away while the panel is open (pageview.css), so the book and panel share its room too.
   const room = Math.max(0, readerW - (pageMode && panel ? 0 : RAIL_W))
   const sideW = sidePx(split, room)
@@ -321,20 +344,23 @@ export default function Reader() {
     e.preventDefault(); saveSplit(setSide(px))
   }
   const side = <>
-    <div className="sside-h"><div><div className="k">{panel === 'explain' && sel ? 'Explained for you' : 'Unit ' + ch.number}</div><h2>{panel === 'explain' && sel ? sel.term : secTitle}</h2></div>
+    <div className="sside-h">{panel === 'points' && points ? <div><div className="k">Key points</div><h2>{points.mode === 'page' ? 'This page' : 'This topic'}</h2>
+      <div className="pp-meta">{[points.mode === 'page' ? 'Page ' + points.page : [points.items[0].number, points.items[0].title].filter(Boolean).join(' '),
+        points.mode === 'page' && (points.items.length === 1 ? '1 topic' : points.items.length + ' topics'), `about ${pointsMinutes(points)} min`].filter(Boolean).join(' · ')}</div></div>
+      : <div><div className="k">{panel === 'explain' && sel ? 'Explained for you' : 'Unit ' + ch.number}</div><h2>{panel === 'explain' && sel ? sel.term : secTitle}</h2></div>}
       {!narrow && <button type="button" className="btn ghost sm xp-grow" onClick={() => grow(!focus)}
         aria-label={focus ? 'Back to the side panel' : 'Open large'} title={focus ? 'Back to side (Esc)' : 'Open large (F)'}>
         <Icon n="scan" s={16} />{focus ? 'Back to side' : 'Expand'}</button>}
       {!narrow && <button className="btn ghost sm" aria-label="Close" onClick={close}><Icon n="x" s={18} /></button>}</div>
-    <div className="rd-tabs" role="tablist">{[['explain', 'Explain'], ['notes', 'Notes'], ['saved', 'Saved'], ['mistakes', 'Mistakes']].map(([k, l]) =>
-      <button key={k} role="tab" aria-selected={panel === k} className={panel === k ? 'on' : ''} onClick={() => setPanel(k)}>{l}{counts[k] ? <em>{counts[k]}</em> : null}</button>)}</div>
-    {panel === 'explain' && (!sel ? <div className="empty" style={{ marginTop: 30 }}><b>Tap a highlighted word</b><br />or select any words and choose Explain.</div> : <>
-      {bk.rules.exam_mode && <div className="note" style={{ marginBottom: 10 }}>{bk.rules.exam_mode}: exam answers only</div>}
-      <div className="scard"><div className="h">What your book says</div>{sel.definition || 'Your book uses this word without defining it here.'}</div>
-      <div className="scard ai"><div className="h">Explanation</div>
+    <div className="rd-tabs" role="tablist">{[['explain', 'Explain'], ['notes', 'Notes'], ['saved', 'Saved'], ['mistakes', 'Mistakes'], ...(pointsTab ? [['points', pointsTab]] : [])].map(([k, l]) =>
+      <button key={k} role="tab" aria-selected={panel === k} className={panel === k ? 'on' : ''} onClick={() => k === 'points' ? openPoints() : setPanel(k)}>{l}{counts[k] ? <em>{counts[k]}</em> : null}</button>)}</div>
+    {(panel === 'explain' || (panel === 'points' && sel)) && (!sel ? <div className="empty" style={{ marginTop: 30 }}><b>Tap a highlighted word</b><br />or select any words and choose Explain.</div> : <>
+      {bk.rules.exam_mode && <div className="note" hidden={xpHide} style={{ marginBottom: 10 }}>{bk.rules.exam_mode}: exam answers only</div>}
+      <div className="scard" hidden={xpHide}><div className="h">What your book says</div>{sel.definition || 'Your book uses this word without defining it here.'}</div>
+      <div className="scard ai" hidden={xpHide}><div className="h">Explanation</div>
         <ExplainPanel key={sel.key} layout={focus ? 'wide' : 'side'} styles={bk.rules.allowed_depths} onSaved={loadMine} request={{ scope: 'book', book_id: +id, chapter: ch.number, keyword_id: sel.keyword_id || null, block_id: sel.block_id || null,
           term: sel.term, paragraph: sel.paragraph, definition: sel.definition, figures: sel.figs.map(f => [f.number && 'Figure ' + f.number, f.caption, f.desc?.summary].filter(Boolean).join(': ')) }} /></div>
-      {sel.figs.map(f => <div className="scard" key={f.id}><div className="h">{f.number ? 'Figure ' + f.number : 'Figure'}</div><BookImg src={`/api/content/${id}/${f.image}`} alt="" /><div className="muted" style={{ fontSize: 13 }}>{f.caption}</div></div>)}</>)}
+      {sel.figs.map(f => <div className="scard" key={f.id} hidden={xpHide}><div className="h">{f.number ? 'Figure ' + f.number : 'Figure'}</div><BookImg src={`/api/content/${id}/${f.image}`} alt="" /><div className="muted" style={{ fontSize: 13 }}>{f.caption}</div></div>)}</>)}
     {panel === 'notes' && <div className="rd-list">
       {draft ? <Composer key={draft.quote} at={draft} onCancel={() => setDraft(null)} onSaved={() => { setDraft(null); loadMine(); toast('Saved to your Notebook') }} />
         : <button className="btn rd-new" onClick={() => setDraft({ book_id: +id, chapter: ch.number, section: cur || '', block_id: '', quote: '' })}><Icon n="note" s={15} />New note on this unit</button>}
@@ -348,6 +374,7 @@ export default function Reader() {
       <div className="mk-ans"><div className={m.wrong_count ? 'bad' : 'good'}><small>You</small><MathText text={m.my_answer || 'Blank'} /></div><div className="good"><small>Right</small><MathText text={m.right} /></div></div></div>)}
       {!mine.mistakes.length && <div className="muted rd-empty">No open mistakes from this unit's tests.</div>}
       {mine.mistakes.length > 0 && <Link className="btn sm" to="/student/revise?tab=mistakes">Open the Mistake book</Link>}</div>}
+    {panel === 'points' && points && <KeyPoints p={points} saved={pointsSaved} busy={savingPoints} onSave={savePoints} />}
   </>
   return (
     <div ref={readerRef} className={'sreader' + (panel && !narrow ? ' has-side' : '') + (pageMode ? ' pv-on' : '') + (dragging ? ' dragging' : '')} style={narrow ? undefined : { '--sw': sideW + 'px' }}>
@@ -372,15 +399,14 @@ export default function Reader() {
               <button type="button" className={!pageMode ? 'on' : ''} onClick={() => pickView('flow')} title="Flowing text you can resize">Reading view</button></span>}
             <button className="btn ghost sm" onClick={() => setPanel('notes')}><Icon n="note" s={16} />My notes{mine.notes.length ? ` (${mine.notes.length})` : ''}</button>
             {!pageMode && <button className="btn ghost sm" onClick={() => setLookOpen(true)}><Icon n="text" s={16} />Text size and colour</button>}</span></div>
-          {pageMode ? <PageView bookId={id} layout={bk.layout} ch={ch} notes={mine.notes} onWord={onPageWord} recaps={recaps} />
-            : ((seen = new Set()) => ch.blocks.flatMap((b, i, all) => {
+          {here && <div className="pp-dock"><button type="button" className="btn pp-btn" onClick={openPoints}><Icon n="note" s={17} />{here.mode === 'page' ? 'Explain this page' : 'Key points of this topic'}</button></div>}
+          {pageMode ? <PageView bookId={id} layout={bk.layout} ch={ch} notes={mine.notes} onWord={onPageWord} />
+            : ((seen = new Set()) => ch.blocks.flatMap(b => {
               const blk = <Blk key={b.id} b={b} bookId={id} onWord={onWord} onFig={f => setFigAsk({ f, n: Date.now() })} />
-              // after a section's last block: its key points, closed
-              const end = recaps.sections[b.section] && all[i + 1]?.section !== b.section ? [<RecapCard key={'recap-' + b.section} r={recaps.sections[b.section]} />] : []
               // after the first heading of a subtopic that has matches: the full wording, and the way to check it
-              if (b.type !== 'heading' || !past[b.section] || seen.has(b.section)) return [blk, ...end]
+              if (b.type !== 'heading' || !past[b.section] || seen.has(b.section)) return [blk]
               seen.add(b.section)
-              return [blk, <Link key={'past-' + b.id} className="past-chip" to={pastHref(b.section)}><Icon n="note" s={14} />{pastWords(past[b.section])}</Link>, ...end]
+              return [blk, <Link key={'past-' + b.id} className="past-chip" to={pastHref(b.section)}><Icon n="note" s={14} />{pastWords(past[b.section])}</Link>]
             }))()}
           <div className="chap-end">
             <div style={{ flex: 1, minWidth: 200 }}><b>{ch.number ? `End of unit ${ch.number}` : `End of ${ch.title || "the opening pages"}`}</b><div className="muted" style={{ fontSize: 13 }}>{bk.tests?.[ch.number] ? 'Check what stayed with you. Eddie will go through anything you miss.' : bk.practice_packs?.length ? 'Check what stayed with you: try past exam questions from this chapter.' : bk.chapters.find(c => c.number > ch.number) ? 'Well done. On to the next one.' : 'Well done. You have reached the end of this book.'}</div></div>
@@ -395,7 +421,7 @@ export default function Reader() {
       {focus && <div className="focus-veil" onMouseDown={() => grow(false)} aria-hidden="true" />}
       <aside ref={sideRef} className={'sside' + (focus ? ' focus' : '')} id="reader-side" aria-hidden={!panel || narrow}
         {...(focus ? { role: 'dialog', 'aria-modal': true, 'aria-label': (panel === 'explain' && sel?.term) || 'This unit' } : {})}>
-        {panel && !narrow && <div className="sside-in" key={panel === 'explain' ? sel?.key : 'study'}>{side}</div>}
+        {panel && !narrow && <div className="sside-in" key={panel === 'explain' || (panel === 'points' && sel) ? sel?.key : 'study'}>{side}</div>}
       </aside>
       {/* the divider has nothing to resize while the panel is a centred window, and it must
           not sit in the window's tab order, so it is not rendered then */}
@@ -403,7 +429,7 @@ export default function Reader() {
         aria-label="Resize the book and the side panel" aria-valuemin={0} aria-valuemax={100} aria-valuenow={bookPct} aria-valuetext={`Book ${bookPct}%, panel ${100 - bookPct}%`}
         title="Drag to resize, or use the arrow keys. Double-click to reset." onPointerDown={dragStart} onKeyDown={dragKey}
         onDoubleClick={() => { setSplit(SPLIT_DEFAULT); saveSplit(SPLIT_DEFAULT) }}><i /></div>}
-      {narrow && panel && <Sheet title={panel === 'explain' ? sel?.term : 'This unit'} onClose={close}>{side}</Sheet>}
+      {narrow && panel && <Sheet title={panel === 'explain' ? sel?.term : panel === 'points' ? 'Key points' : 'This unit'} onClose={close}>{side}</Sheet>}
       <ReaderEddie bk={bk} ch={ch} section={ch.sections.find(s => s.id === cur)} focus={figAsk} bookId={id}
         figures={() => figuresOf(ch).filter(f => f.section === (cur || ch.sections[0]?.id))}
         sectionText={() => [...(pageRef.current?.querySelectorAll(`[data-sec="${cur || ch.sections[0]?.id}"]`) || [])].map(e => e.innerText).join(' ').replace(/\s+/g, ' ')} />

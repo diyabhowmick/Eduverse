@@ -1,35 +1,24 @@
-import { useId, useState } from 'react'
 import { Icon } from '../../ui'
 
-/* The key points of a section (recaps.py): written from that section's own text, checked by the gate and approved
-   by a reviewer before a student sees them. Always closed until the student opens them: key points placed ahead of
-   the reading teach a student to skip the book, which is the opposite of the point. */
+/* Key points (recaps.py) in the reader's side panel: written from the book's own sections, checked by the gate and
+   approved by a reviewer. Opened from the button beside the words, the way a word opens its explanation: in Page view
+   the sections printed on the page in view, in Reading view the topic being read. Each section keeps its own heading:
+   a page that ends one topic and starts the next would muddle both if run together. */
 
-function Points({ bullets }) {
-  return <ul className="rc-list">{bullets.map((b, i) => <li key={i}>{b}</li>)}</ul>
-}
+// About how long the points take to read, at a careful student's 130 words a minute: whether to tap is a question of
+// time, which a bullet count does not answer.
+export const pointsMinutes = p => Math.max(1, Math.round(p.items.reduce((n, r) => n + r.bullets.join(' ').split(/\s+/).length, 0) / 130))
 
-// Reading view: at the end of a section, its own key points.
-export function RecapCard({ r }) {
-  const [open, setOpen] = useState(false); const id = useId()
-  return <section className={'rc' + (open ? ' open' : '')}>
-    <button type="button" className="rc-h" aria-expanded={open} aria-controls={id} onClick={() => setOpen(o => !o)}>
-      <Icon n="note" s={18} /><span className="rc-t">Key points<span className="rc-sec">{[r.number, r.title].filter(Boolean).join(' ')}</span></span>
-      <span className="rc-chev"><Icon n="right" s={18} /></span></button>
-    {open && <div className="rc-b" id={id}><Points bullets={r.bullets} /><p className="rc-note">From this section of your book, checked by a reviewer.</p></div>}
-  </section>
-}
+// The points as one Notebook note: the heading of each section, then its points.
+export const pointsText = p => [`Key points · ${p.mode === 'page' ? 'Page ' + p.page : 'This topic'}`,
+  ...p.items.flatMap(r => ['', [r.number, r.title].filter(Boolean).join(' '), ...r.bullets.map(b => '• ' + b)])].join('\n')
 
-// Page view: under a printed page, the key points of every section on it, each under its own heading.
-export function PageRecaps({ n, items }) {
-  const [open, setOpen] = useState(false); const id = useId()
-  if (!items.length) return null
-  return <section className={'rc rc-page' + (open ? ' open' : '')}>
-    <button type="button" className="rc-h" aria-expanded={open} aria-controls={id} onClick={() => setOpen(o => !o)}>
-      <Icon n="note" s={18} /><span className="rc-t">Key points on page {n}<span className="rc-sec">{items.length === 1 ? '1 section' : `${items.length} sections`}</span></span>
-      <span className="rc-chev"><Icon n="right" s={18} /></span></button>
-    {open && <div className="rc-b" id={id}>
-      {items.map(r => <div key={r.id} className="rc-group"><h4>{[r.number, r.title].filter(Boolean).join(' ')}</h4><Points bullets={r.bullets} /></div>)}
-      <p className="rc-note">From these sections of your book, checked by a reviewer.</p></div>}
-  </section>
+export function KeyPoints({ p, saved, busy, onSave }) {
+  return <div className="kp">
+    <p className="kp-free"><Icon n="check" s={14} />Written ahead from your book and checked by a reviewer. Always free: these use none of your AI credits.</p>
+    {p.items.map(r => <section key={r.id} className="kp-group"><h3>{[r.number, r.title].filter(Boolean).join(' ')}</h3>
+      <ul>{r.bullets.map((b, i) => <li key={i}>{b}</li>)}</ul></section>)}
+    <button type="button" className="btn kp-save" disabled={saved || busy} onClick={onSave}>
+      <Icon n={saved ? 'check' : 'bookmark'} s={16} />{saved ? 'Saved to your Notebook' : 'Save these'}</button>
+  </div>
 }
