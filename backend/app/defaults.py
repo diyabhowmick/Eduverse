@@ -31,6 +31,8 @@ AI = {
         "match_low": 0.28,           # between low and high, the model writes two or three lines that lead into the saved answer
         "embeddings": "local",       # local (free, no model) | openai (text-embedding-3-small, uses the OpenAI key)
         "drawing_calls_per_book": 40,  # most model calls writing ahead makes for drawings, per book, over every run; a declined term uses one (feature drawings_in_prepare)
+        "recaps_per_book": 200,      # most sections writing ahead recaps, per version of a book, over every run; one the gate refuses counts too
+                                     # (feature recaps_in_prepare). A Class 10 Science book has about 140 numbered sections
     },
 }
 
@@ -54,8 +56,10 @@ FEATURES = {
     "knowledge_graph": False,
     "school_bulk_upload": True,
     "dark_mode": True,
-    "past_paper_topics": False,
-    "drawings_in_prepare": False,  # writing ahead also asks for a drawing per explanation; a pending drawing then holds up publishing  # the reader shows how many past paper questions match each subtopic (past_topics.py)
+    "past_paper_topics": False,    # the reader shows how many past paper questions match each subtopic (past_topics.py)
+    "drawings_in_prepare": False,  # writing ahead also asks for a drawing per explanation; a pending drawing then holds up publishing
+    "recaps_in_prepare": False,    # writing ahead also writes the key points of each section; a pending recap then holds up publishing
+    "recaps_to_students": False,   # students can open a section's approved key points in the reader (recaps.py)
 }
 
 PERMISSIONS = {

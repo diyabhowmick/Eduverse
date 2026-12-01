@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import String, Integer, Float, Boolean, DateTime, ForeignKey, JSON, Text
+from sqlalchemy import String, Integer, Float, Boolean, DateTime, ForeignKey, JSON, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import TypeDecorator
 
@@ -450,6 +450,29 @@ class Drawing(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
 
 
+class ChapterExtra(Base):
+    """Something written for one part of a textbook, beside the book's own text. kind recap: the key points of one
+    section, written while writing ahead (prepare.recaps) from that section's text alone and checked by recaps.check().
+    Reviewed like a drawing: one that passes the gate waits as pending, only an approved one reaches a student, and
+    one the gate refused after its retry stays rejected with no reviewer, as evidence. summary and sheet are for later.
+    version is the content version it was written from (Book.content_key then), as an explanation's anchor carries
+    it: a new version of the book gets its own, and students read the ones of the version they read."""
+    __tablename__ = "chapter_extras"
+    __table_args__ = (UniqueConstraint("book_id", "version", "subtopic_key", "kind"),)   # never two for one section
+    id: Mapped[int] = mapped_column(primary_key=True)
+    book_id: Mapped[int] = mapped_column(ForeignKey("books.id"), index=True)
+    chapter: Mapped[int] = mapped_column(Integer, default=0)
+    subtopic_key: Mapped[str] = mapped_column(String(120), default="")   # the section's id in the book's content
+    kind: Mapped[str] = mapped_column(String(20), default="recap")       # recap | summary | sheet
+    data: Mapped[dict] = mapped_column(JSON, default=dict)               # recap: {bullets, checks, attempts, model, source, original}
+    status: Mapped[str] = mapped_column(String(20), default="pending")   # pending | approved | rejected, as for a drawing
+    version: Mapped[str] = mapped_column(String(200), default="", index=True)
+    reviewed_by: Mapped[str] = mapped_column(String(160), default="")    # who decided (email); empty while only the gate has
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    review_note: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+
 class ExplainLink(Base):
     """A word inside a level 1 explanation that leads to a shared level 2 explanation.
     The level 2 text is written once per book; bridge is the one line that ties it back to this explanation."""
@@ -531,6 +554,7 @@ class PrepJob(Base):
     tokens: Mapped[int] = mapped_column(Integer, default=0)
     error: Mapped[str] = mapped_column(Text, default="")
     drawings: Mapped[dict] = mapped_column(JSON, default=dict)            # pass 4's counts (prepare.drawings); empty when it did not run
+    recaps: Mapped[dict] = mapped_column(JSON, default=dict)              # pass 5's counts (prepare.recaps); empty when it did not run
     started_by: Mapped[str] = mapped_column(String(160), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

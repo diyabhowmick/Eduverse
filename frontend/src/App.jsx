@@ -65,7 +65,7 @@ const SA_NAV = [
   ['', 'home', 'Overview'], ['add', 'upload', 'Add content'],
   ['__group', 'Content'], ['catalogue', 'book', 'Catalogue'], ['issues', 'shield', 'Flags and issues'], ['processing', 'job', 'Processing'], ['extraction', 'scan', 'Book reading (M1)'], ['figures', 'image', 'Figure redraw (M2)'],
   ['__group', 'People'], ['schools', 'school', 'Organisations'], ['requests', 'inbox', 'Organisation requests'], ['admins', 'admins', 'Admins'], ['reviewers', 'shield', 'Reviewers'],
-  ['__group', 'Business'], ['pricing', 'price', 'Pricing'], ['analytics', 'chart', 'Analytics'], ['usage', 'target', 'AI usage'], ['explanations', 'book', 'Explanations'], ['drawings', 'image', 'Drawings'],
+  ['__group', 'Business'], ['pricing', 'price', 'Pricing'], ['analytics', 'chart', 'Analytics'], ['usage', 'target', 'AI usage'], ['explanations', 'book', 'Explanations'], ['drawings', 'image', 'Drawings'], ['recaps', 'note', 'Recaps'],
   ['__group', 'Settings'], ['ai', 'ai', 'AI settings'], ['platform', 'settings', 'Platform settings'], ['audit', 'audit', 'Audit log'],
 ]
 const AD_NAV = [
@@ -85,7 +85,7 @@ function SuperShell() {
             require("reviewer", "super_admin"), so no new endpoint is involved;
             the page hides its review actions unless the book is in review. */}
         <Route path="books/:id" element={<RWorkspace />} />
-        <Route path="processing" element={<Processing />} /><Route path="ai" element={<AISettings />} /><Route path="usage" element={<AiUsage />} /><Route path="explanations" element={<RExplain />} /><Route path="drawings" element={<RDrawings />} /><Route path="extraction" element={<M1Settings />} /><Route path="figures" element={<M2Settings />} /><Route path="analytics" element={<Analytics />} />
+        <Route path="processing" element={<Processing />} /><Route path="ai" element={<AISettings />} /><Route path="usage" element={<AiUsage />} /><Route path="explanations" element={<RExplain />} /><Route path="drawings" element={<RDrawings />} /><Route path="recaps" element={<RDrawings kind="recaps" />} /><Route path="extraction" element={<M1Settings />} /><Route path="figures" element={<M2Settings />} /><Route path="analytics" element={<Analytics />} />
         <Route path="platform" element={<Platform />} /><Route path="audit" element={<Audit />} />
       </Routes>
     </Layout>
@@ -108,14 +108,14 @@ function AdminShell() {
   )
 }
 
-const RV_NAV = [['', 'inbox', 'Review queue'], ['explanations', 'book', 'Explanations'], ['drawings', 'image', 'Drawings'], ['tests', 'check', 'Chapter tests'], ['papers', 'job', 'Question papers'], ['history', 'audit', 'Reviewed books']]
+const RV_NAV = [['', 'inbox', 'Review queue'], ['explanations', 'book', 'Explanations'], ['drawings', 'image', 'Drawings'], ['recaps', 'note', 'Recaps'], ['tests', 'check', 'Chapter tests'], ['papers', 'job', 'Question papers'], ['history', 'audit', 'Reviewed books']]
 
 function ReviewerShell() {
   const [n, setN] = useState(0); const loc = useLocation()
   useEffect(() => { api('/api/review/queue').then(q => setN(q.filter(b => b.status === 'in_review' && b.has_content).length)).catch(() => {}) }, [loc.pathname])
   return (
     <Layout nav={RV_NAV} base="/review" role="Reviewer" loginPath="/login/reviewer" counts={{ '': n }}>
-      <Routes><Route index element={<RQueue />} /><Route path="papers" element={<RPapers />} /><Route path="history" element={<RHistory />} /><Route path="books/:id" element={<RWorkspace />} /><Route path="tests" element={<RTestBooks />} /><Route path="tests/:id" element={<RTests />} /><Route path="explanations" element={<RExplain />} /><Route path="drawings" element={<RDrawings />} /></Routes>
+      <Routes><Route index element={<RQueue />} /><Route path="papers" element={<RPapers />} /><Route path="history" element={<RHistory />} /><Route path="books/:id" element={<RWorkspace />} /><Route path="tests" element={<RTestBooks />} /><Route path="tests/:id" element={<RTests />} /><Route path="explanations" element={<RExplain />} /><Route path="drawings" element={<RDrawings />} /><Route path="recaps" element={<RDrawings kind="recaps" />} /></Routes>
     </Layout>
   )
 }

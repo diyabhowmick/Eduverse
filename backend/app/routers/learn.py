@@ -628,10 +628,11 @@ def plan_for(db, book: Book, styles: list[str]) -> dict:
     marks = pending_level2(db, book, styles, len(items))
     words = int(marks * min(int(X.pconf(db).get("terms_per_explanation") or 4), 8) * 0.6)   # about 40% of words repeat across a book
     tokens = sum(len(i["prompt"]) // 4 + 350 for i in items) + marks * 1100 + words * 450
-    from ..prepare import DRAW_TOKENS, drawing_plan
+    from ..prepare import DRAW_TOKENS, RECAP_TOKENS, drawing_plan, recap_plan
     draws = drawing_plan(db, book, items)                    # 0 unless the drawings_in_prepare feature is on
-    return {"items": items, "level1": len(items), "marks": marks, "level2": words, "drawings": draws,
-            "requests": len(items) + marks + words + draws, "tokens": tokens + draws * DRAW_TOKENS}
+    recaps = recap_plan(db, book)                            # 0 unless the recaps_in_prepare feature is on
+    return {"items": items, "level1": len(items), "marks": marks, "level2": words, "drawings": draws, "recaps": recaps,
+            "requests": len(items) + marks + words + draws + recaps, "tokens": tokens + draws * DRAW_TOKENS + recaps * RECAP_TOKENS}
 
 
 @router.get("/admin/prepare/{bid}/estimate")
@@ -781,7 +782,8 @@ def prepare(body: PrepIn, db: Session = Depends(get_db), me=Depends(sa)):
 def job_out(j: PrepJob):
     return {"id": j.id, "book_id": j.book_id, "styles": j.styles, "status": j.status, "total": j.total, "done": j.done, "failed": j.failed,
             "tokens": j.tokens, "error": j.error, "created_at": j.created_at, "finished_at": j.finished_at,
-            **({"drawings": j.drawings} if j.drawings else {})}   # only when pass 4 ran: with drawings off, as before
+            **({"drawings": j.drawings} if j.drawings else {}),   # only when pass 4 ran: with drawings off, as before
+            **({"recaps": j.recaps} if j.recaps else {})}         # only when pass 5 ran
 
 
 @router.get("/admin/prepare/jobs")
