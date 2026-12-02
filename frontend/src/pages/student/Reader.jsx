@@ -84,7 +84,11 @@ function figuresFor(ch, key, section) {
   const k = (key || '').toLowerCase()
   return figuresOf(ch).map((f, i) => {
     const cap = !!k && (f.caption || '').toLowerCase().includes(k), desc = !!k && (f.desc?.summary || '').toLowerCase().includes(k)
-    const same = !!section && f.section === section
+    // nearby only counts for a figure the converter could say something about: one with neither caption nor
+    // description is a QR code, a rule or a logo, and teaches nothing. M1's "No description available: ..." is the
+    // note it leaves when its model failed, not a description.
+    const described = !!(f.desc?.summary || '').trim() && !/^no description available/i.test(f.desc.summary.trim())
+    const same = !!section && f.section === section && (!!(f.caption || '').trim() || described)
     return { f, i, score: (cap ? 4 : 0) + (desc ? 2 : 0) + (same ? 1 : 0), why: cap || desc ? 'names' : 'section' }
   }).filter(x => x.score > 0).sort((a, b) => b.score - a.score || a.i - b.i).slice(0, 2).map(x => ({ ...x.f, why: x.why }))
 }
