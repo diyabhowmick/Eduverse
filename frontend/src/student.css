@@ -137,7 +137,9 @@
 .kp-group li::marker{color:var(--ink-3)}
 .kp-save{justify-self:start}
 .sside.focus .kp-group h3{font-size:18px}.sside.focus .kp-group ul{font-size:16.5px}
-.scard[hidden],.note[hidden]{display:none}          /* Explain, kept mounted behind the key points */
+.scard[hidden],.note[hidden]{display:none}
+/* why a figure is beside the word: it names it, or it is printed in the same section (Reader.jsx, figuresFor) */
+.scard .h .fig-why{font-weight:500;margin-left:6px}.scard .h .fig-why:before{content:"\B7\A0";margin-right:2px}          /* Explain, kept mounted behind the key points */
 /* five tabs on a phone: each as wide as its label, on one line ("This page" wrapped to two). Four tabs are unchanged */
 .rd-tabs:has(>:nth-child(5)) button{flex:1 1 auto;white-space:nowrap;padding-left:6px;padding-right:6px}
 

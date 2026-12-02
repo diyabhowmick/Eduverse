@@ -75,6 +75,19 @@ function Blk({ b, bookId, onWord, onFig }) {
 }
 
 function figuresOf(ch) { const out = []; const w = bs => bs.forEach(b => { if (b.type === 'figure') out.push(b); if (b.type === 'box') w(b.children) }); w(ch.blocks); return out }
+// The figures beside a tapped word, best first, two at most. A figure whose caption names the word is the strongest
+// claim, then one whose description does; then a figure printed in the same section as the word, which a name match
+// misses when the figure teaches the idea without naming it ("Motion along a straight path" for displacement). Scored,
+// not filtered: a caption match in the word's own section beats one elsewhere. Each says why it was picked (why:
+// 'names' | 'section'), so the panel can tell the two claims apart.
+function figuresFor(ch, key, section) {
+  const k = (key || '').toLowerCase()
+  return figuresOf(ch).map((f, i) => {
+    const cap = !!k && (f.caption || '').toLowerCase().includes(k), desc = !!k && (f.desc?.summary || '').toLowerCase().includes(k)
+    const same = !!section && f.section === section
+    return { f, i, score: (cap ? 4 : 0) + (desc ? 2 : 0) + (same ? 1 : 0), why: cap || desc ? 'names' : 'section' }
+  }).filter(x => x.score > 0).sort((a, b) => b.score - a.score || a.i - b.i).slice(0, 2).map(x => ({ ...x.f, why: x.why }))
+}
 
 export default function Reader() {
   const { id } = useParams(); const [sp] = useSearchParams()
@@ -182,7 +195,7 @@ export default function Reader() {
     try { localStorage.setItem('ev_hint_kw', '1') } catch { /* private mode */ }
     document.querySelectorAll('.kw-pulse').forEach(x => x.classList.remove('kw-pulse'))
     document.querySelectorAll('.kw.sel').forEach(x => x.classList.remove('sel')); el.classList.add('sel')
-    const figs = figuresOf(ch).filter(f => ((f.caption || '') + ' ' + (f.desc?.summary || '')).toLowerCase().includes(k.key)).slice(0, 2)
+    const figs = figuresFor(ch, k.key, el.closest('[data-sec]')?.dataset.sec || cur)
     explain(k.term, el.closest('p,li')?.textContent || '', k.definition || '', figs, String(kid), el.closest('[id]')?.id || '')
   }
   // The digital block on printed page n that holds this text: gives Page view the same context the Reading view has.
@@ -205,7 +218,7 @@ export default function Reader() {
     try { localStorage.setItem('ev_hint_kw', '1') } catch { /* private mode */ }
     document.querySelectorAll('.kw.sel').forEach(x => x.classList.remove('sel')); el.classList.add('sel')
     const b = blockFor(n, k.key)
-    const figs = figuresOf(ch).filter(f => ((f.caption || '') + ' ' + (f.desc?.summary || '')).toLowerCase().includes(k.key)).slice(0, 2)
+    const figs = figuresFor(ch, k.key, b?.section || cur)
     explain(k.term, b?.tx || '', k.definition || '', figs, String(kid), b?.id || '')
   }
   function onMouseUp() {
@@ -360,8 +373,9 @@ export default function Reader() {
       <div className="scard" hidden={xpHide}><div className="h">What your book says</div>{sel.definition || 'Your book uses this word without defining it here.'}</div>
       <div className="scard ai" hidden={xpHide}><div className="h">Explanation</div>
         <ExplainPanel key={sel.key} layout={focus ? 'wide' : 'side'} styles={bk.rules.allowed_depths} onSaved={loadMine} drawings={!!bk.drawings} request={{ scope: 'book', book_id: +id, chapter: ch.number, keyword_id: sel.keyword_id || null, block_id: sel.block_id || null,
-          term: sel.term, paragraph: sel.paragraph, definition: sel.definition, figures: sel.figs.map(f => [f.number && 'Figure ' + f.number, f.caption, f.desc?.summary].filter(Boolean).join(': ')) }} /></div>
-      {sel.figs.map(f => <div className="scard" key={f.id} hidden={xpHide}><div className="h">{f.number ? 'Figure ' + f.number : 'Figure'}</div><BookImg src={`/api/content/${id}/${f.image}`} alt="" /><div className="muted" style={{ fontSize: 13 }}>{f.caption}</div></div>)}</>)}
+          term: sel.term, paragraph: sel.paragraph, definition: sel.definition, figures: sel.figs.filter(f => f.why !== 'section').map(f => [f.number && 'Figure ' + f.number, f.caption, f.desc?.summary].filter(Boolean).join(': ')) }} /></div>
+      {sel.figs.map(f => <div className="scard" key={f.id} hidden={xpHide}><div className="h">{f.number ? 'Figure ' + f.number : 'Figure'}
+        <span className="fig-why">{f.why === 'section' ? 'printed in this section' : 'about ' + sel.term}</span></div><BookImg src={`/api/content/${id}/${f.image}`} alt="" /><div className="muted" style={{ fontSize: 13 }}>{f.caption}</div></div>)}</>)}
     {panel === 'notes' && <div className="rd-list">
       {draft ? <Composer key={draft.quote} at={draft} onCancel={() => setDraft(null)} onSaved={() => { setDraft(null); loadMine(); toast('Saved to your Notebook') }} />
         : <button className="btn rd-new" onClick={() => setDraft({ book_id: +id, chapter: ch.number, section: cur || '', block_id: '', quote: '' })}><Icon n="note" s={15} />New note on this unit</button>}
