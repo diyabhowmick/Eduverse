@@ -42,11 +42,10 @@ let run = 0                  // bumps on every new speech or hush, so an old que
 let current = null
 let saying = ''               // what he is saying now, and either side of it: the microphone hears him a little late
 export const nowSaying = () => saying
-// Short pieces start sooner: sentences, and long sentences split at a comma. The first piece is the one the student
-// waits for, and making it takes about as long as saying it, so a first sentence of more than eight words is split at
-// its first comma too.
+// A sentence at a time, each sent whole: the ones after the first are made while earlier ones play. Only the first is
+// what the student waits for, and making it takes about as long as saying it, so a first sentence of more than eight
+// words is split at its first comma.
 const sentences = t => (t.match(/[^.!?]+[.!?]*["')\]]*\s*/g) || [t]).map(x => x.trim()).filter(Boolean)
-  .flatMap(x => x.split(' ').length > 14 ? x.split(/(?<=[,;:])\s+/) : [x]).filter(Boolean)
   .flatMap((x, i) => i === 0 && x.split(' ').length > 8 ? x.split(/(?<=,)\s+(.*)/s).filter(Boolean) : [x])
 export const serverVoice = () => server === true
 async function fetchSay(text) {
