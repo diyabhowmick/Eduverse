@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../api'
 import { useLoad, Page, Ring, Icon, Sheet, Field, useToast, plural, ask } from '../../ui'
@@ -6,6 +6,7 @@ import { BookTile, Cover, openPath } from './common'
 import Book3D from '../../Book3D'
 import '../../study.css'
 import EddieBuddy from '../../EddieBuddy'
+import { EddieBot } from '../../Eddie'
 import { callName } from '../../callname'
 
 const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }
@@ -45,6 +46,35 @@ function DueToday({ r }) {
         <span className="due-w">{g.where}</span><span className="due-n">{(DUE[g.kind] || DUE.note)[1](g.count)}</span></li>)}</ul>
         : <div className="muted">{plural(due, 'card')} to revise</div>}
       <Link className="btn primary sm" to="/student/revise">Revise now · about {Math.max(2, Math.round(Math.min(due, 20) * 1.3))} min</Link></>}</div></div>
+}
+
+// Eddie on a ledge along the bottom of Home, the one Eddie on the page. He has no legs, so he waddles (EddieBot's
+// walking): out to the middle, stops, happy eyes, waves, and says the one thing to say, holds it about ten seconds,
+// the words fade and he waddles back. About 22 seconds a loop. Tap him and the ask box in his card takes the cursor.
+// Reduced motion: he stands at the middle, waving, the words shown, nothing moving. On a phone only the mic stays.
+const WALK = 4200, TALK = 10000, FADE = 400, REST = 3400
+function Ledge() {
+  const calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  const [st, setSt] = useState(calm ? 'talk' : 'start')            // start | in | talk | fade | out
+  useEffect(() => {
+    if (calm) return
+    let t, alive = true
+    const go = (s, ms, next) => { if (alive) { setSt(s); t = setTimeout(next, ms) } }
+    const loop = () => go('in', WALK, () => go('talk', TALK, () => go('fade', FADE, () => go('out', WALK, () => go('start', REST, loop)))))
+    t = setTimeout(loop, 800)
+    return () => { alive = false; clearTimeout(t) }
+  }, [calm])
+  const mid = st === 'in' || st === 'talk' || st === 'fade', walking = st === 'in' || st === 'out'
+  const ask = () => { const i = document.querySelector('.buddy .bd-ask input'); i?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' }); i?.focus({ preventScroll: true }) }
+  return <div className="ledge">
+    <div className={'ledge-ed' + (st === 'out' ? ' back' : '')} style={{ left: mid ? 'calc(50% - 30px)' : '14px', transitionDuration: walking ? WALK + 'ms' : '0ms' }}>
+      {(st === 'talk' || st === 'fade') && <div className={'ed-bubble peek ledge-say' + (st === 'fade' ? ' out' : '')} role="status">Tap the mic and ask me anything.</div>}
+      <button type="button" className="ledge-bot" onClick={ask} aria-label="Ask Eddie a question">
+        <EddieBot size={56} jet={false} walking={walking} waving={st === 'talk'} mood={st === 'talk' || st === 'fade' ? 'happy' : ''} /></button>
+    </div>
+    <button type="button" className="bd-mic ledge-mic" onClick={() => document.querySelector('.buddy .bd-mic')?.click()} aria-label="Talk to Eddie" title="Talk to Eddie">
+      <svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V7a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zM6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3" /></svg></button>
+  </div>
 }
 
 function GoalSheet({ d, onClose, onSaved }) {
@@ -129,6 +159,7 @@ export default function Home() {
             <b>{s.chapter}</b><span className="muted" style={{ fontSize: 12.5 }}>{s.pack}</span><span className="pct">{s.accuracy}% right in {plural(s.tried, 'try', 'tries')}</span></Link>)}</div></div>}
         {d.upcoming.length > 0 && <div><div className="section-h"><h3>Coming soon for your class</h3></div><div className="tiles-3d">{d.upcoming.map(b => <BookTile key={b.id} b={b} action={<span className="tag" style={{ marginTop: 8 }}>Coming soon</span>} />)}</div></div>}
       </div>
+      <Ledge />
       {goalOpen && <GoalSheet d={d} onClose={() => setGoalOpen(false)} onSaved={() => { setGoalOpen(false); toast('Saved'); reload() }} />}
     </div>
   )

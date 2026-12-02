@@ -19,6 +19,11 @@
 .eddie-svg .ed-arm-r{transform-origin:72px 74px}
 .eddie-svg.waving .ed-arm-r{animation:ed-wave 1.1s ease-in-out 2}
 @keyframes ed-wave{0%,100%{transform:rotate(0)}25%,75%{transform:rotate(-38deg)}50%{transform:rotate(-18deg)}}
+/* walking: he has no legs, so he waddles. The body rocks 4 degrees each way once per 1.1 s, a walking pace, and bobs
+   twice in that time; the shadow is outside the body, so it stays on the ground under him and moves with him */
+.eddie-svg.walking .ed-float{transform-origin:50px 104px;animation:ed-waddle 1.1s ease-in-out infinite}
+@keyframes ed-waddle{0%,100%{transform:rotate(-4deg) translateY(0)}25%,75%{transform:rotate(0) translateY(-2.2px)}50%{transform:rotate(4deg) translateY(0)}}
+.eddie-svg.walking .ed-shadow{animation:ed-shadow .55s ease-in-out infinite}
 
 .ed-bubble{position:relative;width:300px;padding:16px 16px 14px;border-radius:18px 18px 6px 18px;background:var(--bg);color:var(--ink);
   border:1px solid rgba(20,22,28,.08);box-shadow:0 2px 4px rgba(20,22,28,.04),0 18px 44px -12px rgba(20,22,28,.22);

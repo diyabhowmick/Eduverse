@@ -73,11 +73,11 @@ function answerFor(q, portal) {
   return best ? best.a(portal) : SUPPORT
 }
 
-export function EddieBot({ size = 76, look = { x: 0, y: 0 }, waving, flying, jet = true, mood = '', talking, baby }) {
+export function EddieBot({ size = 76, look = { x: 0, y: 0 }, waving, flying, walking, jet = true, mood = '', talking, baby }) {
   const u = useId().replace(/:/g, '')
   if (EDDIE_IMG) return <img src={EDDIE_IMG} alt="" width={size} height={size} style={{ objectFit: 'contain' }} />
   const ex = look.x * 3.2, ey = look.y * 2.4, U = id => `url(#${u}${id})`
-  return <svg className={'eddie-svg' + (baby ? ' baby' : '') + (waving ? ' waving' : '') + (flying ? ' flying' : '') + (mood ? ' mood-' + mood : '') + (talking ? ' talking' : '')} width={size} height={size * 1.12} viewBox="0 0 100 112" aria-hidden="true" style={{ overflow: 'visible' }}>
+  return <svg className={'eddie-svg' + (baby ? ' baby' : '') + (waving ? ' waving' : '') + (flying ? ' flying' : '') + (walking ? ' walking' : '') + (mood ? ' mood-' + mood : '') + (talking ? ' talking' : '')} width={size} height={size * 1.12} viewBox="0 0 100 112" aria-hidden="true" style={{ overflow: 'visible' }}>
     <defs>
       <radialGradient id={u + 'shell'} cx="35%" cy="28%" r="80%"><stop offset="0" stopColor="#FF5A64" /><stop offset=".45" stopColor="#E0212F" /><stop offset="1" stopColor="#9C0E18" /></radialGradient>
       <radialGradient id={u + 'body'} cx="38%" cy="25%" r="85%"><stop offset="0" stopColor="#F23A46" /><stop offset=".6" stopColor="#D01A27" /><stop offset="1" stopColor="#8E0C15" /></radialGradient>
