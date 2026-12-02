@@ -9,6 +9,7 @@ import './motion.css'
 import './wide.css'
 import './focus.css'
 import './student.css'
+import './premium.css'   // the look, as tokens: remove this line and the app is as it was
 import ErrorBoundary, { isChunkError, reloadOnce, report } from './ErrorBoundary'
 
 // A deploy renames the screen files. Vite raises this when a tab opened before the deploy asks for one that is gone:
