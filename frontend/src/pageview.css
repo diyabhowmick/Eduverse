@@ -6,12 +6,12 @@
 .pv-text { position: absolute; inset: 0; }
 .pv-line { position: absolute; white-space: pre; color: transparent; transform-origin: 0 0; line-height: 1;
   font-family: Arial, Helvetica, sans-serif; cursor: text; }
-.pv-line::selection, .pv-line *::selection { background: rgba(224, 33, 47, .28); color: transparent; }
-.pv-line::-moz-selection, .pv-line *::-moz-selection { background: rgba(224, 33, 47, .28); color: transparent; }
-.pv-kw { cursor: pointer; border-bottom: 2px dotted #E0212F; background: rgba(224, 33, 47, .06); border-radius: 2px; }
-.pv-kw:hover, .pv-kw.sel { background: rgba(224, 33, 47, .16); }
+.pv-line::selection, .pv-line *::selection { background: color-mix(in srgb,var(--red) 28%,transparent); color: transparent; }
+.pv-line::-moz-selection, .pv-line *::-moz-selection { background: color-mix(in srgb,var(--red) 28%,transparent); color: transparent; }
+.pv-kw { cursor: pointer; border-bottom: 2px dotted var(--red); background: color-mix(in srgb,var(--red) 6%,transparent); border-radius: 2px; }
+.pv-kw:hover, .pv-kw.sel { background: color-mix(in srgb,var(--red) 16%,transparent); }
 .pv-kw.kw-pulse { animation: pvpulse 1.6s ease-in-out infinite; }
-@keyframes pvpulse { 50% { background: rgba(224, 33, 47, .22); } }
+@keyframes pvpulse { 50% { background: color-mix(in srgb,var(--red) 22%,transparent); } }
 .pv-hl { color: transparent; border-radius: 2px; background: rgba(255, 214, 0, .42); }
 .pv-hl.hl-green { background: rgba(90, 200, 120, .38); } .pv-hl.hl-blue { background: rgba(80, 160, 255, .32); } .pv-hl.hl-pink { background: rgba(255, 120, 170, .34); }
 .pv-anchor { position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; }

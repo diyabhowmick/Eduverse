@@ -11,7 +11,7 @@ const levelLine = b => b.level === 'degree' ? [b.university, b.course, b.semeste
 export function Cover({ b, size = 'md' }) {
   const exam = b.track === 'exam'
   if (b.cover) return <div className={'cover-card ' + size} style={{ padding: 0, overflow: 'hidden' }}><img src={b.cover} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /></div>
-  return <div className={'cover-card ' + size} style={exam ? { background: 'linear-gradient(160deg,#1b1d22,#E0212F)' } : undefined}>
+  return <div className={'cover-card ' + size} style={exam ? { background: 'linear-gradient(160deg,#1b1d22,var(--red))' } : undefined}>
     <small>{exam ? 'Exam pack' : b.content_type === 'document' ? 'Study material' : levelLine(b)}</small>
     <div><div className="cls">{exam ? b.exam : (b.level === 'degree' ? (b.semester ? 'S' + b.semester : '') : b.grade)}</div>{(b.subject || b.title) !== (exam ? b.exam : '') && <div className="subj">{b.subject || b.title}</div>}</div>
     <small>{exam ? levelLine(b) : b.medium !== 'English' ? b.medium + ' medium' : b.edition}</small></div>

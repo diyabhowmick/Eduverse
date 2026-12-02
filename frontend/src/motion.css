@@ -7,7 +7,7 @@
 @keyframes mv-fade{from{opacity:0}to{opacity:1}}
 @keyframes mv-slide{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
 @keyframes mv-pop{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}
-@keyframes mv-pulse{0%{box-shadow:0 0 0 0 rgba(224,33,47,.45)}70%{box-shadow:0 0 0 10px rgba(224,33,47,0)}100%{box-shadow:0 0 0 0 rgba(224,33,47,0)}}
+@keyframes mv-pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--red) 45%,transparent)}70%{box-shadow:0 0 0 10px color-mix(in srgb,var(--red) 0%,transparent)}100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--red) 0%,transparent)}}
 @keyframes mv-dots{0%,60%,100%{transform:translateY(0);opacity:.35}30%{transform:translateY(-3px);opacity:1}}
 
 /* ---- page change: a short fade and rise, children arrive in a light stagger ---- */
@@ -24,7 +24,7 @@
 .btn:active:not(:disabled),.chip:active,.xp-chip:active:not(:disabled),.xc-send:active:not(:disabled){transform:scale(.97)}
 
 /* ---- one style for every explainable word, in the book and inside explanations ---- */
-.kw,.spage .kw,.xp-link{font-size:inherit;font-weight:650;color:var(--ink);background:linear-gradient(transparent 60%,rgba(224,33,47,.13) 60%);
+.kw,.spage .kw,.xp-link{font-size:inherit;font-weight:650;color:var(--ink);background:linear-gradient(transparent 60%,color-mix(in srgb,var(--red) 13%,transparent) 60%);
   border:0;border-bottom:2px dotted var(--red);border-radius:2px;padding:0 1px;cursor:pointer;text-decoration:none;
   transition:background-color .18s,color .18s,background-size .2s}
 .kw:hover,.kw:focus-visible,.kw.sel,.xp-link:hover,.xp-link:focus-visible{background:var(--red-soft);color:var(--red-ink);border-bottom-style:solid}
@@ -76,7 +76,7 @@
   border-radius:999px;padding:3px 10px 3px 4px;font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .xp-chip i{font-style:normal;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--panel);font-size:10.5px;font-weight:700;color:var(--ink-3);flex:none}
 .xp-chip:hover:not(:disabled){border-color:var(--red);color:var(--ink)}
-.xp-chip.on{background:var(--red);border-color:var(--red);color:#fff;cursor:default;font-weight:650}
+.xp-chip.on{background:var(--red);border-color:var(--red);color:var(--on-red,#fff);cursor:default;font-weight:650}
 .xp-chip.on i{background:rgba(255,255,255,.22);color:#fff}
 .xp-body{display:grid;gap:10px;animation:mv-rise .36s var(--ease-out) both}
 .xp-text{font-size:15px;line-height:1.7}
@@ -93,7 +93,7 @@
 .xc-row{display:flex;gap:8px;align-items:flex-end;animation:mv-pop .32s var(--ease-out) both}
 .xc-av{flex:none;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:var(--bg);border:1px solid var(--line);overflow:hidden}
 .xc-msg{max-width:86%;padding:9px 12px;border-radius:16px;font-size:14px;line-height:1.6;display:grid;gap:6px}
-.xc-msg.me{justify-self:end;background:var(--red);color:#fff;border-bottom-right-radius:5px;white-space:pre-wrap;animation:mv-pop .28s var(--ease-out) both}
+.xc-msg.me{justify-self:end;background:var(--red);color:var(--on-red,#fff);border-bottom-right-radius:5px;white-space:pre-wrap;animation:mv-pop .28s var(--ease-out) both}
 .xc-msg.xc-bot{background:var(--bg);border:1px solid var(--line);border-bottom-left-radius:5px}
 .xc-msg.err-b{border-color:var(--red);color:var(--red-ink)}
 .xc-msg .btn{justify-self:start}
@@ -104,7 +104,7 @@
 .xc-list:empty+.xc-in,.xc>.xc-in:first-child{border-top:0}
 .xc-in input{flex:1;min-width:0;min-height:var(--tap,auto);border:0;background:none;font:inherit;font-size:14px;color:var(--ink);padding:8px 2px;outline:none}
 .xc-in .xc-av{width:28px;height:28px}
-.xc-send{flex:none;width:var(--tap,36px);height:var(--tap,36px);border-radius:50%;border:0;background:var(--red);color:#fff;display:grid;place-items:center;cursor:pointer}
+.xc-send{flex:none;width:var(--tap,36px);height:var(--tap,36px);border-radius:50%;border:0;background:var(--red);color:var(--on-red,#fff);display:grid;place-items:center;cursor:pointer}
 .xc-send:disabled{background:var(--line-2);cursor:default}
 .xc:focus-within{border-color:var(--red);box-shadow:0 0 0 3px var(--red-soft)}
 

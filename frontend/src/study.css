@@ -24,7 +24,7 @@ mark.uhl{color:inherit;border-radius:3px;padding:0 1px;cursor:pointer;animation:
 
 /* voice */
 .sv-player,.sv-rec{display:flex;align-items:center;gap:10px;background:var(--panel);border-radius:12px;padding:7px 10px}
-.sv-play{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:var(--red);color:#fff;display:grid;place-items:center;cursor:pointer;transition:transform .15s}
+.sv-play{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:var(--red);color:var(--on-red,#fff);display:grid;place-items:center;cursor:pointer;transition:transform .15s}
 .sv-play:active{transform:scale(.92)}
 .sv-tri{width:0;height:0;border-left:10px solid #fff;border-top:6px solid transparent;border-bottom:6px solid transparent;margin-left:3px}
 .sv-pause{width:10px;height:12px;border-left:3px solid #fff;border-right:3px solid #fff}
@@ -74,7 +74,7 @@ mark.uhl{color:inherit;border-radius:3px;padding:0 1px;cursor:pointer;animation:
 .rd-new{justify-content:center;border-style:dashed}
 .rd-empty{font-size:13px;text-align:center;padding:16px 8px}
 .spage .inner{position:relative}
-.note-mk{position:absolute;left:-34px;width:22px;height:22px;border-radius:7px;border:0;background:var(--red);color:#fff;font-size:11px;display:grid;place-items:center;cursor:pointer;animation:mv-pop .3s both;box-shadow:0 3px 8px rgba(224,33,47,.3)}
+.note-mk{position:absolute;left:-34px;width:22px;height:22px;border-radius:7px;border:0;background:var(--red);color:var(--on-red,#fff);font-size:11px;display:grid;place-items:center;cursor:pointer;animation:mv-pop .3s both;box-shadow:0 3px 8px color-mix(in srgb,var(--red) 30%,transparent)}
 .note-mk.voice{background:#1B1D22}
 @media (max-width:1000px){.note-mk{left:-6px;width:18px;height:18px;font-size:9px}}
 .xp-keep.on{color:#B7791F}
@@ -89,7 +89,7 @@ mark.uhl{color:inherit;border-radius:3px;padding:0 1px;cursor:pointer;animation:
 .rv-tabs{margin-bottom:16px;flex-wrap:wrap}
 .rv-hero{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;margin-bottom:16px}
 .rv-today{border-radius:22px;padding:24px;color:#fff;display:grid;gap:14px;align-content:start;
-  background:radial-gradient(80% 120% at 100% 0%,rgba(224,33,47,.5),transparent 60%),linear-gradient(150deg,#1c1f26,#0d0e12)}
+  background:radial-gradient(80% 120% at 100% 0%,color-mix(in srgb,var(--red) 50%,transparent),transparent 60%),linear-gradient(150deg,#1c1f26,#0d0e12)}
 .rv-today .k{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#ff6b75}
 .rv-today h2{margin:0;font-size:26px;letter-spacing:-.02em}
 .rv-mix{display:flex;gap:8px;flex-wrap:wrap}.rv-mix span{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:4px 11px;font-size:12.5px}

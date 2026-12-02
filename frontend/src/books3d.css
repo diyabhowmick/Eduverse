@@ -43,7 +43,7 @@
 .b3-art{position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(12px * var(--k)) calc(12px * var(--k)) calc(10px * var(--k)) calc(14px * var(--k));color:#fff;
   background:radial-gradient(120% 70% at 100% 100%,color-mix(in srgb,var(--tint) 32%,transparent),transparent 60%),linear-gradient(160deg,#1c1f26 0%,#0d0e12 100%)}
 .b3-pat{position:absolute;right:-12%;bottom:-6%;width:88%;height:62%}
-.b3-band{position:relative;align-self:flex-start;font-size:calc(8.5px * var(--k));font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#fff;
+.b3-band{position:relative;align-self:flex-start;font-size:calc(8.5px * var(--k));font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--on-red,#fff);
   background:var(--red);padding:calc(3px * var(--k)) calc(7px * var(--k));border-radius:calc(3px * var(--k));max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .b3-big{position:relative;margin-top:auto;display:flex;align-items:baseline;gap:calc(5px * var(--k))}
 .b3-big span{font-size:calc(58px * var(--k));font-weight:800;line-height:.9;color:var(--red);letter-spacing:-.04em}
@@ -107,7 +107,7 @@
 .pst-tab{position:absolute;right:-12px;top:calc(14px + var(--i) * 30px);background:var(--ink);color:var(--bg);font-size:10.5px;font-weight:800;padding:3px 7px;border-radius:0 5px 5px 0;letter-spacing:.04em}
 .pst:hover .pst-sheet,.pst:focus-visible .pst-sheet{transform:translate(calc(var(--i) * 26px),calc(var(--i) * -2px)) rotate(calc(var(--i) * 6deg))}
 .pst-top{position:absolute;inset:0;z-index:6;border-radius:6px;padding:16px;display:flex;flex-direction:column;color:#fff;
-  background:radial-gradient(90% 60% at 100% 100%,rgba(224,33,47,.5),transparent 65%),linear-gradient(160deg,#1d2027,#0d0e12);box-shadow:0 10px 24px rgba(0,0,0,.25);
+  background:radial-gradient(90% 60% at 100% 100%,color-mix(in srgb,var(--red) 50%,transparent),transparent 65%),linear-gradient(160deg,#1d2027,#0d0e12);box-shadow:0 10px 24px rgba(0,0,0,.25);
   transition:transform .55s cubic-bezier(.22,1,.36,1)}
 .pst:hover .pst-top{transform:translateY(-6px) rotate(-1.5deg)}
 .pst-k{font-size:9.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--red)}
@@ -116,7 +116,7 @@
 
 /* ---------------- store: segment screen ---------------- */
 .sx-hero{position:relative;overflow:hidden;border-radius:22px;padding:34px 30px;color:#fff;margin-bottom:22px;
-  background:radial-gradient(80% 120% at 100% 0%,rgba(224,33,47,.45),transparent 55%),linear-gradient(150deg,#16181e,#0b0c10)}
+  background:radial-gradient(80% 120% at 100% 0%,color-mix(in srgb,var(--red) 45%,transparent),transparent 55%),linear-gradient(150deg,#16181e,#0b0c10)}
 .sx-hero h1{font-size:clamp(26px,4vw,40px);letter-spacing:-.035em;margin:0 0 6px;max-width:620px}
 .sx-hero p{margin:0;color:#b6bac3;max-width:560px}
 .sx-stars{position:absolute;inset:0;pointer-events:none;
@@ -141,7 +141,7 @@
 .sx-card .sx-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
 .sx-card .sx-chips span{font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:var(--ink-2);background:var(--bg)}
 .sx-card .sx-go{position:absolute;right:16px;top:16px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--panel);color:var(--ink-2);transition:transform .35s cubic-bezier(.22,1,.36,1),background .2s,color .2s}
-.sx-card:hover .sx-go{transform:translateX(3px);background:var(--red);color:#fff}
+.sx-card:hover .sx-go{transform:translateX(3px);background:var(--red);color:var(--on-red,#fff)}
 .sx-card.mine{border-color:var(--red)}
 .sx-card .sx-mine{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--red);margin-bottom:4px}
 .sx-fan{position:relative;width:96px;height:110px;flex:none}
@@ -161,7 +161,7 @@
 .sx-scrub{position:relative;display:inline-flex;gap:2px;padding:4px;border-radius:999px;background:var(--panel);border:1px solid var(--line);overflow-x:auto;max-width:100%;scrollbar-width:none}
 .sx-scrub button{position:relative;z-index:1;min-height:var(--tap,auto);border:0;background:none;font:inherit;font-weight:700;font-size:14px;color:var(--ink-2);padding:8px 16px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:color .3s}
 .sx-scrub button.on{color:#fff}
-.sx-scrub .sx-pill{position:absolute;z-index:0;top:4px;bottom:4px;border-radius:999px;background:var(--red);box-shadow:0 4px 14px rgba(224,33,47,.35);transition:left .45s cubic-bezier(.22,1,.36,1),width .45s cubic-bezier(.22,1,.36,1)}
+.sx-scrub .sx-pill{position:absolute;z-index:0;top:4px;bottom:4px;border-radius:999px;background:var(--red);box-shadow:0 4px 14px color-mix(in srgb,var(--red) 35%,transparent);transition:left .45s cubic-bezier(.22,1,.36,1),width .45s cubic-bezier(.22,1,.36,1)}
 .sx-shelf{position:relative;margin:26px 0 8px;padding:10px 18px 0;animation:sx-slide .5s cubic-bezier(.22,1,.36,1) both}
 @keyframes sx-slide{from{opacity:0;transform:translateX(var(--from,40px))}to{opacity:1;transform:none}}
 .sx-row{display:flex;flex-wrap:wrap;gap:34px 0;align-items:flex-start;padding:0 8px 26px;position:relative}

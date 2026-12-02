@@ -21,7 +21,7 @@
 .ct-opt:hover{border-color:var(--line-2)}
 .ct-opt.on{border-color:var(--red);background:var(--red-soft)}
 .ct-key{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--panel);font-weight:700;font-size:13px}
-.ct-opt.on .ct-key{background:var(--red);color:#fff}
+.ct-opt.on .ct-key{background:var(--red);color:var(--on-red,#fff)}
 .ct-fill{height:48px;font-size:16px}
 .ct-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
 .ct-nav .btn{display:inline-flex;align-items:center;gap:4px}
@@ -58,7 +58,7 @@
 .chap-test{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .chap-test .eddie-svg .ed-float{animation:ed-breathe 4.2s ease-in-out infinite}
 .spage .flash{animation:flash 2.4s ease-out}
-@keyframes flash{0%,40%{background:rgba(224,33,47,.12);box-shadow:0 0 0 6px rgba(224,33,47,.12)}100%{background:transparent;box-shadow:none}}
+@keyframes flash{0%,40%{background:color-mix(in srgb,var(--red) 12%,transparent);box-shadow:0 0 0 6px color-mix(in srgb,var(--red) 12%,transparent)}100%{background:transparent;box-shadow:none}}
 /* reviewer question cards */
 .tq-list{display:flex;flex-direction:column;gap:12px}
 .tq{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
