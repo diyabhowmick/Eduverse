@@ -143,7 +143,7 @@ def _tests_home(db, me, mine, prog):
     from .. import memory as M
     mem = M.summary(db, me.id)
     from .study import summary as _rev
-    return {"revise": _rev(db, me.id), "daily": daily_status(db, me), "memory": {**mem, "for_eddie": M.for_eddie(mem)}, "test_next": nxt, "last_test": {"id": last.id, "score": last.score, "total": last.total, "chapter": last.chapter, "book_id": last.book_id,
+    return {"revise": _rev(db, me.id, groups=True), "daily": daily_status(db, me), "memory": {**mem, "for_eddie": M.for_eddie(mem)}, "test_next": nxt, "last_test": {"id": last.id, "score": last.score, "total": last.total, "chapter": last.chapter, "book_id": last.book_id,
                                             "untaught": len([q for q in (last.wrong or []) if q not in (last.taught or [])])} if last else None}
 
 

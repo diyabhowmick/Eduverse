@@ -256,7 +256,7 @@ export function Talk({ c }) {
   </>
 }
 
-export default function EddieBuddy({ d, running, onGoal, onNamed }) {
+export default function EddieBuddy({ d, running, onGoal, onNamed, portrait = true }) {
   const nav = useNavigate()
   const [nick, setNick] = useState(null)
   const first = nick || callName(d.me.name, d.me.profile || {})
@@ -285,11 +285,11 @@ export default function EddieBuddy({ d, running, onGoal, onNamed }) {
 
   const open = i => i.act === 'goal' ? onGoal() : nav(i.to)
   return (
-    <section className={'buddy' + (c.talking ? ' is-talking' : '') + (c.listening ? ' is-listening' : '')}>
-      <div className="bd-bot">
+    <section className={'buddy' + (c.talking ? ' is-talking' : '') + (c.listening ? ' is-listening' : '') + (portrait ? '' : ' no-bot')}>
+      {portrait && <div className="bd-bot">
         <div className="bd-halo" />
         <EddieBot size={96} jet={false} mood={c.mood} talking={c.talking} waving={!c.thread.length && c.talking} />
-      </div>
+      </div>}
       <div className="bd-main">
         <div className="bd-head">
           <div><b>Eddie</b><span>your EduVerse guide</span></div>

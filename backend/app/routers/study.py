@@ -420,6 +420,38 @@ def due(db: Session = Depends(get_db), me=Depends(student)):
     return {**summary(db, me.id), **topbar_status(db, me)}
 
 
-def summary(db, uid) -> dict:
-    """For Home: cards due today."""
-    return {"due": db.query(ReviewCard).filter(ReviewCard.user_id == uid, ReviewCard.status == "active", ReviewCard.due <= S.today()).count()}
+def summary(db, uid, groups=False) -> dict:
+    """Cards due today. With groups (Home only: the menu asks on every page change and needs just the count), also
+    what is due, by topic: due_groups()."""
+    q = db.query(ReviewCard).filter(ReviewCard.user_id == uid, ReviewCard.status == "active", ReviewCard.due <= S.today())
+    if not groups:
+        return {"due": q.count()}
+    cards = q.all()
+    return {"due": len(cards), "groups": due_groups(cards)}
+
+
+def _topic(c) -> str:
+    """What a card is about, for grouping. `where` names the topic only for some kinds (see the card_for calls): a
+    mistake's is "origin · topic", a saved explanation's is its path of terms; a word card's is a fixed phrase ("A word
+    you opened often"), so the word itself names it; every note's is "Your note"."""
+    w = (c.where or "").strip()
+    if c.kind == "mistake":
+        return w.split(" · ", 1)[-1].strip() or w
+    if c.kind == "saved":
+        return w.split(" › ", 1)[0].strip() or (c.front or "").strip()
+    if c.kind == "note":
+        return "Your notes"
+    return (c.front or "").strip() or w
+
+
+def due_groups(cards, top=4) -> list:
+    """The due cards grouped by topic and kind, the four biggest first: [{where, kind, count, lapses}]."""
+    g = {}
+    for c in cards:
+        t = _topic(c)[:80]
+        if not t:
+            continue
+        x = g.setdefault((t, c.kind), {"where": t, "kind": c.kind, "count": 0, "lapses": 0})
+        x["count"] += 1
+        x["lapses"] += c.lapses or 0
+    return sorted(g.values(), key=lambda x: (-x["count"], -x["lapses"], x["where"]))[:top]

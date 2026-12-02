@@ -143,6 +143,45 @@
 /* five tabs on a phone: each as wide as its label, on one line ("This page" wrapped to two). Four tabs are unchanged */
 .rd-tabs:has(>:nth-child(5)) button{flex:1 1 auto;white-space:nowrap;padding-left:6px;padding-right:6px}
 
+/* ---- Home (Home.jsx): the day's numbers on the greeting line, Continue as one row, then three columns ---- */
+.home .hello{align-items:center;gap:12px 20px}
+.hs-stats{display:flex;align-items:center;margin-left:auto}
+.hs-stat{display:flex;align-items:center;gap:10px;padding:4px 18px;border:0;background:none;color:inherit;font:inherit;text-align:left;min-height:var(--tap,auto)}
+button.hs-stat{cursor:pointer;border-radius:10px}button.hs-stat:hover{background:var(--panel)}
+.hs-stat+.hs-stat{border-left:1px solid var(--line)}
+.hs-stat b{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+.hs-stat small{display:block;font-size:12.5px;color:var(--ink-3)}
+.hs-ic{display:grid;place-items:center;color:var(--ink-3)}
+.home-cont{display:flex;align-items:center;gap:18px;padding:16px 20px;text-decoration:none;color:inherit}
+.home-cont .hc-t{flex:1;min-width:0}
+.home-cont .k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.home-cont h2{margin:2px 0;font-size:22px}
+.home-cont .ring span{font-size:12px;font-weight:700}
+/* a row of fixed height; each card its own height inside it (no stretching: a stretched parent has no definite height,
+   and the week's bars are sized in px, never %) */
+.home-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:272px;gap:16px;align-items:start}
+.home-cols>.hc{max-height:272px;overflow:auto}
+.due-list{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:9px}
+.due-list li{display:flex;align-items:center;gap:10px;min-width:0}
+.due-dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--ink-3)}
+.due-dot.mistake{background:var(--red)}.due-dot.saved{background:#B8912E}
+.due-w{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.due-n{flex:none;font-size:13px;color:var(--ink-3)}
+.hc-books{display:grid;gap:10px;align-content:start}
+.hc-books>a{display:flex;align-items:center;gap:10px;min-width:0;text-decoration:none;color:inherit}
+.hc-books>a>span{min-width:0}.hc-books b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hc-books small{font-size:12.5px;color:var(--ink-3)}.hc-books .btn{justify-self:start;margin-top:2px}
+.cover-card.xs{flex:none;width:34px;height:46px;min-height:0;padding:0;border-radius:5px}.cover-card.xs>:not(img){display:none}
+.buddy.no-bot{grid-template-columns:minmax(0,1fr)}
+.home a.btn{text-decoration:none}
+@media (max-width:900px){
+  .hs-stats{margin-left:0;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .hs-stat{padding:4px 10px;gap:8px}.hs-stat:first-child{padding-left:0}
+  .hs-stat b{font-size:15px;white-space:nowrap}.hs-stat small{font-size:11.5px}.hs-stat .ring{display:none}
+  .home-cont{flex-wrap:wrap;gap:12px 14px;padding:14px}.home-cont .hc-t{flex-basis:calc(100% - 110px)}.home-cont .btn{flex:1}
+  .home-cols{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.home-cols>.hc{max-height:none}
+}
+
 /* ---- the reader has no topbar (Layout drops it with collapse), so the book takes the full height ---- */
 .shell.no-top .sreader{height:100vh}
 
