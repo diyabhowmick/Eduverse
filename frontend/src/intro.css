@@ -2,7 +2,9 @@
 .evi{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;overflow:hidden;cursor:pointer;
   --ink:#0B0C0F;--accent:var(--red)}
 .evi-bg{position:absolute;inset:0;
-  background:radial-gradient(ellipse 60% 55% at 50% 42%,color-mix(in srgb,var(--red) 16%,transparent),transparent 70%),
+  background:radial-gradient(ellipse 60% 55% at 50% 42%,rgba(var(--red-rgb,224,33,47),0.16),transparent 70%),
+             radial-gradient(ellipse 120% 90% at 50% 120%,rgba(255,255,255,.04),transparent 60%),
+             linear-gradient(180deg,#121318,#0A0B0E);background:radial-gradient(ellipse 60% 55% at 50% 42%,color-mix(in srgb,var(--red) 16%,transparent),transparent 70%),
              radial-gradient(ellipse 120% 90% at 50% 120%,rgba(255,255,255,.04),transparent 60%),
              linear-gradient(180deg,#121318,#0A0B0E);
   transition:opacity .85s cubic-bezier(.65,0,.25,1)}

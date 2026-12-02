@@ -8,7 +8,7 @@
 .btn{justify-content:center}
 .btn.lg{min-height:48px;padding:12px 22px;font-size:calc(15.5px + var(--fs-step,0px));border-radius:11px;font-weight:700}
 .btn.block{width:100%}
-.btn.primary.lg{box-shadow:var(--primary-shadow-lg,0 8px 20px -10px color-mix(in srgb,var(--red) 70%,transparent))}
+.btn.primary.lg{box-shadow:var(--primary-shadow-lg,0 8px 20px -10px rgba(var(--red-rgb,224,33,47),0.7));box-shadow:var(--primary-shadow-lg,0 8px 20px -10px color-mix(in srgb,var(--red) 70%,transparent))}
 @media (pointer:coarse){
   .btn,.seg button,.input,select.input{min-height:44px}
   .btn.sm,.btn.ghost.sm{min-height:var(--tap,40px)}
@@ -93,7 +93,7 @@ body[data-immersive] .main{padding-bottom:0}
 .countdown b{color:var(--red);font-size:15px}
 .hero{display:flex;gap:20px;align-items:center;padding:20px;border-radius:16px;text-decoration:none;color:inherit;
   background:linear-gradient(135deg,#1B1E25,#121418);color:#fff;box-shadow:var(--shadow-lift);position:relative;overflow:hidden}
-.hero:after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--red) 35%,transparent),transparent 70%)}
+.hero:after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(var(--red-rgb,224,33,47),0.35),transparent 70%);background:radial-gradient(circle,color-mix(in srgb,var(--red) 35%,transparent),transparent 70%)}
 .hero .k{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#FF8A91;font-weight:650}
 .hero h2{margin:4px 0 6px;font-size:22px;letter-spacing:-.02em}
 .hero .muted{color:#A9AFBC}
