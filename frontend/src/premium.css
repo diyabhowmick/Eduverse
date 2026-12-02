@@ -16,6 +16,9 @@
   --red:#9E1B20; --red-ink:#7A1016; --red-soft:#FDECEE;   /* white on #9E1B20 is 7.98:1 */
   --accent:#E0212F;              /* small live accents only, never a surface: white on it is 4.74:1 */
   --teal:#0F4C4A; --teal-soft:#E7F0EF;
+  /* the sidebar and the dark bars: the old blue-blacks turned warm at the same luminance, so only the hue moves
+     (rail #15171C/#101217 0.00856/0.00605 -> 0.00834/0.00682; bar #16181D 0.00913 -> #1C1712 0.00903) */
+  --rail-top:#1A1611; --rail-bottom:#17130F; --bar-dark:28,23,18;
   --on-red:#FFFFFF;              /* text and icons on a red surface: badges, sent messages, the mic */
 
   /* elevation, three steps, warm: rows and cards; hover and open panels; sheets, menus and dialogs */
@@ -44,6 +47,12 @@
   --elev-2:0 0 0 1px rgba(255,255,255,.07),0 8px 22px -8px rgba(0,0,0,.5);
   --elev-3:0 0 0 1px rgba(255,255,255,.08),0 18px 44px -12px rgba(0,0,0,.6);
 }
+
+/* ---- the sidebar (polish.css's gradient) and, in dark, the top bar and the phone's tab bar: the same rules
+   restated here, last, reading the tokens above, so polish.css and ux.css keep their own values untouched ---- */
+.rail{background:linear-gradient(180deg,var(--rail-top) 0%,var(--rail-bottom) 100%)}
+[data-theme=dark] .topbar{background:rgba(var(--bar-dark),.82)}
+@media (max-width:900px){[data-theme=dark] .tabbar{background:rgba(var(--bar-dark),.94)}}
 
 /* ---- type: Inter for the interface (polish.css already sets it on body and downloads both); Source Serif 4 for
    headings, the wordmark and the book's own text. 'Exo 2' was never downloaded, so the wordmark was Arial. ---- */
