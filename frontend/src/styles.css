@@ -260,7 +260,7 @@ button.chip{cursor:pointer}
 .rv-chipx{border:0;background:none;color:inherit;margin-left:4px;font-weight:700}
 /* what the converter removed (Workspace.jsx, Removed): each item cut from the printed page, shown on it on request */
 .rv-origw{position:relative}.rv-origw.zoom{width:220%}.rv-origw .rv-orig{display:block}.rv-origw .rv-orig.zoom{width:100%}
-.rv-spot{position:absolute;border:2px solid var(--red);background:color-mix(in srgb,var(--red) 12%,transparent);box-shadow:0 0 0 4px color-mix(in srgb,var(--red) 18%,transparent);border-radius:3px;pointer-events:none}
+.rv-spot{position:absolute;border:2px solid var(--red);background:rgba(var(--red-rgb,224,33,47),0.12);background:color-mix(in srgb,var(--red) 12%,transparent);box-shadow:0 0 0 4px rgba(var(--red-rgb,224,33,47),0.18);box-shadow:0 0 0 4px color-mix(in srgb,var(--red) 18%,transparent);border-radius:3px;pointer-events:none}
 .rv-rm{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12.5px}.rv-rm:last-child{border:0}
 .rv-rm-t{flex:none;width:96px;display:flex;justify-content:center;align-items:flex-start}
 .rv-thumb{flex:none;padding:0;border:1px solid var(--line-2);border-radius:4px;background-color:#fff;background-repeat:no-repeat;cursor:zoom-in}
@@ -411,7 +411,7 @@ span.chip{cursor:default}
 /* reviewer tools: crop on the original page, move blocks */
 .crop-page { position: relative; user-select: none; -webkit-user-select: none; cursor: crosshair; border: 1px solid var(--line, #ddd); max-height: 62vh; overflow: auto; touch-action: none; }
 .crop-page img { display: block; width: 100%; pointer-events: none; }
-.crop-box { position: absolute; border: 2px solid var(--red); background: color-mix(in srgb,var(--red) 12%,transparent); pointer-events: none; }
+.crop-box { position: absolute; border: 2px solid var(--red); background: rgba(var(--red-rgb,224,33,47),0.12);background: color-mix(in srgb,var(--red) 12%,transparent); pointer-events: none; }
 .rv-tools { position: absolute; top: 4px; right: 4px; display: flex; gap: 2px; opacity: 0; transition: opacity .15s; z-index: 2; }
 .rv-block:hover .rv-tools { opacity: 1; }
 .rv-tools .rv-x { position: static; }
@@ -479,13 +479,13 @@ ol.own-labels li.sub, ul.own-labels li.sub { margin-left: 1.8em; }
   background:none;border:none;padding:0;cursor:pointer;z-index:3}
 .map-node .disc{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;
   border:3px solid var(--bg);background:#CFD5DD;color:var(--ink-2);box-shadow:0 3px 0 #A9B2BD,0 6px 14px rgba(20,22,28,.2)}
-.map-node.done .disc{background:var(--red);color:var(--on-red,#fff);box-shadow:0 3px 0 var(--red-ink),0 7px 16px color-mix(in srgb,var(--red) 32%,transparent)}
+.map-node.done .disc{background:var(--red);color:var(--on-red,#fff);box-shadow:0 3px 0 var(--red-ink),0 7px 16px rgba(var(--red-rgb,224,33,47),0.32);box-shadow:0 3px 0 var(--red-ink),0 7px 16px color-mix(in srgb,var(--red) 32%,transparent)}
 .map-node.here .disc{background:var(--bg);color:var(--red);border-color:var(--red);
-  box-shadow:0 0 0 7px var(--red-soft),0 3px 0 #EBB8BC,0 7px 16px color-mix(in srgb,var(--red) 26%,transparent)}
+  box-shadow:0 0 0 7px var(--red-soft),0 3px 0 #EBB8BC,0 7px 16px rgba(var(--red-rgb,224,33,47),0.26);box-shadow:0 0 0 7px var(--red-soft),0 3px 0 #EBB8BC,0 7px 16px color-mix(in srgb,var(--red) 26%,transparent)}
 .map-node.boss .disc{width:68px;height:68px;font-size:25px}
 .map-node.boss.open .disc{background:var(--bg);border-color:var(--red);box-shadow:0 0 0 7px var(--red-soft),0 3px 0 #EBB8BC}
 .map-node.boss.done .disc{background:#E8A317;box-shadow:0 3px 0 #B87B08,0 7px 18px rgba(232,163,23,.4)}
-.map-node.boss.attempted .disc{background:var(--red);color:var(--on-red,#fff);box-shadow:0 3px 0 var(--red-ink),0 7px 16px color-mix(in srgb,var(--red) 30%,transparent)}
+.map-node.boss.attempted .disc{background:var(--red);color:var(--on-red,#fff);box-shadow:0 3px 0 var(--red-ink),0 7px 16px rgba(var(--red-rgb,224,33,47),0.3);box-shadow:0 3px 0 var(--red-ink),0 7px 16px color-mix(in srgb,var(--red) 30%,transparent)}
 .map-node:disabled{cursor:default;opacity:.65}
 .map-node:not(:disabled):hover .disc{transform:translateY(-2px)}
 .map-stars{position:absolute;top:-13px;font-size:12px;color:#FFC219;letter-spacing:1px;text-shadow:0 1px 0 #B87B08}
@@ -545,11 +545,11 @@ ol.own-labels li.sub, ul.own-labels li.sub { margin-left: 1.8em; }
 [data-theme=dark] .map-banner .num{color:var(--bg)}
 [data-theme=dark] .map-banner.done .num{color:#fff}
 [data-theme=dark] .map-node .disc{background:#394150;box-shadow:0 3px 0 #232831,0 6px 14px rgba(0,0,0,.45)}
-[data-theme=dark] .map-node.here .disc{background:var(--bg);box-shadow:0 0 0 7px var(--red-soft),0 3px 0 #5C1F26,0 7px 16px color-mix(in srgb,var(--red) 26%,transparent)}
+[data-theme=dark] .map-node.here .disc{background:var(--bg);box-shadow:0 0 0 7px var(--red-soft),0 3px 0 #5C1F26,0 7px 16px rgba(var(--red-rgb,224,33,47),0.26);box-shadow:0 0 0 7px var(--red-soft),0 3px 0 #5C1F26,0 7px 16px color-mix(in srgb,var(--red) 26%,transparent)}
 [data-theme=dark] .map-node.boss.open .disc{background:var(--bg);box-shadow:0 0 0 7px var(--red-soft),0 3px 0 #5C1F26}
-[data-theme=dark] .map-node.done .disc{background:var(--red);box-shadow:0 3px 0 var(--red-ink),0 7px 16px color-mix(in srgb,var(--red) 32%,transparent)}
+[data-theme=dark] .map-node.done .disc{background:var(--red);box-shadow:0 3px 0 var(--red-ink),0 7px 16px rgba(var(--red-rgb,224,33,47),0.32);box-shadow:0 3px 0 var(--red-ink),0 7px 16px color-mix(in srgb,var(--red) 32%,transparent)}
 [data-theme=dark] .map-node.boss.done .disc{background:#E8A317;box-shadow:0 3px 0 #B87B08,0 7px 18px rgba(232,163,23,.4)}
-[data-theme=dark] .map-node.boss.attempted .disc{background:var(--red);box-shadow:0 3px 0 var(--red-ink),0 7px 16px color-mix(in srgb,var(--red) 30%,transparent)}
+[data-theme=dark] .map-node.boss.attempted .disc{background:var(--red);box-shadow:0 3px 0 var(--red-ink),0 7px 16px rgba(var(--red-rgb,224,33,47),0.3);box-shadow:0 3px 0 var(--red-ink),0 7px 16px color-mix(in srgb,var(--red) 30%,transparent)}
 [data-theme=dark] .map-chip.gold{border-color:#5A4720;color:#F0C766}
 [data-theme=dark] .map-chip.fire{border-color:#5E3F23;color:#F3AC6B}
 

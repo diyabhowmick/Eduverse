@@ -14,6 +14,8 @@
   --ink:#1A1714; --ink-2:#55504A;
   --ink-3:#6B655E;               /* was #7D838F: 3.81:1 on white, under the 4.5:1 minimum. Now 5.76:1 on white, 5.48:1 on --page */
   --red:#9E1B20; --red-ink:#7A1016; --red-soft:#FDECEE;   /* white on #9E1B20 is 7.98:1 */
+  --red-rgb:158,27,32;           /* --red again, as numbers: the flat rgba() tint a browser without color-mix falls back to.
+                                    Keep the two together */
   --accent:#E0212F;              /* small live accents only, never a surface: white on it is 4.74:1 */
   --teal:#0F4C4A; --teal-soft:#E7F0EF;
   /* the sidebar and the dark bars: the old blue-blacks turned warm at the same luminance, so only the hue moves
@@ -40,6 +42,7 @@
   --ink:#F5F1EA; --ink-2:#BDB6AC; --ink-3:#A49C92;          /* --ink-3 is 6.40:1 on --bg */
   --line:rgba(255,255,255,.08); --line-2:rgba(255,255,255,.14);
   --red:#F0605D; --red-ink:#F7A19E; --red-soft:#3A1A19;     /* #9E1B20 is 2.17:1 on --bg; this is 5.39:1 */
+  --red-rgb:240,96,93;
   --on-red:#1A1714;              /* white on #F0605D is 3.21:1; this ink is 5.56:1. No one red passes both as text on the
                                     dark page and under white text, so the text on it changes instead */
   --teal-soft:#16302E;

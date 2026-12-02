@@ -35,7 +35,7 @@
 .ed-chips{display:grid;gap:7px;margin-top:12px}
 .ed-chips button{text-align:left;font:inherit;font-size:13px;font-weight:600;color:var(--ink);padding:9px 12px;border-radius:11px;cursor:pointer;
   border:1px solid var(--line);background:var(--panel);transition:border-color .15s,background .15s,transform .15s}
-.ed-chips button:hover{border-color:color-mix(in srgb,var(--red) 40%,transparent);background:var(--red-soft);transform:translateX(2px)}
+.ed-chips button:hover{border-color:rgba(var(--red-rgb,224,33,47),0.4);border-color:color-mix(in srgb,var(--red) 40%,transparent);background:var(--red-soft);transform:translateX(2px)}
 .ed-answer{animation:ed-pop .3s ease both}
 .ed-back{display:inline-flex;align-items:center;gap:4px;margin-top:10px;border:0;background:none;padding:0;font:inherit;font-size:12.5px;font-weight:650;color:var(--ink-3);cursor:pointer}
 .ed-back:hover{color:var(--ink)}
@@ -72,7 +72,7 @@
 .ed-actor .eddie-svg .ed-arm-l{transform-origin:28px 74px;transform:rotate(14deg)}
 .ed-actor .eddie-svg .ed-arm-r{transform-origin:72px 74px;transform:rotate(-14deg)}
 .ed-ring{position:fixed;width:80px;height:80px;border-radius:50%;z-index:1199;pointer-events:none;opacity:0;
-  border:2px solid rgba(255,90,100,.9);box-shadow:0 0 24px color-mix(in srgb,var(--red) 70%,transparent),inset 0 0 16px color-mix(in srgb,var(--red) 50%,transparent)}
+  border:2px solid rgba(255,90,100,.9);box-shadow:0 0 24px rgba(var(--red-rgb,224,33,47),0.7),inset 0 0 16px rgba(var(--red-rgb,224,33,47),0.5);box-shadow:0 0 24px color-mix(in srgb,var(--red) 70%,transparent),inset 0 0 16px color-mix(in srgb,var(--red) 50%,transparent)}
 
 /* desktop home: top-right corner; note sits to the left, the full card drops below */
 .eddie:not(.inline){top:22px;right:28px;bottom:auto;flex-direction:column-reverse;align-items:flex-end}
@@ -108,7 +108,7 @@
 .ed-typing i:nth-child(2){animation-delay:.15s}.ed-typing i:nth-child(3){animation-delay:.3s}
 @keyframes ed-dots{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-4px);opacity:1}}
 .ed-ask{display:flex;gap:6px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px 4px 4px 12px;transition:border-color .15s,box-shadow .15s}
-.ed-ask:focus-within{border-color:var(--red);box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 12%,transparent)}
+.ed-ask:focus-within{border-color:var(--red);box-shadow:0 0 0 3px rgba(var(--red-rgb,224,33,47),0.12);box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 12%,transparent)}
 .ed-ask input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:13px;color:var(--ink);outline:none;padding:6px 0}
 .ed-ask button{width:32px;height:32px;border:0;border-radius:9px;background:var(--red);color:var(--on-red,#fff);display:grid;place-items:center;cursor:pointer;transition:opacity .15s,transform .15s}
 .ed-ask button:disabled{opacity:.35;cursor:default}
@@ -143,7 +143,7 @@
 .ed-dot.talking{animation:ed-pulse .8s ease-in-out infinite}
 @keyframes ed-pulse{0%,100%{box-shadow:0 0 0 3px rgba(31,157,99,.15)}50%{box-shadow:0 0 0 6px rgba(31,157,99,.25)}}
 .ed-hear{display:inline-flex;align-items:center;gap:6px;margin-top:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink-2);font:inherit;font-size:12px;font-weight:600;border-radius:999px;padding:5px 11px 5px 8px;cursor:pointer;transition:border-color .15s,color .15s}
-.ed-hear:hover{border-color:color-mix(in srgb,var(--red) 40%,transparent);color:var(--red)}
+.ed-hear:hover{border-color:rgba(var(--red-rgb,224,33,47),0.4);border-color:color-mix(in srgb,var(--red) 40%,transparent);color:var(--red)}
 .ed-hear svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ed-hear svg path:first-child{fill:currentColor;fill-opacity:.15}
 .eddie.perch.peeking .ed-bubble{max-width:260px;width:260px}
