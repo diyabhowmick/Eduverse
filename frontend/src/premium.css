@@ -9,10 +9,13 @@
 
 /* ---- light ---- */
 :root:not(#_){
-  --page:#FBF9F6; --bg:#FFFFFF; --panel:#F6F2EB;
-  --line:#EAE3D9; --line-2:#DED6CA;
+  /* the ground: a real step below the white cards (they were 1.5% apart in lightness and read as one pale sheet), the
+     chrome (inset panels, the top bar, the phone's tab bar) a step below that, so navigation sits behind content */
+  --page:#F0EADF; --bg:#FFFFFF; --panel:#E8E0D0;
+  --line:#DCD3C1; --line-2:#CEC4B0;
+  --topbar-bg:rgba(232,224,208,.9); --tabbar-bg:rgba(232,224,208,.96);
   --ink:#1A1714; --ink-2:#55504A;
-  --ink-3:#6B655E;               /* was #7D838F: 3.81:1 on white, under the 4.5:1 minimum. Now 5.76:1 on white, 5.48:1 on --page */
+  --ink-3:#67615A;               /* 4.66:1 on the chrome, 5.11:1 on --page, 6.11:1 on white (the old #7D838F was 3.81:1 on white) */
   --red:#9E1B20; --red-ink:#7A1016; --red-soft:#FDECEE;   /* white on #9E1B20 is 7.98:1 */
   --red-rgb:158,27,32;           /* --red again, as numbers: the flat rgba() tint a browser without color-mix falls back to.
                                     Keep the two together */
@@ -27,7 +30,9 @@
   --elev-1:0 1px 2px rgba(60,44,24,.05);
   --elev-2:0 1px 2px rgba(60,44,24,.06),0 6px 18px -8px rgba(60,44,24,.14);
   --elev-3:0 2px 4px rgba(60,44,24,.06),0 14px 40px -12px rgba(60,44,24,.26);
-  --shadow:var(--elev-1); --shadow-lift:var(--elev-2); --lift:var(--elev-2); --card-elev:var(--elev-1);
+  --shadow:var(--elev-1); --shadow-lift:var(--elev-2); --lift:var(--elev-2);
+  /* cards: no hairline (with real contrast to the ground an outline reads as outlined), a two-layer shadow instead */
+  --card-edge:transparent; --card-elev:0 1px 2px rgba(60,44,24,.05),0 6px 16px -8px rgba(60,44,24,.18);
 
   /* radius: 10 controls, 14 cards, 20 sheets */
   --r-sm:10px; --r:14px; --card-r:14px;
@@ -38,13 +43,13 @@
 
 /* ---- dark: warm blacks to match, elevation carried by a faint light edge (as student.css does) ---- */
 :root:not(#_)[data-theme="dark"]{
-  --page:#14120F; --bg:#1D1A16; --panel:#24201B;
-  --ink:#F5F1EA; --ink-2:#BDB6AC; --ink-3:#A49C92;          /* --ink-3 is 6.40:1 on --bg */
-  --line:rgba(255,255,255,.08); --line-2:rgba(255,255,255,.14);
-  --red:#F0605D; --red-ink:#F7A19E; --red-soft:#3A1A19;     /* #9E1B20 is 2.17:1 on --bg; this is 5.39:1 */
-  --red-rgb:240,96,93;
-  --on-red:#1A1714;              /* white on #F0605D is 3.21:1; this ink is 5.56:1. No one red passes both as text on the
-                                    dark page and under white text, so the text on it changes instead */
+  --page:#17140F; --bg:#221E18; --panel:#2B261F;
+  --ink:#F5F1EA; --ink-2:#C6BDAF; --ink-3:#A79E92;          /* --ink-3 is 6.27:1 on --bg */
+  --line:rgba(255,255,255,.07); --line-2:rgba(255,255,255,.12);
+  --red:#E0605A; --red-ink:#F2A09B; --red-soft:#3A1C19;     /* 4.73:1 as text on --bg; #C3403A was 3.25:1 */
+  --red-rgb:224,96,90;
+  --on-red:#1A1410;              /* dark ink on the red, never white: 5.20:1 (on #C3403A it was 3.57:1) */
+  --card-elev:0 0 0 1px rgba(255,255,255,.06),0 1px 2px rgba(0,0,0,.35),0 6px 16px -8px rgba(0,0,0,.5);
   --teal-soft:#16302E;
   --elev-1:0 0 0 1px rgba(255,255,255,.06),0 1px 2px rgba(0,0,0,.3);
   --elev-2:0 0 0 1px rgba(255,255,255,.07),0 8px 22px -8px rgba(0,0,0,.5);
