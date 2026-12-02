@@ -30,6 +30,7 @@ const P = {
   clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
   flag: 'M5 21V4M5 4h11l-2 4 2 4H5',
   play: 'M7 4l13 8-13 8z',
+  speaker: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11',
   grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
   left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7',
   check: 'M4 12l5 5L20 6',

@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from './api'
 import { MathText, Icon } from './ui'
 import { EddieBot } from './Eddie'
+import { speak, hush } from './voice'
+import { sound } from './sound'
 
 export const STYLE = { exam: 'Exam answer', concept_clarity: 'Explain simply', curiosity: 'Why it matters', research: 'Go deeper' }
 
@@ -66,6 +68,20 @@ export default function ExplainPanel({ request, styles = Object.keys(STYLE), onS
   const [hint, setHint] = useState(!seen('links')); const [kept, setKept] = useState({})
   const box = useRef(); const chatEnd = useRef()
   const top = trail[trail.length - 1]
+  // Read aloud, only when the student taps it (never on its own), and only with sound on. As ChapterTest does:
+  // speak() with onStart/onEnd for the talking state.
+  const [soundOn, setSoundOn] = useState(sound.on); const [talking, setTalking] = useState(false); const reading = useRef(false)
+  useEffect(() => sound.sub(setSoundOn), [])
+  // Another word (a new panel), a level deeper or back up, or sound turned off: what this panel was reading stops.
+  useEffect(() => () => { if (reading.current) { hush(); reading.current = false; setTalking(false) } }, [top?.id, soundOn])
+  function readAloud() {
+    const was = reading.current
+    hush()                                            // never two explanations at once
+    if (was) { reading.current = false; setTalking(false); return }   // tapped again while reading: stop
+    // maths is written between $ signs in LaTeX: read the letters and numbers, not the markup
+    const say = [top.bridge, top.text].filter(Boolean).join(' ').replace(/\$+/g, '').replace(/\\[a-zA-Z]+/g, ' ').replace(/[{}^_]/g, ' ')
+    reading.current = speak(say, { onStart: () => setTalking(true), onEnd: () => { reading.current = false; setTalking(false) } })
+  }
   const thread = (top && chats[top.id]) || []
 
   async function ask(body, how) {
@@ -144,6 +160,8 @@ export default function ExplainPanel({ request, styles = Object.keys(STYLE), onS
         <button type="button" className="linkbtn" onClick={() => { setHint(false); markSeen('links') }}>Got it</button></div>}
       {top.id ? <>
         <div className="xp-acts">
+          {soundOn && <button type="button" className={'btn ghost sm xp-listen' + (talking ? ' on' : '')} aria-pressed={talking} onClick={readAloud}
+            aria-label={talking ? 'Stop reading aloud' : 'Read this aloud'}><Icon n="speaker" s={15} />{talking ? 'Stop' : 'Listen'}</button>}
           <button type="button" className={'btn ghost sm' + (top.vote === 'up' ? ' on' : '')} aria-pressed={top.vote === 'up'} onClick={() => vote('up')}><Icon n="check" s={14} />Helpful</button>
           <button type="button" className={'btn ghost sm' + (top.vote === 'down' ? ' on' : '')} aria-pressed={top.vote === 'down'} onClick={() => vote('down')}>Not helpful</button>
           <button type="button" className="btn ghost sm" onClick={differently}>Explain differently</button>
