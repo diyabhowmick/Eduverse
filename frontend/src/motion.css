@@ -81,7 +81,10 @@
 .xp-body{display:grid;gap:10px;animation:mv-rise .36s var(--ease-out) both}
 /* an approved drawing beneath the explanation: the compiled SVG has its own white ground, so it sits on a white plate in both themes */
 .xp-draw{margin:0;padding:8px;border:1px solid var(--line);border-radius:12px;background:#fff;display:grid;place-items:center}
-.xp-draw img,.xp-draw svg{display:block;width:100%;max-width:440px;max-height:280px}
+.xp-draw-svg{width:100%;max-width:440px;justify-self:center}.xp-draw-svg svg{display:block;width:100%;height:auto;max-height:280px}
+.xp-draw-bar{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:6px}
+.xp-draw .kp-free{justify-content:center;text-align:center;margin-top:2px;color:#55504A}   /* on the white plate in both themes */
+.xp-draw .btn.ghost{color:#1A1714}.xp-draw .btn.ghost:hover{background:#F6F2EB}.xp-draw .btn.ghost:disabled{color:#8A847C}
 .xp-text{font-size:15px;line-height:1.7}
 .xp-bridge{border-left:3px solid var(--red);background:var(--red-soft);border-radius:0 10px 10px 0;padding:8px 12px;font-style:normal;color:var(--ink)}
 .xp-hint{display:flex;align-items:center;gap:10px;font-size:12.5px;background:var(--panel);border:1px dashed var(--line-2);border-radius:10px;padding:7px 10px;animation:mv-pop .35s var(--ease-out) both}

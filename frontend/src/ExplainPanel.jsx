@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { api } from './api'
 import { MathText, Icon } from './ui'
 import { EddieBot } from './Eddie'
@@ -60,6 +60,47 @@ function Reply({ m, onOpen, onDone }) {
 
 // layout: 'side' is the resizable panel beside the book; 'wide' is the large view, which
 // reads at a larger size.
+// An approved drawing, drawn in front of the student the way a teacher draws it: the compiler gives every element a
+// data-step in teaching order (draw_compile.compile_svg: points, lines in the script's order, closing sides, angle marks,
+// labels last), and this only reveals the steps in turn, about 2.4 seconds for the whole drawing. A line strokes on:
+// pathLength="1" set on the copy in the page makes its dash length 1, so nothing is measured here. Replay replays the
+// SVG already in hand, so it never fetches and never calls a model. Reduced motion: the finished picture, no controls.
+const DRAW_MS = 2400
+const strokes = e => e.getAttribute('fill') === 'none'      // lines, polygon sides, angle marks, an outline circle
+function DrawnFigure({ svg, term }) {
+  const box = useRef()
+  const calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  const [speed, setSpeed] = useState(1); const [play, setPlay] = useState(1); const [done, setDone] = useState(calm)
+  useLayoutEffect(() => {
+    const els = [...box.current.querySelectorAll('[data-step]')]
+    const clear = () => els.forEach(e => { e.style.transition = e.style.opacity = e.style.strokeDasharray = e.style.strokeDashoffset = ''; e.removeAttribute('pathLength') })
+    if (calm || !play || !els.length) { clear(); setDone(true); return }
+    const steps = [...new Set(els.map(e => +e.dataset.step))].sort((a, b) => a - b)
+    const per = DRAW_MS / speed / steps.length
+    els.forEach(e => { e.style.transition = 'none'; e.style.opacity = '0'; if (strokes(e)) { e.setAttribute('pathLength', '1'); e.style.strokeDasharray = '1'; e.style.strokeDashoffset = '1' } })
+    box.current.getBoundingClientRect()                       // the hidden state lands before the first step
+    setDone(false)
+    const timers = steps.map((s, i) => setTimeout(() => els.forEach(e => {
+      if (+e.dataset.step !== s) return
+      e.style.transition = `opacity ${Math.min(per, 180)}ms, stroke-dashoffset ${Math.round(per * .9)}ms cubic-bezier(.2,.7,.2,1)`
+      e.style.opacity = '1'; if (strokes(e)) e.style.strokeDashoffset = '0'
+    }), i * per))
+    timers.push(setTimeout(() => { clear(); setDone(true) }, steps.length * per + 60))
+    return () => timers.forEach(clearTimeout)
+  }, [svg, play, speed, calm])
+  return <figure className="xp-draw">
+    <div ref={box} className="xp-draw-svg" role="img" aria-label={'Drawing: ' + term} dangerouslySetInnerHTML={{ __html: svg }} />
+    {!calm && <>
+      <div className="xp-draw-bar">
+        <button type="button" className="btn ghost sm" onClick={() => setPlay(n => n + 1)}><Icon n="repeat" s={14} />Replay</button>
+        <button type="button" className="btn ghost sm" aria-label={`Speed ${speed}x, change`} onClick={() => setSpeed(s => s === 1 ? 2 : 1)}>{speed}×</button>
+        <button type="button" className="btn ghost sm" disabled={done} onClick={() => setPlay(0)}>Show it finished</button>
+      </div>
+      <p className="kp-free"><Icon n="check" s={14} />Drawn on your screen from its own steps: no AI and no credit used, however often you replay it.</p>
+    </>}
+  </figure>
+}
+
 export default function ExplainPanel({ request, styles = Object.keys(STYLE), onSaved, layout = 'side', drawings = false }) {
   const [style, setStyle] = useState(styles.includes('concept_clarity') ? 'concept_clarity' : styles[0])
   const [trail, setTrail] = useState([]); const [busy, setBusy] = useState(false); const [err, setErr] = useState('')
@@ -165,7 +206,7 @@ export default function ExplainPanel({ request, styles = Object.keys(STYLE), onS
         <StreamText text={top.text} links={top.links} done={top._done} onLink={deeper}
           onDone={() => !top._done && setTrail(tr => tr.map((x, i) => i === tr.length - 1 ? { ...x, _done: true } : x))} />
       </div>
-      {drawing?.for === top.id && <figure className="xp-draw"><img src={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(drawing.svg)} alt={'Drawing: ' + (top.term || 'this explanation')} /></figure>}
+      {drawing?.for === top.id && <DrawnFigure key={drawing.id} svg={drawing.svg} term={top.term || 'this explanation'} />}
       {hint && top._done && top.links?.length > 0 && <div className="xp-hint" role="status"><span>Tap an <u>underlined word</u> to go one level deeper.</span>
         <button type="button" className="linkbtn" onClick={() => { setHint(false); markSeen('links') }}>Got it</button></div>}
       {top.id ? <>

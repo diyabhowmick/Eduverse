@@ -46,7 +46,7 @@ OVERLAP_ERROR = 1 / 3
 TAGS = {"svg", "rect", "circle", "line", "polygon", "polyline", "path", "text"}
 ATTRS = {"xmlns", "viewBox", "width", "height", "font-family", "fill", "stroke", "stroke-width", "stroke-linejoin",
          "stroke-linecap", "x", "y", "x1", "y1", "x2", "y2", "cx", "cy", "r", "points", "d", "font-size",
-         "font-weight", "text-anchor"}
+         "font-weight", "text-anchor", "data-step"}   # data-step: the teaching order the reader draws it in (draw_compile)
 
 
 def has_errors(findings) -> bool:

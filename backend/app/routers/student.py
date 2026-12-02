@@ -465,7 +465,18 @@ def explanation_drawing(eid: int, db: Session = Depends(get_db), me=Depends(stud
     readable_book(db, me, e.book_id)
     d = (db.query(Drawing).filter(Drawing.explanation_id == eid, Drawing.status == "approved")
          .order_by(Drawing.reviewed_at.desc(), Drawing.id.desc()).first())
-    return {"drawing": {"id": d.id, "svg": d.svg, "width": d.width, "height": d.height} if d else None}
+    if not d:
+        return {"drawing": None}
+    svg = d.svg
+    if "data-step" not in svg:   # approved before drawings carried their teaching order: the same script compiled again, not saved
+        try:
+            from ..draw_ai import judge
+            kind, _spec, _solved, again, findings = judge(d.script)
+            if kind == "script" and again and not any(f["severity"] == "error" for f in findings):
+                svg = again
+        except Exception:
+            pass
+    return {"drawing": {"id": d.id, "svg": svg, "width": d.width, "height": d.height}}
 
 
 def _layout(b):
