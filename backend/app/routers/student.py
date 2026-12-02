@@ -416,7 +416,8 @@ def read_book(bid: int, db: Session = Depends(get_db), me=Depends(student)):
             "chapters": data["chapters"], "progress": {"percent": round(p.percent) if p else 0, "sections": p.sections if p else [], "position": p.position if p else {}},
             "rules": rules_for(db, me), "tests": test_counts(db, bid), "layout": _layout(b),
             **({"past_topics": True} if feature(db, "past_paper_topics") else {}),
-            **({"recaps": True} if feature(db, "recaps_to_students") else {})}
+            **({"recaps": True} if feature(db, "recaps_to_students") else {}),
+            **({"drawings": True} if feature(db, "drawings_to_students") else {})}
 
 
 @router.get("/books/{bid}/past-topics")
@@ -448,6 +449,23 @@ def book_recaps(bid: int, db: Session = Depends(get_db), me=Depends(student)):
     sections = {r.subtopic_key: {"chapter": r.chapter, "number": titles.get(r.subtopic_key, ("", ""))[0], "title": titles.get(r.subtopic_key, ("", ""))[1],
                                  "bullets": (r.data or {}).get("bullets", [])} for r in rows if r.subtopic_key in titles}
     return {"sections": sections, "pages": R.page_sections(data, set(sections))}
+
+
+@router.get("/explanations/{eid}/drawing")
+def explanation_drawing(eid: int, db: Session = Depends(get_db), me=Depends(student)):
+    """The drawing that goes with an explanation, shown beneath it in the reader. As for recaps: only with
+    drawings_to_students on, and only what a reviewer approved. A pending, rejected or skipped drawing is never sent,
+    whoever asks, and only for an explanation of a book this student reads."""
+    if not feature(db, "drawings_to_students"):
+        raise HTTPException(404, "Not found")
+    from ..models import Drawing, Explanation
+    e = db.get(Explanation, eid)
+    if not e or e.scope != "book" or not e.book_id:
+        raise HTTPException(404, "Not found")
+    readable_book(db, me, e.book_id)
+    d = (db.query(Drawing).filter(Drawing.explanation_id == eid, Drawing.status == "approved")
+         .order_by(Drawing.reviewed_at.desc(), Drawing.id.desc()).first())
+    return {"drawing": {"id": d.id, "svg": d.svg, "width": d.width, "height": d.height} if d else None}
 
 
 def _layout(b):

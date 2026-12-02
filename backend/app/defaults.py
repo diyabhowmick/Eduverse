@@ -60,6 +60,7 @@ FEATURES = {
     "drawings_in_prepare": False,  # writing ahead also asks for a drawing per explanation; a pending drawing then holds up publishing
     "recaps_in_prepare": False,    # writing ahead also writes the key points of each section; a pending recap then holds up publishing
     "recaps_to_students": False,   # students can open a section's approved key points in the reader (recaps.py)
+    "drawings_to_students": False, # students see an explanation's approved drawing beneath it in the reader (routers/student.py)
 }
 
 PERMISSIONS = {

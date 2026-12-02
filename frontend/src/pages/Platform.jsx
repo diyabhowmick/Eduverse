@@ -11,6 +11,7 @@ const FEAT = { student_store: ['Store in the student app'], upcoming_books: ['Sh
   past_paper_topics: ['Past paper counts in the reader', 'The reader shows how many past paper questions match each subtopic.'],
   drawings_in_prepare: ['Drawings when writing ahead', 'Writing ahead also asks the model for a drawing per explanation. A drawing waiting for a reviewer holds up publishing.'],
   recaps_in_prepare: ['Key points when writing ahead', 'Writing ahead also writes the key points of each section. Key points waiting for a reviewer hold up publishing.'],
+  drawings_to_students: ['Drawings in the reader', "Beneath a word's explanation, the drawing a reviewer approved for it. Off: none is asked for or shown."],
   recaps_to_students: ['Key points in the reader', "Students can open a page's or a topic's approved key points beside the words. Off: no button and no tab."] }
 const featName = k => FEAT[k]?.[0] || k.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase())
 const PERM = { manage_admins: 'Manage admins', manage_pricing: 'Manage pricing', manage_schools: 'Manage schools', manage_catalogue: 'Manage catalogue', run_processing: 'Run processing',

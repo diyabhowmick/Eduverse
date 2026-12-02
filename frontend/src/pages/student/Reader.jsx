@@ -359,7 +359,7 @@ export default function Reader() {
       {bk.rules.exam_mode && <div className="note" hidden={xpHide} style={{ marginBottom: 10 }}>{bk.rules.exam_mode}: exam answers only</div>}
       <div className="scard" hidden={xpHide}><div className="h">What your book says</div>{sel.definition || 'Your book uses this word without defining it here.'}</div>
       <div className="scard ai" hidden={xpHide}><div className="h">Explanation</div>
-        <ExplainPanel key={sel.key} layout={focus ? 'wide' : 'side'} styles={bk.rules.allowed_depths} onSaved={loadMine} request={{ scope: 'book', book_id: +id, chapter: ch.number, keyword_id: sel.keyword_id || null, block_id: sel.block_id || null,
+        <ExplainPanel key={sel.key} layout={focus ? 'wide' : 'side'} styles={bk.rules.allowed_depths} onSaved={loadMine} drawings={!!bk.drawings} request={{ scope: 'book', book_id: +id, chapter: ch.number, keyword_id: sel.keyword_id || null, block_id: sel.block_id || null,
           term: sel.term, paragraph: sel.paragraph, definition: sel.definition, figures: sel.figs.map(f => [f.number && 'Figure ' + f.number, f.caption, f.desc?.summary].filter(Boolean).join(': ')) }} /></div>
       {sel.figs.map(f => <div className="scard" key={f.id} hidden={xpHide}><div className="h">{f.number ? 'Figure ' + f.number : 'Figure'}</div><BookImg src={`/api/content/${id}/${f.image}`} alt="" /><div className="muted" style={{ fontSize: 13 }}>{f.caption}</div></div>)}</>)}
     {panel === 'notes' && <div className="rd-list">

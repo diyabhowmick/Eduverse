@@ -60,7 +60,7 @@ function Reply({ m, onOpen, onDone }) {
 
 // layout: 'side' is the resizable panel beside the book; 'wide' is the large view, which
 // reads at a larger size.
-export default function ExplainPanel({ request, styles = Object.keys(STYLE), onSaved, layout = 'side' }) {
+export default function ExplainPanel({ request, styles = Object.keys(STYLE), onSaved, layout = 'side', drawings = false }) {
   const [style, setStyle] = useState(styles.includes('concept_clarity') ? 'concept_clarity' : styles[0])
   const [trail, setTrail] = useState([]); const [busy, setBusy] = useState(false); const [err, setErr] = useState('')
   const [pick, setPick] = useState(null); const [doubt, setDoubt] = useState(''); const [report, setReport] = useState(null)
@@ -68,6 +68,15 @@ export default function ExplainPanel({ request, styles = Object.keys(STYLE), onS
   const [hint, setHint] = useState(!seen('links')); const [kept, setKept] = useState({})
   const box = useRef(); const chatEnd = useRef()
   const top = trail[trail.length - 1]
+  // The drawing a reviewer approved for this explanation, beneath it (drawings_to_students). Asked for only when the
+  // reader says the feature is on, as the key points are; most explanations have none.
+  const [drawing, setDrawing] = useState(null)
+  useEffect(() => {
+    if (!drawings || !top?.id || request.scope !== 'book') return
+    let live = true
+    api(`/api/student/explanations/${top.id}/drawing`).then(r => live && setDrawing(r.drawing ? { ...r.drawing, for: top.id } : null)).catch(() => {})
+    return () => { live = false }
+  }, [drawings, top?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   // Read aloud, only when the student taps it (never on its own), and only with sound on. As ChapterTest does:
   // speak() with onStart/onEnd for the talking state.
   const [soundOn, setSoundOn] = useState(sound.on); const [talking, setTalking] = useState(false); const reading = useRef(false)
@@ -156,6 +165,7 @@ export default function ExplainPanel({ request, styles = Object.keys(STYLE), onS
         <StreamText text={top.text} links={top.links} done={top._done} onLink={deeper}
           onDone={() => !top._done && setTrail(tr => tr.map((x, i) => i === tr.length - 1 ? { ...x, _done: true } : x))} />
       </div>
+      {drawing?.for === top.id && <figure className="xp-draw"><img src={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(drawing.svg)} alt={'Drawing: ' + (top.term || 'this explanation')} /></figure>}
       {hint && top._done && top.links?.length > 0 && <div className="xp-hint" role="status"><span>Tap an <u>underlined word</u> to go one level deeper.</span>
         <button type="button" className="linkbtn" onClick={() => { setHint(false); markSeen('links') }}>Got it</button></div>}
       {top.id ? <>
