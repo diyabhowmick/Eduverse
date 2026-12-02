@@ -49,7 +49,7 @@ function DueToday({ r }) {
 }
 
 // Eddie on a ledge along the bottom of Home, the one Eddie on the page. He has no legs, so he waddles (EddieBot's
-// walking): out to the middle, stops, happy eyes, waves, and says the one thing to say, holds it about ten seconds,
+// walking): out to the middle, stops, happy eyes, waves, and says the one thing to say ("Ask me anything"), holds it about ten seconds,
 // the words fade and he waddles back. About 22 seconds a loop. Tap him and the ask box in his card takes the cursor.
 // Reduced motion: he stands at the middle, waving, the words shown, nothing moving. On a phone only the mic stays.
 const WALK = 4200, TALK = 10000, FADE = 400, REST = 3400
@@ -68,7 +68,7 @@ function Ledge() {
   const ask = () => { const i = document.querySelector('.buddy .bd-ask input'); i?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' }); i?.focus({ preventScroll: true }) }
   return <div className="ledge">
     <div className={'ledge-ed' + (st === 'out' ? ' back' : '')} style={{ left: mid ? 'calc(50% - 30px)' : '14px', transitionDuration: walking ? WALK + 'ms' : '0ms' }}>
-      {(st === 'talk' || st === 'fade') && <div className={'ed-bubble peek ledge-say' + (st === 'fade' ? ' out' : '')} role="status">Tap the mic and ask me anything.</div>}
+      {(st === 'talk' || st === 'fade') && <div className={'ed-bubble peek ledge-say' + (st === 'fade' ? ' out' : '')} role="status">Ask me anything</div>}
       <button type="button" className="ledge-bot" onClick={ask} aria-label="Ask Eddie a question">
         <EddieBot size={56} jet={false} walking={walking} waving={st === 'talk'} mood={st === 'talk' || st === 'fade' ? 'happy' : ''} /></button>
     </div>
