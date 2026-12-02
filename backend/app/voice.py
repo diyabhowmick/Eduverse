@@ -7,7 +7,7 @@ phone's built-in voice. Each sentence is made once and cached.
 Setup: pip install -r requirements-voice.txt, then put kokoro-v1.0(.int8).onnx and voices-v1.0.bin
 in EDDIE_VOICE_DIR (default ./voice_models). scripts/get_voice_model.sh downloads them.
 """
-import hashlib, io, os, re, shutil, subprocess, threading
+import hashlib, io, os, re, shutil, subprocess, threading, time
 from pathlib import Path
 
 DIR = Path(os.getenv("EDDIE_VOICE_DIR", Path(__file__).resolve().parent.parent / "voice_models"))
@@ -22,7 +22,9 @@ _why = ""
 
 
 def _model_file():
-    for n in ("kokoro-v1.0.int8.onnx", "kokoro-v1.0.onnx", "kokoro-v1.0.fp16.onnx"):
+    # The full model first when it is there: on a CPU without fast int8 instructions the int8 model is the slower one
+    # (measured on a 4-thread Intel i3: 2.4 to 5.4 seconds per second of speech for the full model, 4.9 to 7.9 for int8).
+    for n in ("kokoro-v1.0.onnx", "kokoro-v1.0.int8.onnx", "kokoro-v1.0.fp16.onnx"):
         if (DIR / n).exists():
             return DIR / n
     return None
@@ -64,8 +66,32 @@ def clean(text: str) -> str:
     return t
 
 
-def say(text: str) -> tuple[bytes, str]:
-    """Speech for one sentence or short reply: (audio bytes, mime type). Cached by text and voice."""
+# What Eddie says word for word, split as voice.js splits it, so the first time anyone hears these they are already
+# made. Lines with a name or a number in them cannot be made ahead.
+COMMON = ["Hi!", "Eddie here, your guide through the EduVerse.", "Tap the mic and ask me anything.", "Okay, I will be quiet.",
+          "Tap the mic when you need me.", "Hmm, my brain is taking a short break.", "Try me again in a minute.",
+          "You're all caught up for today.", "Ask me anything you're curious about.", "Here's your plan.", "You've got this.",
+          "We've used all of today's questions.", "Let's pick up again tomorrow!", "What would you like to know about it?",
+          "Ask me anything about it, or tap the mic.", "Nothing pending!", "You've done everything for today.",
+          "Want to learn something new?", "Ask me a doubt."]
+
+
+def warm():
+    """At startup, in the background: load the engine (about 7 seconds), then make any common line not yet in the
+    cache. Once made they stay in the cache, so after the first start this is only the engine load."""
+    if engine() is None:
+        return
+    for line in COMMON:
+        try:
+            say(line)
+        except Exception:
+            return
+
+
+def say(text: str, timing: dict | None = None) -> tuple[bytes, str]:
+    """Speech for one sentence or short reply: (audio bytes, mime type). Cached by text and voice. `timing` is filled
+    with where the time went (seconds): kokoro, ffmpeg, or cache, for the Server-Timing header."""
+    timing = {} if timing is None else timing
     t = clean(text)
     if not t:
         raise ValueError("Nothing to say")
@@ -74,18 +100,24 @@ def say(text: str) -> tuple[bytes, str]:
     key = hashlib.sha1(f"{VOICE}|{SPEED}|{t}".encode()).hexdigest()
     f = CACHE / f"{key}.{ext}"
     if f.exists():
-        return f.read_bytes(), mime
+        t0 = time.perf_counter(); data = f.read_bytes(); timing["cache"] = time.perf_counter() - t0
+        return data, mime
     k = engine()
     if k is None:
         raise RuntimeError(_why or "Voice is not set up")
     import soundfile as sf
+    t0 = time.perf_counter()
     with _lock:
+        timing["wait"] = time.perf_counter() - t0      # another sentence was being made
         samples, sr = k.create(t, voice=_style(k), speed=SPEED, lang="en-us" if VOICE[0] == "a" else "en-gb")
+    timing["kokoro"] = time.perf_counter() - t0 - timing["wait"]; timing["audio"] = len(samples) / sr
     wav = io.BytesIO(); sf.write(wav, samples, sr, format="WAV"); wav = wav.getvalue()
     data = wav
     if has_ff:
+        t0 = time.perf_counter()
         p = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-f", "wav", "-i", "pipe:0", "-af", SMOOTH, "-ar", "24000", "-ac", "1",
                             "-b:a", "96k", "-f", "mp3", "pipe:1"], input=wav, capture_output=True, timeout=60)
+        timing["ffmpeg"] = time.perf_counter() - t0
         data = p.stdout if p.returncode == 0 and p.stdout else wav
         if data is wav:
             ext, mime = "wav", "audio/wav"; f = CACHE / f"{key}.wav"

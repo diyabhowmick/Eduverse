@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from './api'
 import { EddieBot } from './Eddie'
-import { speak, hush, mayTalkNow, serverVoice } from './voice'
+import { speak, hush, mayTalkNow, serverVoice, nowSaying } from './voice'
+import { vocabulary, correct, isEcho, decided, STOP_Q } from './hearing'
 import { sound, play } from './sound'
 import { callName } from './callname'
 import './buddy.css'
@@ -12,7 +13,6 @@ const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.w
 const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }
 const PLAN_Q = /(pending|plan|today|to ?do|what (should|shall|do|can) i (study|do|learn)|where (do|should) i start)/i
 const HI_Q = /^(hi|hello|hey|hai|good (morning|afternoon|evening))\b/i
-const STOP_Q = /^(stop|quiet|be quiet|shh+|enough)\b/i
 
 export function planFor(d, running) {
   const items = [], c = d.continue, x = d.last_exam
@@ -62,8 +62,15 @@ function planText(plan) {
   return `Here's your plan. ` + todo.map((i, n) => `${['First', 'Next', 'Then', 'After that', 'And'][n] || 'And'}, ${i.say}.`).join(' ') + ` You've got this.`
 }
 
+// Listening. A thirteen-year-old asking out loud stops to think mid-sentence, so the recogniser runs continuously and
+// we decide when they have finished: SILENCE_MS after the last word they said. Until the first word they get longer.
+const SILENCE_MS = 2600, FIRST_WORD_MS = 8000
+const MIC = { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+const wordList = s => s.toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').split(/\s+/).filter(Boolean)
+
 // The talking part of Eddie, shared by the Home card and the reader: speech out, mic in, chat with the AI.
-export function useEddieChat({ getContext, local, first, send }) {
+// vocab: the keywords of the chapter on screen, so a misheard "displace mint" comes back as "displacement".
+export function useEddieChat({ getContext, local, first, send, vocab }) {
   const [say, setSay] = useState('')            // what Eddie is saying right now
   const [shown, setShown] = useState(0)         // how much of it is typed out
   const [talking, setTalking] = useState(false)
@@ -74,10 +81,15 @@ export function useEddieChat({ getContext, local, first, send }) {
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
   const [soundOn, setSoundOn] = useState(sound.on)
-  const rec = useRef(null), typer = useRef(null), threadEl = useRef(null)
+  const [heardAt, setHeardAt] = useState(0)    // restarts the "still listening" bar each time they say something
+  const [barging, setBarging] = useState(false) // the mic is open while he talks, so they can cut in
+  const typer = useRef(null), threadEl = useRef(null)
+  const mic = useRef(null)                      // the open microphone: { mode: 'ask' | 'barge', said, ... }
+  const byVoice = useRef(false)                 // the question in hand was spoken, so he can be interrupted by voice
+  const words = useMemo(() => vocabulary(vocab), [vocab])
 
   useEffect(() => sound.sub(setSoundOn), [])
-  useEffect(() => () => { hush(); clearInterval(typer.current); try { rec.current?.abort() } catch { /* gone */ } }, [])
+  useEffect(() => () => { hush(); clearInterval(typer.current); closeMic() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { threadEl.current?.scrollTo({ top: 1e6 }) }, [thread, busy])
 
   function typeOut(text) { setSay(text); setShown(0); clearInterval(typer.current); typer.current = setInterval(() => setShown(n => n >= text.length ? (clearInterval(typer.current), n) : n + 2), 22) }
@@ -89,20 +101,23 @@ export function useEddieChat({ getContext, local, first, send }) {
     if (log) setThread(t => [...t, { who: 'eddie', text }].slice(-12))
     let spoken = false
     const tick = () => { typer.current = setInterval(() => setShown(n => { if (n >= text.length) { clearInterval(typer.current); return n } return n + 2 }), spoken ? 55 : 22) }
+    const voiced = byVoice.current; byVoice.current = false
     const ok = soundOn && speak(text, {
-      onStart: () => { spoken = true; setTalking(true); clearInterval(typer.current); tick() },
+      // an answer to a spoken question: keep listening while he talks, so the student can cut in
+      onStart: () => { spoken = true; setTalking(true); clearInterval(typer.current); tick(); if (voiced) openMic('barge') },
       onWord: i => setShown(n => Math.max(n, i)),
-      onEnd: () => { setTalking(false); setShown(text.length); clearInterval(typer.current) },
+      onEnd: () => { setTalking(false); setShown(text.length); clearInterval(typer.current); if (mic.current?.mode === 'barge') closeMic() },
     })
     if (!ok) tick()
     else setTimeout(() => { if (!spoken) tick() }, serverVoice() ? 5000 : 700)   // wait for his voice; some devices never fire onstart
   }
 
-  async function ask(text) {
+  async function ask(text, { voice = false } = {}) {
     const question = text.trim(); if (!question || busy) return
     setQ(''); setNote('')
     setThread(t => [...t, { who: 'me', text: question }].slice(-12))
     if (STOP_Q.test(question)) { hush(); setTalking(false); return talk('Okay, I will be quiet. Tap the mic when you need me.', { mood: 'idle' }) }
+    byVoice.current = voice
     if (!send && HI_Q.test(question) && question.split(/\s+/).length <= 3) return talk(`Hi ${first}! What shall we learn today?`)
     const mine = local?.(question); if (mine) return talk(mine)
     setBusy(true); setMood('look'); setSay(''); setShown(0)
@@ -115,35 +130,109 @@ export function useEddieChat({ getContext, local, first, send }) {
     } finally { setBusy(false) }
   }
 
+  // The mic button: start listening; while they talk, send what they said now; while he talks, cut in.
   function listen() {
-    if (listening) { try { rec.current?.stop() } catch { /* gone */ } return }
-    hush(); setTalking(false); setNote('')
-    if (!SR) { setNote('Voice works in Chrome and Edge. You can type to Eddie here.'); return }
-    const r = new SR(); rec.current = r
-    r.lang = 'en-IN'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1
-    let finalText = ''
-    r.onstart = () => { setListening(true); setMood('look'); setSay('I am listening…'); setShown(99); play('tap', .6) }
-    r.onresult = e => {
-      let interim = ''
-      for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) finalText += t; else interim += t }
-      setQ((finalText + interim).trim())
-    }
-    r.onerror = e => setNote(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Allow the microphone to talk to Eddie.' : e.error === 'no-speech' ? 'I did not catch that. Tap the mic and try again.' : '')
-    r.onend = () => { setListening(false); setMood('happy'); if (finalText.trim()) ask(finalText); else setSay(s => s === 'I am listening…' ? 'Tap the mic and ask me anything.' : s) }
-    try { r.start() } catch { setListening(false) }
+    const m = mic.current
+    if (m?.mode === 'ask') return finish(m)
+    setNote('')
+    if (m?.mode === 'barge') return heardStudent(m, '')
+    hush(); setTalking(false)
+    openMic('ask')
   }
 
-  function stop() { hush(); setTalking(false); setShown(say.length); clearInterval(typer.current) }
+  async function openMic(mode) {
+    if (!SR) { if (mode === 'ask') setNote('Voice works in Chrome and Edge. You can type to Eddie here.'); return }
+    closeMic()
+    const m = { mode, before: '', said: '', skip: 0, live: true }
+    mic.current = m
+    // A question asked while he is quiet starts listening at once: opening a stream first took up to 7 seconds in
+    // testing, and the first words would be lost.
+    if (mode === 'ask') { showListening(m); return begin(m) }
+    setBarging(true)
+    // While he talks, echo cancellation on: on a phone speaker the microphone hears Eddie. Where the browser lets
+    // recognition use this stream (start(track)) it hears the cancelled sound; where not, holding the stream still
+    // switches the phone's own echo cancelling on. Without permission or support it carries on with the recogniser's
+    // own microphone.
+    try { m.stream = await navigator.mediaDevices?.getUserMedia({ audio: MIC }) } catch (e) {
+      if (e?.name === 'NotAllowedError') { if (mic.current === m) { closeMic(); if (mode === 'ask') { stopListening(); setNote('Allow the microphone to talk to Eddie.') } } return }
+    }
+    if (mic.current !== m) { m.stream?.getTracks().forEach(t => t.stop()); return }
+    begin(m)
+  }
+
+  function begin(m) {
+    const r = new SR(); m.r = r; m.skip = 0
+    r.lang = 'en-IN'; r.interimResults = true; r.continuous = true; r.maxAlternatives = 1
+    r.onresult = e => {
+      if (mic.current !== m) return
+      let text = '', last = false
+      for (let i = m.skip; i < e.results.length; i++) { text += e.results[i][0].transcript + ' '; last = e.results[i].isFinal }
+      text = text.trim(); if (!text) return
+      if (m.mode === 'barge') {
+        if (!decided(text)) return                                                       // a word or two: wait for more
+        if (isEcho(text, nowSaying())) { if (last) m.skip = e.results.length; return }   // his own voice coming back: drop it
+        return heardStudent(m, text)
+      }
+      m.said = (m.before + ' ' + text).trim(); setQ(m.said); heard(m)
+      if (STOP_Q.test(m.said)) finish(m)
+    }
+    r.onerror = e => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { const ask = m.mode === 'ask'; closeMic(); if (ask) { stopListening(); setNote('Allow the microphone to talk to Eddie.') } }
+      else if (e.error === 'audio-capture' && m.stream) { m.stream.getTracks().forEach(t => t.stop()); m.stream = null }   // some phones give the mic to one at a time: the recogniser has it
+    }
+    // Some phones end a session at a pause even in continuous mode: carry on until we decide they have finished.
+    r.onend = () => { if (mic.current === m && m.live) { m.before = m.said; setTimeout(() => { if (mic.current === m && m.live) begin(m) }, 120) } }
+    try { const tr = m.stream?.getAudioTracks()[0]; if (tr) r.start(tr); else r.start() } catch { try { r.start() } catch { const ask = m.mode === 'ask'; closeMic(); if (ask) stopListening() } }
+  }
+
+  // The student spoke over Eddie: he stops at once, and what they said starts their question. Any of his own words the
+  // recogniser caught first are taken off the front.
+  function heardStudent(m, text) {
+    const his = new Set(wordList(nowSaying()))
+    hush(); setTalking(false); setBarging(false)
+    const mine = text.split(/\s+/).filter(Boolean)
+    while (mine.length && his.has(wordList(mine[0])[0])) mine.shift()
+    m.mode = 'ask'; m.before = ''; m.said = mine.join(' '); setQ(m.said)
+    showListening(m)
+    if (STOP_Q.test(m.said)) finish(m)
+  }
+
+  function showListening(m) { setListening(true); setMood('look'); setSay('I am listening. Take your time.'); setShown(99); play('tap', .6); heard(m) }
+  function heard(m) {
+    clearTimeout(m.timer); setHeardAt(Date.now())
+    m.timer = setTimeout(() => finish(m), m.said ? SILENCE_MS : FIRST_WORD_MS)
+  }
+  function finish(m) {
+    if (mic.current !== m) return
+    const fixed = correct(m.said, words).text
+    closeMic(); stopListening()
+    if (fixed.trim()) ask(fixed, { voice: true })
+    else { setNote('I did not catch that. Tap the mic and try again.'); setSay('Tap the mic and ask me anything.') }
+  }
+  function stopListening() { setListening(false); setMood('happy') }
+  function closeMic() {
+    const m = mic.current; mic.current = null; setBarging(false)
+    if (!m) return
+    m.live = false; clearTimeout(m.timer)
+    try { m.r?.abort() } catch { /* gone */ }
+    m.stream?.getTracks().forEach(t => t.stop())
+  }
+
+  function stop() { hush(); closeMic(); stopListening(); setTalking(false); setShown(say.length); clearInterval(typer.current) }
   const past = thread[thread.length - 1]?.who === 'eddie' ? thread.slice(0, -1) : thread
   const reset = () => setThread([])
-  return { reset, say, shown, text: say.slice(0, shown), talking, mood, setMood, thread, past, q, setQ, listening, busy, note, soundOn, threadEl, talk, typeOut, ask, listen, stop }
+  return { reset, say, shown, text: say.slice(0, shown), talking, mood, setMood, thread, past, q, setQ, listening, heardAt, hearing: barging && talking,
+    busy, note, soundOn, threadEl, talk, typeOut, ask, listen, stop }
 }
 
 // The ask bar both Eddies use.
 export function AskBar({ c, placeholder }) {
   return <form className="bd-ask" onSubmit={e => { e.preventDefault(); c.ask(c.q) }}>
-    <button type="button" className={'bd-mic' + (c.listening ? ' on' : '')} onClick={c.listen} aria-label={c.listening ? 'Stop listening' : 'Talk to Eddie'} title={c.listening ? 'Stop listening' : 'Talk to Eddie'}>
+    <button type="button" className={'bd-mic' + (c.listening ? ' on' : c.hearing ? ' hear' : '')} onClick={c.listen}
+      aria-label={c.listening ? 'Done, send what I said' : c.hearing ? 'Talk to interrupt Eddie' : 'Talk to Eddie'} title={c.listening ? 'Done, send what I said' : c.hearing ? 'Talk to interrupt Eddie' : 'Talk to Eddie'}>
       <svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V7a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zM6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3" /></svg>
+      {/* still listening: this ring empties over the pause it waits before deciding they have finished, and refills each time they speak */}
+      {c.listening && <i key={c.heardAt} className="bd-wait" style={{ animationDuration: (c.q ? SILENCE_MS : FIRST_WORD_MS) + 'ms' }} />}
     </button>
     <input className="input" value={c.q} onChange={e => c.setQ(e.target.value)} placeholder={c.listening ? 'Listening…' : placeholder} disabled={c.busy} />
     <button className="btn primary" disabled={c.busy || !c.q.trim()}>Ask</button>

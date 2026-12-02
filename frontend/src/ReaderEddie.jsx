@@ -27,7 +27,7 @@ export default function ReaderEddie({ bk, ch, section, sectionText, figures, foc
   useEffect(() => { api(`/api/student/memory?book_id=${bk.id}&chapter=${ch.number}`).then(m => setMem(m.for_eddie)).catch(() => {}) }, [bk.id, ch.number])
   const where = section?.title || ch.title
   const c = useEddieChat({
-    first,
+    first, vocab: ch.keywords,
     getContext: () => [`Name ${first}`, `Reading ${bk.title}`, [bk.board, bk.grade && 'Class ' + bk.grade, bk.subject].filter(Boolean).join(', '),
       `${ch.number ? 'Unit ' + ch.number : 'Opening pages'}: ${ch.title}`, section ? `Section on screen: ${section.number ? section.number + ' ' : ''}${section.title}` : '',
       fig ? `The student is asking about this figure. ${figText(fig)}` : '',

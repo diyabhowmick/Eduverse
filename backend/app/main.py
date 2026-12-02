@@ -170,7 +170,7 @@ def warm_voice():
     """Load Eddie's voice in the background so his first answer is not slow."""
     import threading
     from . import voice as V
-    threading.Thread(target=lambda: V.engine() and V.say("Hi!"), daemon=True).start()
+    threading.Thread(target=V.warm, daemon=True).start()
 
 
 def relax_legacy_columns():
