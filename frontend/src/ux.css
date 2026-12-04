@@ -197,6 +197,13 @@ body[data-immersive] .main{padding-bottom:0}
 .spage{--rs:17.5px;--rl:1.8}
 .spage p,.spage li{font-size:var(--rs)!important;line-height:var(--rl)!important}
 .spage.warm{background:#FBF6EC}.spage.warm .inner{color:#2B2620}
+/* A look is a page of its own, whatever the app's theme: it carries its own colours, so what sits on the page (formula
+   boxes, keywords, notes, figures, tables) reads them and not the app's. Cream takes the light theme's values and night
+   the dark theme's (premium.css); without this, a dark app made every formula dark ink in a dark box on the cream page. */
+.spage.warm{--bg:#FFFFFF;--panel:#E8E0D0;--line:#DCD3C1;--line-2:#CEC4B0;--ink:#1A1714;--ink-2:#55504A;--ink-3:#67615A;
+  --red:#9E1B20;--red-ink:#7A1016;--red-soft:#FDECEE;--red-rgb:158,27,32;--on-red:#FFFFFF;--teal-soft:#E7F0EF;color:var(--ink)}
+.spage.night{--bg:#221E18;--panel:#2B261F;--line:rgba(255,255,255,.07);--line-2:rgba(255,255,255,.12);--ink:#F5F1EA;--ink-2:#C6BDAF;--ink-3:#A79E92;
+  --red:#E0605A;--red-ink:#F2A09B;--red-soft:#3A1C19;--red-rgb:224,96,90;--on-red:#1A1410;--teal-soft:#16302E}
 .spage.night{background:#121417;color:#D9DCE2}
 .spage.night .kw{background:#3A2E14;color:#FF8A91}
 .spage.night .box,.spage.night .eq{background:#1A1D22;border-color:#2C3038}
