@@ -52,6 +52,7 @@ RUN mkdir -p /data/storage
 # Runs as an ordinary user, not root. The container starts as root only to hand a freshly mounted volume
 # (Railway, Docker) to that user, then drops to it before any app code runs.
 RUN useradd --create-home --uid 10001 eduverse && chown -R eduverse /app /data
+ENV HOME=/home/eduverse
 COPY scripts/entrypoint.sh /entrypoint.sh
 ENTRYPOINT ["sh", "/entrypoint.sh"]
 
