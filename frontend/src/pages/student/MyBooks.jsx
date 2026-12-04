@@ -39,7 +39,7 @@ function Shelf({ title, books, soon }) {
         <div className="shelf-stand">{go ? <Link to={openPath(b)} aria-label={'Open ' + b.title}>{book}</Link> : book}</div>
         <div className="shelf-ledge" aria-hidden="true" />
         <div className="shelf-cap"><b>{b.track === 'exam' ? b.title : b.subject || b.title}</b><span>{sub(b)}</span>
-          {soon ? <span className="tag">Coming soon</span>
+          {soon ? null
             : !b.readable ? <span className="tag warn">Being prepared</span>
             : b.track === 'exam' ? null
             : <span>{b.progress >= 100 ? 'Finished' : b.progress ? b.progress + '% read' : 'Not started'}</span>}</div>
@@ -62,6 +62,8 @@ export default function MyBooks() {
       {books.length > 0 && <div className="seg shelf-filter">{FILTERS.map(([k, l]) => <button key={k} className={f === k ? 'on' : ''} onClick={() => setF(k)}>{l}</button>)}</div>}
       <Shelf title="From your school" books={shown.filter(b => b.owned === 'school')} />
       <Shelf title="Bought from the store" books={shown.filter(b => b.owned !== 'school')} />
+      {/* books the organisation has announced for this grade but not converted yet: empty, or [] with upcoming_books off, hides it */}
+      <Shelf title="Coming soon" books={(data?.upcoming || []).filter(keep[f])} soon />
       {data && books.length > 0 && !shown.length && <div className="card empty">{f === 'done' ? 'No finished books yet' : 'Nothing here yet'}</div>}
       {data && !books.length && <div className="card empty">No books yet</div>}
     </Page>
