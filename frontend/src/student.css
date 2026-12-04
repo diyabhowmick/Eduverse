@@ -181,7 +181,8 @@ button.hs-stat{cursor:pointer;border-radius:10px}button.hs-stat:hover{background
 .ledge-bot{pointer-events:auto;border:0;background:none;padding:0;cursor:pointer;line-height:0;border-radius:50%}
 .ledge-bot:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .ledge-ed.back .ledge-bot{transform:scaleX(-1)}
-.ledge-say{position:absolute;left:calc(100% - 2px);bottom:44px;width:auto;max-width:none;white-space:nowrap;border-radius:16px 16px 16px 6px;
+.ledge .ed-bubble.ledge-say{position:absolute;left:calc(100% - 2px);bottom:44px;width:max-content;   /* beats eddie.css's .ed-bubble.peek{width:auto} */
+  max-width:190px;white-space:normal;line-height:1.35;border-radius:16px 16px 16px 6px;
   transform-origin:0 100%;transition:opacity .4s;pointer-events:none}
 .ledge-say.out{opacity:0}
 .ledge .ledge-mic{position:absolute;right:16px;bottom:22px;pointer-events:auto}   /* .ledge: buddy.css's .bd-mic, loaded later, sets position:relative */
