@@ -8,9 +8,15 @@ import { when } from '../../Study'
 const TABS = [['today', 'Today'], ['mistakes', 'Mistake book'], ['not_sure', 'Not sure'], ['cards', 'Flashcards'], ['weak', 'Weak topics']]
 const KIND = { mistake: 'From your Mistake book', word: 'A word you keep opening', saved: 'A saved explanation', note: 'From your notes' }
 const GRADES = [['again', 'Again', 'Soon'], ['hard', 'Hard', ''], ['good', 'Good', ''], ['easy', 'Easy', '']]
+// When a grade brings the card back, from the card's own preview (study.schedule on the server: the schedule's only copy).
+const comesBack = n => !n ? '' : n.retired ? 'Learned for good' : n.days === 0 ? 'Later today' : n.days === 1 ? 'Tomorrow'
+  : n.days < 7 ? `In ${n.days} days` : n.days < 28 ? `In ${Math.round(n.days / 7)} ${n.days < 14 ? 'week' : 'weeks'}` : n.days < 45 ? 'In a month' : `In ${Math.round(n.days / 30)} months`
 
-function Session({ cards, onDone }) {
+// The session is a stage: a dark warm ground with the card lit in the middle, and nothing else on it but where you are
+// in the session and what each grade means for the card.
+function Session({ cards, onDone, onStop }) {
   const [i, setI] = useState(0); const [flip, setFlip] = useState(false); const [busy, setBusy] = useState(false); const toast = useToast()
+  const [res, setRes] = useState([])   // per card: 'ok' (right first time) or 'again'
   const c = cards[i]
   useEffect(() => {
     const k = e => { if (e.target.tagName === 'INPUT') return
@@ -21,21 +27,25 @@ function Session({ cards, onDone }) {
   async function rate(g) {
     if (busy) return; setBusy(true)
     try { await api(`/api/student/study/cards/${c.id}/rate`, { method: 'POST', body: { grade: g } }) } catch (e) { toast(e.message, true) }
-    setBusy(false); setFlip(false)
+    setBusy(false); setFlip(false); setRes(r => { const n = [...r]; n[i] = g === 'again' ? 'again' : 'ok'; return n })
     if (i + 1 >= cards.length) onDone(); else setI(i + 1)
   }
   if (!c) return null
-  return <div className="rv-session">
-    <div className="rv-prog"><i style={{ width: (i / cards.length * 100) + '%' }} /></div>
-    <div className="muted" style={{ fontSize: 12.5, textAlign: 'center' }}>Card {i + 1} of {cards.length} · {KIND[c.kind] || ''}</div>
+  return <div className="rv-stage"><div className="rv-session">
+    <div className="rv-stage-top"><span>Card {i + 1} of {cards.length} · {KIND[c.kind] || ''}</span>
+      <button type="button" className="linkbtn rv-stop" onClick={onStop}>End for now</button></div>
+    <div className="rv-dots" role="img" aria-label={`Card ${i + 1} of ${cards.length}: ${res.filter(x => x === 'ok').length} right first time, ${res.filter(x => x === 'again').length} to see again`}>
+      {cards.map((x, k) => <i key={x.id + '-' + k} className={res[k] || (k === i ? 'now' : '')} />)}</div>
     <div className={'rv-flip' + (flip ? ' on' : '')} onClick={() => setFlip(true)} role="button" tabIndex={0} aria-label="Show the answer">
       <div className="rv-face rv-front"><div className="rv-q"><MathText text={c.front} /></div>{c.where && <div className="muted rv-where">{c.where}</div>}
         <span className="btn">Show answer</span></div>
       <div className="rv-face rv-back"><div className="rv-a"><MathText text={c.back} /></div></div>
     </div>
-    <div className={'rv-rate' + (flip ? ' on' : '')}>{GRADES.map(([g, l], k) => <button key={g} className={'btn' + (g === 'good' ? ' primary' : '')} disabled={!flip || busy} onClick={() => rate(g)}>
-      {l}<kbd>{k + 1}</kbd></button>)}</div>
-  </div>
+    <div className={'rv-rate' + (flip ? ' on' : '')}>{GRADES.map(([g, l], k) => { const when = comesBack(c.next?.[g])
+      return <button key={g} className={'btn' + (g === 'good' ? ' primary' : '') + (when ? ' rv-g' : '')} disabled={!flip || busy} onClick={() => rate(g)}
+        aria-label={when ? `${l}: ${when.toLowerCase()}` : undefined}>
+        {when ? <><span className="rv-when">{when}</span><small>{l}</small></> : l}<kbd>{k + 1}</kbd></button> })}</div>
+  </div></div>
 }
 
 function MistakeCard({ m, onTry, onDismiss }) {
@@ -92,9 +102,9 @@ export default function Revise() {
   const count = { mistakes: d?.counts.open, not_sure: d?.counts.not_sure, cards: d?.counts.cards }
   const mixText = d ? Object.entries(d.mix).map(([k, n]) => `${n} ${{ mistake: n === 1 ? 'mistake' : 'mistakes', not_sure: 'not sure', word: n === 1 ? 'word' : 'words', saved: 'saved', note: n === 1 ? 'note' : 'notes' }[k]}`) : []
   const weakList = (d?.weak || [])
-  return <Page title="Revise" sub="Your mistakes, the answers you were not sure about and what you saved, brought back just before you forget them.">
+  return <Page title="Revise" sub={session ? null : 'Your mistakes, the answers you were not sure about and what you saved, brought back just before you forget them.'}>
+    {session ? <Session cards={session} onDone={() => { setSession(null); toast('Revision done. See you tomorrow!'); load() }} onStop={() => { setSession(null); load() }} /> : <>
     <div className="seg rv-tabs">{TABS.map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => go(k)}>{l}{count[k] ? <em>{count[k]}</em> : null}</button>)}</div>
-    {session ? <Session cards={session} onDone={() => { setSession(null); toast('Revision done. See you tomorrow!'); load() }} /> : <>
     {tab === 'today' && d && <>
       <div className="rv-hero">
         <div className="rv-today"><div className="k">Today's revision</div>

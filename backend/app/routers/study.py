@@ -297,7 +297,7 @@ def dismiss(mid: int, db: Session = Depends(get_db), me=Depends(student)):
 # ---------------- revise ----------------
 def card_out(c: ReviewCard):
     return {"id": c.id, "kind": c.kind, "ref_id": c.ref_id, "book_id": c.book_id, "front": c.front, "back": c.back, "where": c.where,
-            "due": c.due, "step": c.step, "reps": c.reps}
+            "due": c.due, "step": c.step, "reps": c.reps, "next": S.preview(c)}
 
 
 @router.get("/revise")
