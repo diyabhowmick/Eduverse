@@ -1,6 +1,6 @@
 """Student API: home, store, the book reader and reading progress. Only published (live) books with content can be opened."""
 from datetime import datetime, timedelta, date
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from ..db import get_db
@@ -166,36 +166,92 @@ def _last_exam(db, me, mine):
     return {**packs[bid], "practised": db.query(QuestionProgress).filter(QuestionProgress.user_id == me.id, QuestionProgress.book_id == bid, QuestionProgress.status != "").count()}
 
 
+RANGES = {"30d": 30, "12w": 84, "year": 364}   # "All year" is the last 52 weeks
+
+
 @router.get("/progress")
-def progress_page(db: Session = Depends(get_db), me=Depends(student)):
-    """Everything the Progress page shows: reading time, books, tests, and strong and weak chapters."""
-    from ..models import QuestionProgress, Question, MockAttempt
-    days = {r.day: r for r in db.query(StudentDay).filter(StudentDay.user_id == me.id, StudentDay.day >= (date.today() - timedelta(days=29)).isoformat())}
-    month = [(date.today() - timedelta(days=29 - i)).isoformat() for i in range(30)]
+def progress_page(period: str = Query("12w", alias="range"), db: Session = Depends(get_db), me=Depends(student)):
+    """Everything the Progress page shows: reading time, books, tests, and strong and weak chapters. range picks the
+    window for the time-based figures (time studied, the days, questions practised, tests taken); accuracy by subject
+    and chapter is every question's latest answer, whenever it was given."""
+    from ..models import QuestionProgress, Question, MockAttempt, Mistake
+    span = RANGES.get(period, RANGES["12w"])
+    start = date.today() - timedelta(days=span - 1)
+    secs = {r.day: r.seconds or 0 for r in db.query(StudentDay).filter(StudentDay.user_id == me.id)}
+    window = [(start + timedelta(days=i)).isoformat() for i in range(span)]
     ids = owned_ids(db, me)
     prog = {p.book_id: p for p in db.query(StudentProgress).filter(StudentProgress.user_id == me.id)}
     books = [book_card(b, prog.get(b.id), ids[b.id]) for b in db.query(Book).filter(Book.id.in_(list(ids) or [0]), C.serving_filter())]
     tests = db.query(MockAttempt).filter(MockAttempt.user_id == me.id, MockAttempt.submitted_at.isnot(None)).order_by(MockAttempt.submitted_at.desc()).limit(20).all()
+    since = datetime.combine(start, datetime.min.time())
+    tests_in_range = db.query(MockAttempt).filter(MockAttempt.user_id == me.id, MockAttempt.submitted_at >= since).count()
     rows = db.query(QuestionProgress, Question).join(Question, Question.id == QuestionProgress.question_id).filter(QuestionProgress.user_id == me.id).all()
     from .exams import subject_of
-    chap, subj = {}, {}
+    chap, subj, links = {}, {}, {}
     for p, q in rows:
         if p.status not in ("correct", "wrong"):
             continue
-        for agg, k in ((chap, (p.book_id, q.chapter or "Not tagged")), (subj, subject_of(q.section))):
+        s = subject_of(q.section)
+        for agg, k in ((chap, (p.book_id, q.chapter or "Not tagged")), (subj, s)):
             a = agg.setdefault(k, [0, 0]); a[0] += p.status == "correct"; a[1] += 1
+        ref = q.chapter_ref or {}
+        lk = links.setdefault(s, {"packs": {}, "books": {}})
+        lk["packs"][p.book_id] = lk["packs"].get(p.book_id, 0) + 1
+        if ref.get("book_id") in ids:
+            lk["books"][ref["book_id"]] = lk["books"].get(ref["book_id"], 0) + 1
+    # A question practised in the window has its latest answer in it, so this count is exact. How right those answers
+    # were four weeks ago is not: each row keeps only its latest answer, so there is no earlier figure to compare with.
+    recent = [p for p, _ in rows if p.status in ("correct", "wrong") and p.updated and p.updated >= since]
     titles = {b["id"]: b["title"] for b in books}
     chapters = sorted([{"pack": titles.get(b, ""), "book_id": b, "chapter": c, "right": r, "tried": n, "accuracy": round(r / n * 100)} for (b, c), (r, n) in chap.items()],
                       key=lambda x: (x["accuracy"], -x["tried"]))
+
+    def next_unit(book_id):
+        """The first unit of a textbook with no section opened yet."""
+        bk = db.get(Book, book_id)
+        try:
+            chs = C.load_ro(bk, C.reader_key(bk)).get("chapters", []) if bk and C.reader_key(bk) else []
+        except Exception:
+            return None
+        seen = set((prog.get(book_id).sections if prog.get(book_id) else None) or [])
+        ch = next((c for c in chs if c.get("number") and not any(s["id"] in seen for s in c.get("sections", []))), None)
+        return {"book_id": book_id, "book": bk.title, "chapter": ch["number"], "title": ch["title"]} if ch else None
+
+    subjects = []
+    for s, (r, n) in sorted(subj.items()):
+        lk = links.get(s, {"packs": {}, "books": {}})
+        pack = max(lk["packs"], key=lk["packs"].get) if lk["packs"] else None
+        text = max(lk["books"], key=lk["books"].get) if lk["books"] else None
+        subjects.append({"subject": s, "right": r, "tried": n, "accuracy": round(r / n * 100), "book_id": pack,
+                         "next_unit": next_unit(text) if text else None})
     streak, d = 0, date.today()
-    while days.get(d.isoformat()) and days[d.isoformat()].seconds > 0:
+    while secs.get(d.isoformat(), 0) > 0:
         streak += 1; d -= timedelta(days=1)
-    return {"days": [{"day": k, "minutes": round((days[k].seconds if k in days else 0) / 60)} for k in month], "streak": streak,
+    best, best_end, run, prev = 0, None, 0, None
+    for k in sorted(k for k, v in secs.items() if v > 0):
+        dd = date.fromisoformat(k)
+        run = run + 1 if prev and dd - prev == timedelta(days=1) else 1
+        prev = dd
+        if run >= best:
+            best, best_end = run, k   # a tie goes to the later run
+    opened = db.query(Mistake).filter(Mistake.user_id == me.id, Mistake.status == "open").all()
+    by_topic = {}
+    for m in opened:
+        by_topic[m.topic or m.chapter or ""] = by_topic.get(m.topic or m.chapter or "", 0) + 1
+    top = max((t for t in by_topic if t), key=lambda t: by_topic[t], default="")
+    studied = sum(secs.get(k, 0) for k in window)
+    return {"range": period if period in RANGES else "12w", "since": start.isoformat(),
+            "days": [{"day": k, "minutes": round(secs.get(k, 0) / 60)} for k in window], "streak": streak,
+            "best_streak": {"days": best, "ended": best_end},
+            "studied_minutes": round(studied / 60), "study_days": sum(1 for k in window if secs.get(k, 0) > 0),
             "total_minutes": sum(p.minutes or 0 for p in prog.values()), "books": books,
             "tests": [{"id": a.id, "title": a.title, "when": a.submitted_at, "score": a.score, "total": a.total, "pct": round(max(0, a.score) / a.total * 100) if a.total else None,
                        "questions": len(a.question_ids), "time_taken": a.time_taken} for a in tests],
-            "chapters": chapters, "subjects": [{"subject": s, "right": r, "tried": n, "accuracy": round(r / n * 100)} for s, (r, n) in sorted(subj.items())],
-            "practised": sum(1 for p, _ in rows if p.status), "correct": sum(1 for p, _ in rows if p.status == "correct"), "saved": sum(1 for p, _ in rows if p.bookmarked)}
+            "tests_in_range": tests_in_range,
+            "chapters": chapters, "subjects": subjects,
+            "practised": sum(1 for p, _ in rows if p.status), "correct": sum(1 for p, _ in rows if p.status == "correct"), "saved": sum(1 for p, _ in rows if p.bookmarked),
+            "practised_in_range": len(recent), "correct_in_range": sum(1 for p in recent if p.status == "correct"),
+            "mistakes": {"open": len(opened), "top_topic": top, "top_count": by_topic.get(top, 0)}}
 
 
 @router.get("/store")
