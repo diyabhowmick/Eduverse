@@ -10,10 +10,10 @@ export function ZLogo({ theme }) {
 
 // nav: [path, icon, label] items, with optional ['__group', 'Heading'] entries to group the menu.
 // avatar: what the round badge in the topbar shows; without it, the first letter of the name. onAvatar: the badge
-// is a button that opens it (the student's My avatar panel).
+// is a button that opens it (the student's menu: My avatar and their data), named by avatarLabel.
 // topbar: what the topbar shows in place of the mark, the crumb and the email. collapse: the menu stays narrow and
 // there is no topbar at all (the reader).
-export default function Layout({ nav, base, role, loginPath, counts = {}, badge, topbar, collapse = false, avatar, onAvatar, children }) {
+export default function Layout({ nav, base, role, loginPath, counts = {}, badge, topbar, collapse = false, avatar, onAvatar, avatarLabel = 'My avatar', children }) {
   const [collapsed, setCollapsed] = useState(localStorage.getItem('ev_rail') === '1')
   const [theme, setTheme] = useState(localStorage.getItem('ev_theme') || 'light')
   const [more, setMore] = useState(false)
@@ -61,7 +61,7 @@ export default function Layout({ nav, base, role, loginPath, counts = {}, badge,
         {!collapse && <header className="topbar">
           {topbar || <><img className="topbar-mark" src="/brand/eduverse_mark.png" alt="EduVerse" />
             {badge}<span className="crumb">{role}</span><span className="crumb-sep">/</span><b>{current[2]}</b></>}
-          <div className="who">{!topbar && <span>{user?.email}</span>}{onAvatar ? <button type="button" className="avatar-btn" onClick={onAvatar} aria-label="My avatar" title="My avatar"><span className="avatar">{avatar || (user?.name || 'U')[0]}</span></button>
+          <div className="who">{!topbar && <span>{user?.email}</span>}{onAvatar ? <button type="button" className="avatar-btn" onClick={onAvatar} aria-label={avatarLabel} title={avatarLabel} aria-haspopup="dialog"><span className="avatar">{avatar || (user?.name || 'U')[0]}</span></button>
             : <div className="avatar" title={user?.email}>{avatar || (user?.name || 'U')[0]}</div>}
             <button className="btn ghost" onClick={signOut} title="Sign out" aria-label="Sign out"><Icon n="out" s={16} /></button></div>
         </header>}

@@ -10,6 +10,7 @@ import { LaunchHost } from './Launch'
 import { HOME_CHUNKS } from './homeChunks'
 import { MyAvatar } from './avatars'
 import StatusBar from './pages/student/StatusBar'
+import YouMenu from './pages/student/YouMenu'
 const Dashboard = lazy(HOME_CHUNKS['/sa'])
 const Admins = lazy(() => import('./pages/Admins'))
 const Schools = lazy(() => import('./pages/Schools'))
@@ -135,11 +136,16 @@ const ST_NAV = [['', 'home', 'Home'], ['map', 'target', 'Learning map'], ['books
 
 function StudentShell() {
   // One request per page change, as the revise count always was: it also carries the topbar's book, streak and stars.
-  const u = auth.user(); const loc = useLocation(); const [status, setStatus] = useState(null); const [avatarOpen, setAvatarOpen] = useState(false)
+  const u = auth.user(); const loc = useLocation(); const [status, setStatus] = useState(null); const [avatarOpen, setAvatarOpen] = useState(false); const [youOpen, setYouOpen] = useState(false)
   useEffect(() => { api('/api/student/study/due').then(setStatus).catch(() => {}) }, [loc.pathname])
+  // On Home the status bar would repeat the greeting line and the hero (the book, the streak); everywhere else it is the
+  // way back to the book. On Home the bar keeps its place, with the mark a phone shows there when nothing else does.
+  const home = loc.pathname.replace(/\/+$/, '') === '/student'
+  const bar = home ? <div className="st-bar"><img className="topbar-mark" src="/brand/eduverse_mark.png" alt="EduVerse" /></div> : <StatusBar s={status} />
   return (
-    <Layout nav={ST_NAV} base="/student" role={u?.school || 'Learner'} loginPath="/login/student" collapse={loc.pathname.includes('/read/')} counts={{ revise: status?.due || 0 }} topbar={<StatusBar s={status} />} avatar={<MyAvatar />} onAvatar={() => setAvatarOpen(true)}>
+    <Layout nav={ST_NAV} base="/student" role={u?.school || 'Learner'} loginPath="/login/student" collapse={loc.pathname.includes('/read/')} counts={{ revise: status?.due || 0 }} topbar={bar} avatar={<MyAvatar />} onAvatar={() => setYouOpen(true)} avatarLabel="You: my avatar and my data">
       <Routes><Route index element={<SHome />} /><Route path="map" element={<SMap />} /><Route path="map/:id" element={<SMap />} /><Route path="books" element={<SBooks />} /><Route path="store" element={<SStore />} /><Route path="notebook" element={<SNotebook />} /><Route path="revise" element={<SRevise />} /><Route path="progress" element={<SProgress />} /><Route path="picture" element={<><SHome /><SPicture /></>} /><Route path="read/:id" element={<SReader />} /><Route path="exam/:id" element={<SExam />} /><Route path="test/:bid/:ch" element={<STest />} /><Route path="result/:aid" element={<SResult />} /></Routes>
+      {youOpen && <YouMenu onClose={() => setYouOpen(false)} onAvatar={() => setAvatarOpen(true)} onSignOut={() => { auth.clear(); location.href = '/login/student' }} />}
       {avatarOpen && <Suspense fallback={null}><SAvatarPanel onClose={() => setAvatarOpen(false)} /></Suspense>}
     </Layout>
   )

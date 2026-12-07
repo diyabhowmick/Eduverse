@@ -143,7 +143,7 @@
 /* five tabs on a phone: each as wide as its label, on one line ("This page" wrapped to two). Four tabs are unchanged */
 .rd-tabs:has(>:nth-child(5)) button{flex:1 1 auto;white-space:nowrap;padding-left:6px;padding-right:6px}
 
-/* ---- Home (Home.jsx): the day's numbers on the greeting line, Continue as one row, then three columns ---- */
+/* ---- Home (Home.jsx): the day's numbers on the greeting line, Continue as one row, the exam, two columns, the shelf ---- */
 .home .hello{align-items:center;gap:12px 20px}
 .hs-stats{display:flex;align-items:center;margin-left:auto}
 .hs-stat{display:flex;align-items:center;gap:10px;padding:4px 18px;border:0;background:none;color:inherit;font:inherit;text-align:left;min-height:var(--tap,auto)}
@@ -159,7 +159,7 @@ button.hs-stat{cursor:pointer;border-radius:10px}button.hs-stat:hover{background
 .home-cont .ring span{font-size:12px;font-weight:700}
 /* a row of fixed height; each card its own height inside it (no stretching: a stretched parent has no definite height,
    and the week's bars are sized in px, never %) */
-.home-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:272px;gap:16px;align-items:start}
+.home-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:272px;gap:16px;align-items:start}
 .home-cols>.hc{max-height:272px;overflow:auto}
 .due-list{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:9px}
 .due-list li{display:flex;align-items:center;gap:10px;min-width:0}
@@ -174,6 +174,69 @@ button.hs-stat{cursor:pointer;border-radius:10px}button.hs-stat:hover{background
 .cover-card.xs{flex:none;width:34px;height:46px;min-height:0;padding:0;border-radius:5px}.cover-card.xs>:not(img){display:none}
 .buddy.no-bot{grid-template-columns:minmax(0,1fr)}
 .home a.btn{text-decoration:none}
+
+/* the exam date, its own card under Today's plan */
+.home-exam{display:flex;align-items:center;gap:16px;padding:16px 20px}
+.hx-ic{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--panel);color:var(--ink-2)}
+.hx-t{flex:1;min-width:0}
+.hx-t .k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.hx-t h3{margin:2px 0 1px;font-size:18px;font-weight:650;color:var(--ink)}
+.hx-t h3 b{font-weight:750;font-variant-numeric:tabular-nums}
+.hx-t .muted{font-size:13.5px}
+.home-exam .btn{flex:none}
+
+/* This week: the bars in their own colour, restated per theme here where they are drawn (red is for what to do next).
+   #2E7D74 is 4.88:1 on the white card, #4FA89C 5.85:1 on the dark one. A day without study: a flat line and a dot. */
+.wk{--wk:#2E7D74}
+[data-theme=dark] .wk{--wk:#4FA89C}
+.weekbars.wk i{background:var(--wk);border-radius:5px 5px 2px 2px}
+.weekbars.wk i.none{position:relative;height:2px;max-width:28px;border-radius:1px;background:var(--line-2)}
+.weekbars.wk i.none:after{content:"";position:absolute;left:50%;bottom:6px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--ink-3);opacity:.7}
+
+/* the streak's flame is lit while there is a streak, as on the streak pill */
+.hs-ic.lit{color:var(--red)}
+
+/* My books, as a shelf: the books the student has, then the ones on the way */
+.home-books .card-b{display:grid;gap:12px}
+.hb-shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:18px 14px}
+.hb-item{display:grid;justify-items:center;align-content:start;gap:3px;min-width:0;padding:10px 6px 8px;border-radius:12px;text-align:center;text-decoration:none;color:inherit}
+a.hb-item:hover{background:var(--panel)}
+a.hb-item:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.hb-item .b3{margin-bottom:8px}
+.hb-item b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:100%;font-size:13.5px;font-weight:650;line-height:1.3;color:var(--ink)}
+.hb-item small{font-size:12px;color:var(--ink-3)}
+.hb-item.soon .b3{filter:saturate(.35);opacity:.75}
+.home-books .btn{justify-self:start}
+
+/* Home's three small movements, all off when the device asks for less motion */
+@media (prefers-reduced-motion:no-preference){
+  .weekbars.wk i:not(.none){transform-origin:50% 100%;animation:wk-up .7s var(--ease-out,ease-out) both;animation-delay:calc(var(--i,0) * 70ms + 150ms)}
+  .hs-ic.lit svg{animation:flame-lit 1.2s var(--ease-out,ease-out) .3s both}
+  .hs-goal.fill .ring circle+circle{animation:goal-fill 1s var(--ease-out,ease-out) .3s both}
+  .hs-goal.fill .ring{animation:goal-pop .45s ease-out 1.25s}
+}
+@keyframes wk-up{from{transform:scaleY(0)}}
+@keyframes flame-lit{0%{transform:scale(.55);opacity:.25;color:var(--ink-3)}45%{transform:scale(1.2) rotate(-7deg);opacity:1}70%{transform:scale(.95) rotate(4deg)}100%{transform:none}}
+@keyframes goal-fill{from{stroke-dashoffset:82}}   /* the 30px ring's circumference: 2 x pi x 13 */
+@keyframes goal-pop{50%{transform:scale(1.14)}}
+
+/* the menu behind the avatar in the top bar (YouMenu.jsx): the avatar, and the student's data */
+@media (min-width:901px){.sheet.you-sheet{width:min(420px,94vw)}}
+.you-h{display:flex;align-items:center;gap:12px;padding:4px 4px 12px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+.you-h>div{flex:1;min-width:0}
+.you-h b{display:block;font-size:16px;color:var(--ink)}
+.you-h small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:var(--ink-3)}
+.you-av{width:44px;height:44px;font-size:18px}
+.you-sheet .menu-list button>span{display:grid;gap:1px}
+.you-sheet .menu-list small{font-size:12.5px;font-weight:450;color:var(--ink-3)}
+.you-sheet .menu-list button:disabled{opacity:.6;cursor:default}
+.you-sure{margin:2px 12px 8px;padding:12px 14px;border-radius:12px;background:var(--panel)}
+.you-sure p{margin:0 0 10px;font-size:13.5px;line-height:1.5;color:var(--ink)}
+.you-sure>div{display:flex;flex-wrap:wrap;gap:8px}
+.you-sure .btn{min-height:40px;padding:8px 14px;border:1px solid var(--line-2);border-radius:10px;background:var(--bg);font-weight:600;color:var(--ink)}
+.you-sure .btn.danger{border-color:currentColor;color:#9E1B20}             /* on the panel: 7.5:1 */
+[data-theme=dark] .you-sure .btn.danger{color:#F2A09B}                     /* dark's --red-ink, on the dark panel */
+.you-msg{margin:4px 12px 6px;padding:10px 12px;border-radius:10px;background:var(--panel);font-size:13.5px;line-height:1.45;color:var(--ink)}
 /* the ledge along the bottom of Home, in the chrome's tone, with Eddie walking it (Home.jsx, Ledge) */
 .ledge{position:sticky;bottom:0;z-index:6;height:86px;margin-top:22px;pointer-events:none;background:var(--page)}   /* the page scrolls behind it, never under Eddie */
 .ledge:after{content:"";position:absolute;left:0;right:0;bottom:0;height:14px;border-radius:7px;background:var(--panel);box-shadow:inset 0 1px 0 var(--line-2)}
@@ -197,6 +260,10 @@ button.hs-stat{cursor:pointer;border-radius:10px}button.hs-stat:hover{background
   .hs-stat b{font-size:15px;white-space:nowrap}.hs-stat small{font-size:11.5px}.hs-stat .ring{display:none}
   .home-cont{flex-wrap:wrap;gap:12px 14px;padding:14px}.home-cont .hc-t{flex-basis:calc(100% - 110px)}.home-cont .btn{flex:1}
   .home-cols{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.home-cols>.hc{max-height:none}
+  .home-exam{flex-wrap:wrap;gap:12px 14px;padding:14px}.home-exam .hx-t{flex-basis:calc(100% - 60px)}.home-exam .btn{flex:1}
+  /* a phone's shelf scrolls sideways rather than stacking seven books; the next book peeks in at the edge to say so */
+  .hb-shelf{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:4px}
+  .hb-item{flex:none;width:94px;scroll-snap-align:start}
 }
 
 /* ---- the reader has no topbar (Layout drops it with collapse), so the book takes the full height ---- */
