@@ -129,7 +129,7 @@ function Runner({ test, onDone, onExit }) {
         return <button key={s} type="button" className={'chip' + (q.subject === s ? ' on' : '')} onClick={() => go(first)}>{s}<em>{t.questions.filter(x => x.subject === s && t.answers[x.id]).length}/{t.questions.filter(x => x.subject === s).length}</em></button> })}</div>}
       <div className="qhead"><span className="n">Question {t.idx + 1}</span><span className="t">{TYPE[q.qtype] || 'Question'}</span>
         {t.correct > 0 && <span className="t">+{t.correct}{t.wrong ? ` / −${t.wrong}` : ''}</span>}
-        {t.marked.includes(q.id) && <span className="tag" style={{ background: '#EEE7FB', color: '#6B46C1' }}>Marked for review</span>}</div>
+        {t.marked.includes(q.id) && <span className="tag marked">Marked for review</span>}</div>
       <div className="qtext"><QuestionText q={q} maxHeight={320} /></div>
       <Options q={q} value={t.answers[q.id]} onChange={answer} />
       {!q.options?.length && q.qtype !== 'numeric' && <div className="note">Written question: work it out on paper. It is not marked automatically; the solution is shown after you submit.</div>}
