@@ -3,7 +3,7 @@ export const auth = {
   get token() { return localStorage.getItem(KEY) },
   set(t, user) { try { sessionStorage.setItem('ev_ck', '1') } catch { /* */ } localStorage.setItem(KEY, t); localStorage.setItem('ev_user', JSON.stringify(user)); localStorage.removeItem('ev_nick') },
   user() { try { return JSON.parse(localStorage.getItem('ev_user')) } catch { return null } },
-  clear() { localStorage.removeItem(KEY); localStorage.removeItem('ev_user'); localStorage.removeItem('ev_nick'); try { sessionStorage.removeItem('ev_ck') } catch { /* */ }
+  clear() { localStorage.removeItem(KEY); localStorage.removeItem('ev_user'); localStorage.removeItem('ev_nick'); try { sessionStorage.removeItem('ev_ck'); sessionStorage.removeItem('ev_eddie_thread') } catch { /* */ }
     fetch('/api/auth/logout', { method: 'POST' }).catch(() => {}) },
 }
 
