@@ -467,7 +467,9 @@ def answer(body: FixIn, db: Session = Depends(get_db), me=Depends(student)):
 def chapter_view(book_id: int, chapter: int, db: Session = Depends(get_db), me=Depends(student)):
     _owned_book(db, me, book_id)
     notes = db.query(Note).filter(Note.user_id == me.id, Note.book_id == book_id, Note.chapter == chapter).order_by(Note.created_at.desc()).all()
-    saved = list_saved(book_id, chapter, db=db, me=me)   # by name: since and until sit between them
+    # every argument by name: list_saved is an endpoint, and a parameter added to it (as since and until were) must not
+    # shift a positional one into the wrong place
+    saved = list_saved(book_id=book_id, chapter=chapter, db=db, me=me)
     ms = db.query(Mistake).filter(Mistake.user_id == me.id, Mistake.book_id == book_id, Mistake.status == "open", Mistake.chapter == str(chapter)).all()
     get = _questions(db, ms)
     return {"notes": [note_out(n) for n in notes], "saved": saved, "mistakes": [mistake_out(m, get(m)) for m in ms]}
