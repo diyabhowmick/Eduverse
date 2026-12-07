@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../../api'
 import { Icon, Sheet, MathText, useToast, ask } from '../../ui'
-import { NoteCard, Composer, when } from '../../Study'
+import { Composer, Player, Tags } from '../../Study'
 
 // Every note, highlight, voice note and saved explanation from every book, private to the learner. A quiet rail of
 // filters on the left, the notes on the right.
@@ -13,6 +13,51 @@ const ago = n => { const d = new Date(); d.setDate(d.getDate() - n); return iso(
 // Tamil Nadu's three terms begin in June, October and January; "Term" is the one we are in
 const termStart = () => { const d = new Date(), m = d.getMonth(); return iso(new Date(d.getFullYear(), m >= 9 ? 9 : m >= 5 ? 5 : 0, 1)) }
 const short = s => s ? new Date(s + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : ''
+
+const LABEL = { note: 'Note', highlight: 'Highlight', voice: 'Voice', saved: 'Saved' }
+const daysAgo = d => { const t = new Date(d + (String(d).endsWith('Z') ? '' : 'Z')); const a = new Date(); a.setHours(0, 0, 0, 0); const b = new Date(t); b.setHours(0, 0, 0, 0)
+  return [Math.round((a - b) / 86400000), t] }
+const age = d => { const [n, t] = daysAgo(d); return n < 1 ? 'Today' : n < 2 ? 'Yesterday' : n < 7 ? `${n} days ago` : t.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) }
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+const secNo = n => (n.section || '').match(/-s([\d.]+)$/)?.[1]
+const GROUPS = [[7, 'This week'], [30, 'This month'], [Infinity, 'Earlier']]
+
+// One card on the wall: kind and place, the words, the tags, then the age and one action. Everything else (open,
+// edit, delete) is behind More, so a short note stays short.
+function WallCard({ it, onOpen, onCard, onDelete, onUnsave, onSaved }) {
+  const n = it.n, s = it.s, kind = n ? n.kind : 'saved'
+  const [more, setMore] = useState(false); const [edit, setEdit] = useState(null); const [busy, setBusy] = useState(false); const [err, setErr] = useState('')
+  const where = n ? [n.book, secNo(n) || (n.chapter != null ? 'Unit ' + n.chapter : '')].filter(Boolean).join(' · ') : (s.path.join(' › ') || s.term)
+  async function save() {
+    setBusy(true); setErr('')
+    try { await api('/api/student/study/notes/' + n.id, { method: 'PUT', body: { body: edit.body, tags: edit.tags.split(/[\s,]+/).map(x => x.replace(/^#/, '')).filter(Boolean) } }); setEdit(null); onSaved() }
+    catch (e) { setErr(e.message) } finally { setBusy(false) }
+  }
+  const act = n ? (!n.carded ? ['Make a card', () => onCard(n)] : n.book_id ? ['Open', () => onOpen(n)] : null) : s.book_id ? ['Open', () => onOpen(s)] : null
+  const extra = n ? [n.book_id && act?.[0] !== 'Open' && ['Open in the book', () => onOpen(n)], ['Edit', () => { setMore(false); setEdit({ body: n.body || '', tags: (n.tags || []).map(x => '#' + x).join(' ') }) }], ['Delete', () => onDelete(n)]].filter(Boolean)
+    : [['Remove', () => onUnsave(s)]]
+  return <article className={'nb-card k-' + kind}>
+    <div className="nb-top"><i className={'nb-dot k-' + kind} /><b>{LABEL[kind]}</b><span title={where}>{where}</span></div>
+    {n?.quote && <blockquote className="nb-quote">{n.quote}</blockquote>}
+    {n?.kind === 'voice' && <Player id={n.id} secs={n.audio_secs} />}
+    {n?.transcript && <p className="nb-trans">{n.transcript}</p>}
+    {edit ? <div className="nb-edit">
+      <textarea className="input" rows="4" value={edit.body} onChange={e => setEdit({ ...edit, body: e.target.value })} aria-label="Note" autoFocus />
+      <input className="input" value={edit.tags} onChange={e => setEdit({ ...edit, tags: e.target.value })} placeholder="Tags, for example #exam" aria-label="Tags" />
+      {err && <div className="err">{err}</div>}
+      <div className="nb-foot"><button type="button" className="btn sm" onClick={() => setEdit(null)}>Cancel</button>
+        <button type="button" className="btn primary sm" disabled={busy} onClick={save}>{busy ? 'Saving' : 'Save'}</button></div></div>
+      : n?.body ? <div className="nb-text"><MathText text={n.body} /></div> : null}
+    {s && <div className="nb-text"><b>{s.term}</b> <MathText text={s.text.length > 260 ? s.text.slice(0, 260) + '...' : s.text} /></div>}
+    {!edit && <Tags tags={n?.tags} />}
+    {!edit && <div className="nb-foot">
+      <span>{n?.kind === 'voice' ? `${mmss(n.audio_secs || 0)} · ${age(n.created_at)}` : age((n || s).created_at)}</span>
+      {act && <button type="button" className="nb-act" onClick={act[1]}>{act[0]}</button>}
+      <button type="button" className={'nb-more' + (act ? '' : ' alone')} aria-expanded={more} aria-label="More" onClick={() => setMore(!more)}>⋯</button>
+    </div>}
+    {more && !edit && <div className="nb-extra">{extra.map(([l, f]) => <button key={l} type="button" onClick={() => { setMore(false); f() }}>{l}</button>)}</div>}
+  </article>
+}
 
 function DateField({ label, value, empty, max, onChange }) {
   return <label className="nb-date"><span>{value ? (value === iso(new Date()) ? 'today' : short(value)) : empty}</span>
@@ -36,7 +81,7 @@ export default function Notebook() {
   useEffect(() => { const t = setTimeout(load, q ? 250 : 0); return () => clearTimeout(t) }, [q, book, tag, kind, topic, since, until])
   function pickRange(r) {
     setRange(r); setUntil('')
-    setSince(r === '7' ? ago(7) : r === '30' ? ago(30) : r === 'term' ? termStart() : '')
+    setSince(r === '7' ? ago(6) : r === '30' ? ago(29) : r === 'term' ? termStart() : '')   // 7 days: today and the six before
   }
   const open = n => nav(`/student/read/${n.book_id}?ch=${n.chapter ?? ''}${n.section ? '&sec=' + encodeURIComponent(n.section) : ''}`)
   async function del(n) { if (!(await ask('Delete this ' + (n.kind === 'voice' ? 'voice note' : n.kind) + '?', { yes: 'Delete', danger: true }))) return
@@ -61,6 +106,7 @@ export default function Notebook() {
   const topics = data?.topics || []
   const isTopic = t => topic && topic.book_id === t.book_id && topic.chapter === t.chapter && topic.section === t.section
   const uncarded = kind === 'saved' ? 0 : data?.uncarded || 0
+  const groups = GROUPS.map(([d, l], k) => [l, items.filter(it => { const n = daysAgo(it.at)[0]; return n < d && (k === 0 || n >= GROUPS[k - 1][0]) })]).filter(([, g]) => g.length)
   return <div className="page nb">
     <div className="nb-head">
       <h1>Notebook</h1><p>Your notes, highlights and voice notes from every book. Only you can see them.</p>
@@ -105,13 +151,11 @@ export default function Notebook() {
       <div className="nb-main">
         {data && !items.length && <div className="card empty nb-empty"><Icon n="note" s={28} /><b>Nothing here yet</b>
           <span>In any book, select words and choose Note, Highlight or Voice. Tap the star on an explanation to save it.</span></div>}
-        <div className="nb-grid">{items.map(it => it.t === 'n'
-          ? <NoteCard key={'n' + it.n.id} n={it.n} onOpen={open} onDelete={del} onCard={card} onSaved={() => { toast('Saved'); load() }} />
-          : <div key={'s' + it.s.id} className="sv-card">
-            <div className="sv-where"><b className="k-saved">Saved explanation</b><span>{it.s.path.join(' › ') || it.s.term}</span></div>
-            <div className="sv-body"><b>{it.s.term}</b> <MathText text={it.s.text.length > 260 ? it.s.text.slice(0, 260) + '...' : it.s.text} /></div>
-            <div className="sv-foot"><span>Saved {when(it.s.created_at)}</span><button type="button" className="linkbtn" onClick={() => unsave(it.s)}>Remove</button>
-              {it.s.book_id && <button type="button" className="sv-go" onClick={() => open(it.s)}>Open in the book</button>}</div></div>)}</div>
+        {groups.map(([label, g], k) => <section key={label} className="nb-group" aria-label={label}>
+          <div className="nb-wallhead"><h2>{label}</h2><i />{k === 0 && <span>{items.length} {items.length === 1 ? 'item' : 'items'} · newest first</span>}</div>
+          <div className="nb-wall">{g.map(it => <WallCard key={it.t + (it.n || it.s).id} it={it} onOpen={open} onCard={card} onDelete={del} onUnsave={unsave}
+            onSaved={() => { toast('Saved'); load() }} />)}</div>
+        </section>)}
       </div>
     </div>
     {compose && <Sheet title="New note" onClose={() => setCompose(null)}>
