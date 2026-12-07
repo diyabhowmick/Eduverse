@@ -140,8 +140,10 @@ export default function Reader() {
   useEffect(() => {
     const page = pageRef.current; if (!page || !ch) return
     if (page.querySelector('.pv-wrap')) return   // Page view paints its own highlights; editing its text here would break it
-    page.querySelectorAll('mark.uhl').forEach(m => m.replaceWith(...m.childNodes)); page.querySelectorAll('.note-mk').forEach(m => m.remove())
-    page.normalize()
+    // Rejoin only the text a mark split. normalize() on the whole page also merged text nodes React owns side by side
+    // ("My notes" and " (6)"), and the next change of unit threw removeChild and blanked the reader.
+    const split = new Set(); page.querySelectorAll('mark.uhl').forEach(m => { split.add(m.parentNode); m.replaceWith(...m.childNodes) }); page.querySelectorAll('.note-mk').forEach(m => m.remove())
+    split.forEach(n => n.normalize())
     const inner = page.querySelector('.inner'); const seen = {}
     for (const n of mine.notes) {
       const el = n.block_id && page.querySelector(`[id="${CSS.escape(n.block_id)}"]`); if (!el) continue
