@@ -263,15 +263,17 @@ export function Talk({ c }) {
   </>
 }
 
-// Today's plan, as a checklist: Home's Today's plan card shows it under Continue reading. skip: ids that card already
-// shows as its main action, so the plan does not say it twice.
+// Today's plan, as a checklist: Home shows it under Continue reading. skip: ids of steps another card on the page
+// already shows, so the list does not say them twice. Only the list hides them: plan keeps every step, which is what
+// Eddie reads out and knows about. The count is of the rows shown, so it always matches what the student can see; with
+// none to show, it says so in words rather than "0 of 0 done".
 export function PlanList({ plan, onGoal, skip = [] }) {
   const nav = useNavigate()
   const open = i => i.act === 'goal' ? onGoal() : nav(i.to)
   const rows = plan.filter(i => !skip.includes(i.id))
-  if (!rows.length) return null
   return <div className="bd-plan">
-    <div className="bd-plan-h">Today's plan<span>{plan.filter(i => i.done).length} of {plan.length} done</span></div>
+    <div className="bd-plan-h">Today's plan{rows.length > 0 && <span>{rows.filter(i => i.done).length} of {rows.length} done</span>}</div>
+    {!rows.length && <div className="bd-plan-empty">Nothing else on the list for today.</div>}
     {rows.map(i => i.done
       ? <div key={i.id} className="bd-item done"><span className="bd-tick" /><div><b>{i.t}</b><small>{i.s}</small></div></div>
       : <button key={i.id} type="button" className="bd-item" onClick={() => open(i)}><span className="bd-tick" /><div><b>{i.t}</b><small>{i.s}</small></div><span className="bd-go">›</span></button>)}

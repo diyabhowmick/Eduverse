@@ -31,6 +31,7 @@
 .bd-plan{border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .bd-plan-h{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;font-weight:700;font-size:13px;background:var(--panel)}
 .bd-plan-h span{font-weight:400;color:var(--ink-3)}
+.bd-plan-empty{padding:11px 14px;border-top:1px solid var(--line);font-size:13.5px;color:var(--ink-3)}
 .bd-item{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;border:0;border-top:1px solid var(--line);background:none;text-align:left;font:inherit;color:inherit;cursor:pointer;transition:background .15s}
 .bd-item:hover{background:var(--panel)}
 .bd-item div{flex:1;min-width:0}.bd-item b{display:block;font-size:14px;font-weight:700}.bd-item small{color:var(--ink-3);font-size:12.5px}
