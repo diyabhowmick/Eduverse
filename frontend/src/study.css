@@ -64,8 +64,7 @@ mark.uhl{color:inherit;border-radius:3px;padding:0 1px;cursor:pointer;animation:
 .nb-row{display:flex;align-items:center;gap:9px;width:100%;border:0;background:none;padding:7px 8px;border-radius:9px;font:inherit;font-size:13.5px;color:var(--ink);cursor:pointer;text-align:left;min-width:0}
 .nb-row:hover{background:var(--panel)}
 .nb-row em{margin-left:auto;flex:none;font-style:normal;font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
-.nb-row.on{background:#F6EADB;font-weight:600}.nb-row.on em{color:#9E1B20;font-weight:700}
-[data-theme=dark] .nb-row.on{background:#33291F}[data-theme=dark] .nb-row.on em{color:#F2A09B}
+.nb-row.on{background:var(--tint-warm);font-weight:600}.nb-row.on em{color:var(--red-ink);font-weight:700}   /* 9.26:1 light, 6.95:1 dark */
 .nb-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .nb-dot{flex:none;width:8px;height:8px;border-radius:50%}
 .nb-dot.k-all{background:#1A1714}.nb-dot.k-note{background:#B8935A}.nb-dot.k-highlight{background:#9E1B20}.nb-dot.k-voice{background:#5E7F96}.nb-dot.k-saved{background:#6E8F7D}
@@ -80,17 +79,13 @@ mark.uhl{color:inherit;border-radius:3px;padding:0 1px;cursor:pointer;animation:
 .nb-date input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
 .nb-tags{display:flex;flex-wrap:wrap;gap:6px;padding:0 4px 2px}
 .nb-tags button{border:1px solid var(--line-2);background:var(--control,var(--bg));border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;color:var(--ink-2);cursor:pointer}
-.nb-tags button.on{background:#9E1B20;border-color:#9E1B20;color:#FFFFFF;font-weight:600}
-[data-theme=dark] .nb-tags button.on{background:#E0605A;border-color:#E0605A;color:#1A1410}
+.nb-tags button.on{background:var(--red);border-color:var(--red);color:var(--on-red);font-weight:600}
 /* the warmer panel: its ground, its ink and its red button all written here, in both themes */
-.nb-pan.nb-cardup{background:#FBF0DF;color:#2B2620;padding:14px}
+.nb-pan.nb-cardup{background:var(--tint-warm);color:var(--ink);padding:14px}
 .nb-cardup p{margin:0 0 11px;font-size:13px;line-height:1.5}
 .nb-cardup p b{font:600 19px/1 'Source Serif 4',Georgia,serif;margin-right:2px}
-.nb-cardup .btn.nb-make{width:100%;justify-content:center;background:#9E1B20;border-color:#9E1B20;color:#FFFFFF;box-shadow:none}
-.nb-cardup .btn.nb-make:hover{background:#7A1016;border-color:#7A1016}
-[data-theme=dark] .nb-pan.nb-cardup{background:#2E241A;color:#F0E6D8}
-[data-theme=dark] .nb-cardup .btn.nb-make{background:#E0605A;border-color:#E0605A;color:#1A1410}
-[data-theme=dark] .nb-cardup .btn.nb-make:hover{background:#F2A09B;border-color:#F2A09B}
+.nb-cardup .btn.nb-make{width:100%;justify-content:center;background:var(--red);border-color:var(--red);color:var(--on-red);box-shadow:none}
+.nb-cardup .btn.nb-make:hover{background:var(--red-ink);border-color:var(--red-ink)}
 .rv-tabs button em,.rd-tabs button em{font-style:normal;font-size:10.5px;font-weight:700;background:rgba(0,0,0,.07);border-radius:8px;padding:0 6px;margin-left:5px}
 .seg button.on em,.rd-tabs button.on em{background:rgba(255,255,255,.22)}
 /* the wall: true masonry, so a one-line note is one line tall and a long one is long */
@@ -170,7 +165,7 @@ mark.uhl{color:inherit;border-radius:3px;padding:0 1px;cursor:pointer;animation:
 /* not sure */
 .notsure{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line-2);background:var(--bg);border-radius:999px;padding:6px 12px 6px 7px;font:700 12.5px Arial,sans-serif;color:var(--ink-2);cursor:pointer;margin-top:12px;transition:all .2s}
 .notsure .ns-box{width:18px;height:18px;border-radius:6px;border:1.5px solid var(--line-2);display:grid;place-items:center;font-size:12px}
-.notsure.on{border-color:#D98E04;background:#FFF4DC;color:#8A5A00}.notsure.on .ns-box{background:#D98E04;border-color:#D98E04;color:#fff}
+.notsure.on{border-color:#D98E04;background:var(--warn-soft);color:var(--warn-ink)}.notsure.on .ns-box{background:#D98E04;border-color:#D98E04;color:#fff}
 .qnav .notsure,.modal-f .notsure{margin-top:0}
 
 /* Revise */
@@ -253,7 +248,7 @@ mark.uhl{color:inherit;border-radius:3px;padding:0 1px;cursor:pointer;animation:
 .mk-ans>div{border-radius:10px;padding:9px 11px;font-size:13.5px}.mk-ans small{display:block;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin-bottom:3px;opacity:.8}
 .mk-ans .bad{background:var(--red-soft);color:var(--red-ink)}.mk-ans .good{background:var(--ok-soft);color:var(--ok-ink)}
 .mk-sol{font-size:13px;color:var(--ink-2);line-height:1.55}
-.mk-flag{font-size:10.5px;font-weight:800;color:#8A5A00;background:#FFF4DC;border-radius:6px;padding:3px 8px;letter-spacing:.06em;text-transform:uppercase}
+.mk-flag{font-size:10.5px;font-weight:800;color:var(--warn-ink);background:var(--warn-soft);border-radius:6px;padding:3px 8px;letter-spacing:.06em;text-transform:uppercase}
 .mk-dots{display:inline-flex;gap:4px;align-items:center;font-size:11.5px;color:var(--ink-3)}.mk-dots i{width:10px;height:10px;border-radius:50%;border:1.5px solid #1F7A4D}.mk-dots i.f{background:#1F7A4D}
 .qf-opts{display:grid;gap:8px}
 .qf-opt{display:flex;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--control,var(--bg));border-radius:12px;padding:10px 12px;font:inherit;color:var(--ink);cursor:pointer;transition:all .2s}

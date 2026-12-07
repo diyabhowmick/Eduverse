@@ -235,8 +235,7 @@ a.hb-item:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .you-sure p{margin:0 0 10px;font-size:13.5px;line-height:1.5;color:var(--ink)}
 .you-sure>div{display:flex;flex-wrap:wrap;gap:8px}
 .you-sure .btn{min-height:40px;padding:8px 14px;border:1px solid var(--line-2);border-radius:10px;background:var(--control,var(--bg));font-weight:600;color:var(--ink)}
-.you-sure .btn.danger{border-color:currentColor;color:#9E1B20}             /* on the panel: 7.5:1 */
-[data-theme=dark] .you-sure .btn.danger{color:#F2A09B}                     /* dark's --red-ink, on the dark panel */
+.you-sure .btn.danger{border-color:currentColor;color:var(--red-ink)}     /* on the panel: 9.57:1 light, 7.34:1 dark */
 .you-msg{margin:4px 12px 6px;padding:10px 12px;border-radius:10px;background:var(--panel);font-size:13.5px;line-height:1.45;color:var(--ink)}
 /* the ledge along the bottom of Home, in the chrome's tone, with Eddie walking it (Home.jsx, Ledge) */
 .ledge{position:sticky;bottom:0;z-index:6;height:86px;margin-top:22px;pointer-events:none;background:var(--page);

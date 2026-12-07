@@ -538,8 +538,8 @@ ol.own-labels li.sub, ul.own-labels li.sub { margin-left: 1.8em; }
 @media (max-width:600px){.pic-grid{grid-template-columns:repeat(4,1fr);gap:8px}}
 .map-chip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;border-radius:999px;
   padding:6px 12px;border:1px solid var(--line);background:var(--panel)}
-.map-chip.gold{background:var(--warn-soft);border-color:#F0DCAE;color:#7A5200}
-.map-chip.fire{background:var(--warn-soft);border-color:#F2CFB4;color:#8A4A12}
+.map-chip.gold{background:var(--warn-soft);border-color:#F0DCAE;color:var(--warn-ink)}
+.map-chip.fire{background:var(--warn-soft);border-color:#F2CFB4;color:var(--fire-ink)}
 [data-theme=dark] .map-label{background:rgba(22,24,29,.88)}
 [data-theme=dark] .map-banner .tt{background:rgba(30,33,39,.95)}
 [data-theme=dark] .map-banner .num{color:var(--bg)}
@@ -550,8 +550,8 @@ ol.own-labels li.sub, ul.own-labels li.sub { margin-left: 1.8em; }
 [data-theme=dark] .map-node.done .disc{background:var(--red);box-shadow:0 3px 0 var(--red-ink),0 7px 16px rgba(var(--red-rgb,224,33,47),0.32);box-shadow:0 3px 0 var(--red-ink),0 7px 16px color-mix(in srgb,var(--red) 32%,transparent)}
 [data-theme=dark] .map-node.boss.done .disc{background:#E8A317;box-shadow:0 3px 0 #B87B08,0 7px 18px rgba(232,163,23,.4)}
 [data-theme=dark] .map-node.boss.attempted .disc{background:var(--red);box-shadow:0 3px 0 var(--red-ink),0 7px 16px rgba(var(--red-rgb,224,33,47),0.3);box-shadow:0 3px 0 var(--red-ink),0 7px 16px color-mix(in srgb,var(--red) 30%,transparent)}
-[data-theme=dark] .map-chip.gold{border-color:#5A4720;color:#F0C766}
-[data-theme=dark] .map-chip.fire{border-color:#5E3F23;color:#F3AC6B}
+[data-theme=dark] .map-chip.gold{border-color:#5A4720}
+[data-theme=dark] .map-chip.fire{border-color:#5E3F23}
 
 /* past paper questions matched to a subtopic (Reader.jsx, past_topics.py). The topic list gets a compact count,
    the Reading view the full wording; both open the exam pack on the questions counted. */
@@ -573,8 +573,7 @@ ol.own-labels li.sub, ul.own-labels li.sub { margin-left: 1.8em; }
 .dr-plate{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;max-width:520px;margin:0 auto}
 .dr-plate img{display:block;width:100%;height:auto}
 .dr-blank{padding:40px 12px;text-align:center;color:#6b6b6b;font-size:14px}
-.dr-preview{max-width:520px;margin:8px auto 0;font-size:12.5px;font-weight:650;color:var(--warn)}
-[data-theme=dark] .dr-preview{color:#F0C766}
+.dr-preview{max-width:520px;margin:8px auto 0;font-size:12.5px;font-weight:650;color:var(--warn-ink)}
 .dr-meta{font-size:12.5px;margin-top:10px;line-height:1.6}
 .dr-find{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:13.5px}
 .dr-find li{display:flex;gap:8px;align-items:baseline}

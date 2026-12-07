@@ -86,7 +86,7 @@
 .tr-later{color:var(--ink-3);padding:8px 4px;font-size:13.5px}
 em.why{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:10px;margin-right:8px;background:var(--panel);color:var(--ink-3)}
 em.why.mistake{background:var(--red-soft);color:var(--red-ink)}
-em.why.reading{background:#E8F0FE;color:#1A4FA0}[data-theme=dark] em.why.reading{background:#18284A;color:#9DB9F0}
+em.why.reading{background:var(--info-soft);color:var(--info-ink)}
 .ct-qn{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .ct-read{margin-left:auto;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;cursor:pointer;color:var(--ink-2)}
 .ct-read:hover{border-color:var(--red);color:var(--red)}

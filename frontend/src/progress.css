@@ -29,18 +29,13 @@
 /* heatmap: five tints, nothing to longest */
 .ps-heat{position:relative;padding-top:16px}
 .ps-heat svg{display:block;width:100%;height:auto}
-.ps-heat rect.l0{fill:#EFE9DE}.ps-heat rect.l1{fill:#E3C3AE}.ps-heat rect.l2{fill:#CD8A77}.ps-heat rect.l3{fill:#B54C45}.ps-heat rect.l4{fill:#9E1B20}
+.ps-heat rect.l0{fill:var(--heat-0)}.ps-heat rect.l1{fill:var(--heat-1)}.ps-heat rect.l2{fill:var(--heat-2)}.ps-heat rect.l3{fill:var(--heat-3)}.ps-heat rect.l4{fill:var(--heat-4)}
 .ps-months{position:absolute;top:0;left:0;right:0;height:14px;font-size:10.5px;color:var(--ink-3)}
 .ps-months span{position:absolute;white-space:nowrap}
 .ps-scale{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px;color:var(--ink-3)}
 .ps-cap-dark{display:none}[data-theme=dark] .ps-cap-dark{display:inline}[data-theme=dark] .ps-cap-light{display:none}   /* in dark the ramp runs dark to bright */
 .ps-swatches{display:flex;gap:3px}.ps-swatches i{width:11px;height:11px;border-radius:2.5px}
-.ps-swatches .l0{background:#EFE9DE}.ps-swatches .l1{background:#E3C3AE}.ps-swatches .l2{background:#CD8A77}.ps-swatches .l3{background:#B54C45}.ps-swatches .l4{background:#9E1B20}
-[data-theme=dark] .ps-heat rect.l0,[data-theme=dark] .ps-swatches .l0{fill:#2E2922;background:#2E2922}
-[data-theme=dark] .ps-heat rect.l1,[data-theme=dark] .ps-swatches .l1{fill:#4D2D26;background:#4D2D26}
-[data-theme=dark] .ps-heat rect.l2,[data-theme=dark] .ps-swatches .l2{fill:#7A3731;background:#7A3731}
-[data-theme=dark] .ps-heat rect.l3,[data-theme=dark] .ps-swatches .l3{fill:#AE4842;background:#AE4842}
-[data-theme=dark] .ps-heat rect.l4,[data-theme=dark] .ps-swatches .l4{fill:#E0605A;background:#E0605A}
+.ps-swatches .l0{background:var(--heat-0)}.ps-swatches .l1{background:var(--heat-1)}.ps-swatches .l2{background:var(--heat-2)}.ps-swatches .l3{background:var(--heat-3)}.ps-swatches .l4{background:var(--heat-4)}
 
 /* by subject: a dot plot. Track, filled segment, ringed dot at the value, tick at half right */
 .ps-dots{display:grid;gap:13px}
