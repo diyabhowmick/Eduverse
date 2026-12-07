@@ -124,6 +124,30 @@ mark.uhl{color:inherit;border-radius:3px;padding:0 1px;cursor:pointer;animation:
 .nb-edit .nb-foot{justify-content:flex-end}
 @media (max-width:1360px){.nb-wall{column-count:3}}
 @media (max-width:1120px){.nb-wall{column-count:2}}
+/* phone and narrow tablet: the rail stacks above the wall, kinds become a row that scrolls sideways, and the other
+   panels fold behind Filters. The wall is one column. */
+.nb-filters{display:none}
+@media (max-width:900px){
+  .nb-head{gap:10px;margin-bottom:14px}
+  .nb-head h1{font-size:24px}
+  .nb-head .btn{order:1;margin-left:auto}
+  .nb-head p{order:2;flex-basis:100%}
+  .nb-search{order:3;flex-basis:100%;margin-left:0}
+  .nb-body{grid-template-columns:minmax(0,1fr);gap:14px}
+  .nb-rail{gap:10px;min-width:0}
+  .nb-pan.nb-kinds{display:flex;gap:8px;overflow-x:auto;background:none;box-shadow:none;padding:2px 2px 6px;scrollbar-width:none}
+  .nb-kinds::-webkit-scrollbar{display:none}
+  .nb-kinds .nb-cap{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .nb-kinds .nb-row{flex:none;width:auto;background:var(--bg);box-shadow:var(--card-elev);border-radius:999px;padding:8px 13px;min-height:40px}
+  .nb-kinds .nb-row em{margin-left:2px}
+  .nb-rail>.nb-pan:not(.nb-kinds){display:none}
+  .nb-rail.open>.nb-pan:not(.nb-kinds){display:block}
+  .nb-filters{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;border:0;border-radius:12px;background:var(--bg);box-shadow:var(--card-elev);padding:0 14px;font:inherit;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer}
+  .nb-filters em{font-style:normal;font-size:12px;font-weight:600;color:var(--ink-3);margin-left:8px}
+  .nb-chev{display:grid;transform:rotate(90deg);transition:transform .2s}
+  .nb-filters[aria-expanded=true] .nb-chev{transform:rotate(-90deg)}
+  .nb-wall{column-count:1}
+}
 .nb-empty{display:grid;justify-items:center;gap:8px;padding:40px 20px;text-align:center;color:var(--ink-3)}.nb-empty b{color:var(--ink)}
 
 /* reader: selection toolbar, side tabs, note markers */

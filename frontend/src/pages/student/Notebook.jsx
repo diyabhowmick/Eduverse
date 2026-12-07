@@ -69,7 +69,7 @@ export default function Notebook() {
   const [kind, setKind] = useState(''); const [q, setQ] = useState(''); const [book, setBook] = useState(''); const [tag, setTag] = useState('')
   const [topic, setTopic] = useState(null); const [allTopics, setAllTopics] = useState(false)
   const [range, setRange] = useState('any'); const [since, setSince] = useState(''); const [until, setUntil] = useState('')
-  const [data, setData] = useState(null); const [saved, setSaved] = useState(null); const [compose, setCompose] = useState(null); const [making, setMaking] = useState(false)
+  const [data, setData] = useState(null); const [saved, setSaved] = useState(null); const [compose, setCompose] = useState(null); const [making, setMaking] = useState(false); const [filters, setFilters] = useState(false)
   const load = () => {
     const f = { q, tag, since, until, kind: kind === 'saved' ? '' : kind, ...(topic ? { book_id: topic.book_id, chapter: topic.chapter ?? '' } : { book_id: book }) }
     const p = new URLSearchParams(Object.entries(f).filter(([, v]) => v !== '' && v != null))
@@ -106,6 +106,7 @@ export default function Notebook() {
   const topics = data?.topics || []
   const isTopic = t => topic && topic.book_id === t.book_id && topic.chapter === t.chapter && topic.section === t.section
   const uncarded = kind === 'saved' ? 0 : data?.uncarded || 0
+  const active = [since || until, topic, book, tag].filter(Boolean).length   // what the phone's Filters button hides
   const groups = GROUPS.map(([d, l], k) => [l, items.filter(it => { const n = daysAgo(it.at)[0]; return n < d && (k === 0 || n >= GROUPS[k - 1][0]) })]).filter(([, g]) => g.length)
   return <div className="page nb">
     <div className="nb-head">
@@ -114,12 +115,14 @@ export default function Notebook() {
       <button className="btn primary" onClick={() => setCompose({})}><Icon n="plus" s={16} />New note</button>
     </div>
     <div className="nb-body">
-      <aside className="nb-rail" aria-label="Filters">
-        <section className="nb-pan">
+      <aside className={'nb-rail' + (filters ? ' open' : '')} aria-label="Filters">
+        <section className="nb-pan nb-kinds">
           <h2 className="nb-cap">Everything</h2>
           {KINDS.map(([k, l]) => <button key={k} type="button" className={'nb-row' + (kind === k ? ' on' : '')} aria-pressed={kind === k} onClick={() => setKind(k)}>
             <i className={'nb-dot k-' + (k || 'all')} />{l}<em>{count(k)}</em></button>)}
         </section>
+        <button type="button" className="nb-filters" aria-expanded={filters} onClick={() => setFilters(!filters)}>
+          <span>Filters{active > 0 && <em>{active} on</em>}</span><i className="nb-chev"><Icon n="right" s={16} /></i></button>
         <section className="nb-pan">
           <h2 className="nb-cap">When you saved it</h2>
           <div className="nb-seg" role="group" aria-label="When you saved it">{RANGES.map(([r, l]) =>
