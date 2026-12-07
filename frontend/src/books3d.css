@@ -24,7 +24,7 @@
 .b3-spine{top:0;height:var(--h);width:var(--d);left:calc((var(--w) - var(--d)) / 2);transform:rotateY(-90deg) translateZ(calc(var(--w) / 2));
   background:linear-gradient(90deg,#0b0c0f,#1d2027 45%,#0f1014);border-radius:3px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px 0;overflow:hidden}
 .b3-spine span{writing-mode:vertical-rl;transform:rotate(180deg);color:#fff;font-weight:700;font-size:calc(11px * var(--k));letter-spacing:.04em;white-space:nowrap;overflow:hidden;max-height:70%}
-.b3-spine i{font-style:normal;color:var(--red);font-weight:800;font-size:calc(12px * var(--k))}
+.b3-spine i{font-style:normal;color:#E8706A;font-weight:800;font-size:calc(12px * var(--k))}   /* as the cover's number, on the dark spine */
 .b3-pages-r{top:3px;height:calc(var(--h) - 6px);width:var(--d);left:calc((var(--w) - var(--d)) / 2);transform:rotateY(90deg) translateZ(calc(var(--w) / 2 - 4px));
   background:repeating-linear-gradient(90deg,#f6f3ec 0 1px,#ded8cb 1px 2px);box-shadow:inset 0 0 6px rgba(0,0,0,.18)}
 .b3-pages-t,.b3-pages-b{left:0;width:calc(var(--w) - 5px);height:var(--d);top:calc((var(--h) - var(--d)) / 2);background:repeating-linear-gradient(0deg,#f6f3ec 0 1px,#ded8cb 1px 2px)}
@@ -33,9 +33,9 @@
 .b3-inner{top:3px;bottom:3px;left:0;right:4px;transform:translateZ(calc(var(--d) / 2 - 1px));background:#faf8f3;border-radius:0 4px 4px 0;
   box-shadow:inset 10px 0 14px -10px rgba(0,0,0,.35)}
 .b3-title-page{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:12%;color:#2b2620}
-.b3-title-page small{font-size:calc(9px * var(--k));letter-spacing:.12em;text-transform:uppercase;color:var(--red)}
-.b3-title-page b{font-family:Georgia,serif;font-size:calc(14px * var(--k));line-height:1.25}
-.b3-title-page span{font-size:calc(8px * var(--k));color:#8a8170}
+.b3-title-page small{font-size:calc(9px * var(--k));letter-spacing:.12em;text-transform:uppercase;color:#9E1B20}   /* the page is cream in both themes: dark's --red was 3.30:1 on it */
+.b3-title-page b{font-family:Georgia,serif;font-size:calc(14px * var(--k));line-height:1.25;color:#2b2620}   /* not the theme's --ink, which is near-white in dark */
+.b3-title-page span{font-size:calc(8px * var(--k));color:#6F6656}   /* #8a8170 was 3.63:1 on the page */
 .b3-leaf{position:absolute;top:4px;bottom:4px;left:0;right:5px;transform-origin:left center;transform:translateZ(calc(var(--d) / 2 - .5px));
   background:linear-gradient(90deg,#f1ede3,#fbf9f4);border-radius:0 4px 4px 0;opacity:0;transition:transform 1s cubic-bezier(.65,0,.35,1),opacity .2s}
 
@@ -46,7 +46,7 @@
 .b3-band{position:relative;align-self:flex-start;font-size:calc(8.5px * var(--k));font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--on-red,#fff);
   background:var(--red);padding:calc(3px * var(--k)) calc(7px * var(--k));border-radius:calc(3px * var(--k));max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .b3-big{position:relative;margin-top:auto;display:flex;align-items:baseline;gap:calc(5px * var(--k))}
-.b3-big span{font-size:calc(58px * var(--k));font-weight:800;line-height:.9;color:var(--red);letter-spacing:-.04em}
+.b3-big span{font-size:calc(58px * var(--k));font-weight:800;line-height:.9;color:#E8706A;letter-spacing:-.04em}   /* the cover is dark in both themes: the light theme's --red was 2.63:1 on it; this is 5.46:1 */
 .b3-big span.long{font-size:calc(30px * var(--k))}
 .b3-big small{font-size:calc(9px * var(--k));color:#9aa0ab;text-transform:uppercase;letter-spacing:.1em}
 .b3-subj{position:relative;font-size:calc(16px * var(--k));font-weight:700;line-height:1.15;margin-top:calc(4px * var(--k));display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -60,7 +60,8 @@
   font-size:calc(10px * var(--k));font-weight:800;letter-spacing:.14em;text-transform:uppercase;padding:calc(4px * var(--k)) 0}
 .is-soon .b3-art{filter:saturate(.4) brightness(.8)}
 .b3-backart{height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:16px;font-size:calc(11px * var(--k))}
-.b3-backart span{color:var(--red);font-weight:700}
+.b3-backart b{color:#e8e9ec}   /* not the theme's --ink, which is near-black in light */
+.b3-backart span{color:#E8706A;font-weight:700}   /* the back is near-black in both themes: light's --red was 2.27:1 on it */
 
 /* shadow and bookmark */
 .b3-shadow{position:absolute;left:8%;right:-6%;bottom:calc(-14px * var(--k));height:calc(18px * var(--k));border-radius:50%;
@@ -203,9 +204,9 @@
 .bx-cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:auto}
 .bx-close{position:absolute;right:14px;top:14px;z-index:3;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.9);display:grid;place-items:center;cursor:pointer;color:#111}
 .b3-back .bx-backlist{height:100%;padding:16px 14px;display:flex;flex-direction:column;gap:5px;font-size:calc(7.4px * var(--k));overflow:hidden}
-.bx-backlist b{color:var(--red);font-size:calc(8px * var(--k));letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
+.bx-backlist b{color:#E8706A;font-size:calc(8px * var(--k));letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
 .bx-backlist span{color:#d4d7dd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bx-backlist span i{font-style:normal;color:var(--red);margin-right:6px}
+.bx-backlist span i{font-style:normal;color:#E8706A;margin-right:6px}
 .bx-flash{position:fixed;inset:0;z-index:90;background:#faf8f3;pointer-events:none;animation:bx-flash .5s ease-in both}
 @keyframes bx-flash{from{opacity:0}to{opacity:1}}
 @media (max-width:760px){.bx{grid-template-columns:1fr}.bx-stage{min-height:360px}.sx-hero-books{display:none}.sx-item{width:150px}.sx-row{gap:26px 18px;justify-content:center}}
