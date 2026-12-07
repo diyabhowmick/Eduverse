@@ -187,7 +187,8 @@ export default function Home() {
             <div className="muted">Pick your board and class, or the exam you are preparing for.</div></div><span className="btn primary lg inline">Browse</span></Link>}
         {/* the rest of today's plan, under the card that is its first step (it was in Eddie's card, which has gone: the
             walking Eddie opens his chat box instead) */}
-        <PlanList plan={plan} onGoal={() => setGoalOpen(true)} skip={running ? ['test'] : reading && reading === c ? ['read'] : []} />
+        {/* without the steps the cards around it already show: the hero's own step, and the exam date (its card is next) */}
+        <PlanList plan={plan} onGoal={() => setGoalOpen(true)} skip={['exam', ...(running ? ['test'] : reading && reading === c ? ['read'] : [])]} />
 
         <ExamCard date={d.exam_date} onSet={() => setGoalOpen(true)} />
 
