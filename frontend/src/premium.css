@@ -26,6 +26,8 @@
   /* the notebook's kind labels (Voice note, Highlight, Saved, Not sure). Highlight and Not sure were 3.43:1 and 2.53:1 on
      the cards; darkened to pass on the chrome they are near one amber, and their words tell them apart */
   --kind-voice:#7C3AED; --kind-highlight:#936119; --kind-saved:#1E6FB8; --kind-unsure:#946103;   /* 4.97, 4.62, 4.55, 4.61 at worst */
+  /* the gold of a saved star: the "Saved" beside it and the icon's outline (the old #C88A00 was 2.79:1 on the cards) */
+  --star:#936119; --star-fill:#F5C445;                     /* 4.62:1 at worst, on the chrome */
   --red-rgb:158,27,32;           /* --red again, as numbers: the flat rgba() tint a browser without color-mix falls back to.
                                     Keep the two together */
   --accent:#E0212F;              /* small live accents only, never a surface: white on it is 4.74:1 */
@@ -60,6 +62,7 @@
   --red:#E0605A; --red-ink:#F2A09B; --red-soft:#3A1C19;     /* 4.73:1 as text on --bg; #C3403A was 3.25:1 */
   --ok-ink:#8FD3A4; --warn-ink:#F2C26B;                     /* worst case 8.15:1 and 8.68:1 (on their -soft) */
   --kind-voice:#A476F2; --kind-highlight:#C38121; --kind-saved:#3E93E0; --kind-unsure:#D98E04;   /* 4.61, 4.63, 4.61, 5.59 on the chrome */
+  --star:#C38121;                                           /* 4.63:1 on the chrome */
   --red-rgb:224,96,90;
   --on-red:#1A1410;              /* dark ink on the red, never white: 5.20:1 (on #C3403A it was 3.57:1) */
   --card-elev:0 0 0 1px rgba(255,255,255,.06),0 1px 2px rgba(0,0,0,.35),0 6px 16px -8px rgba(0,0,0,.5);

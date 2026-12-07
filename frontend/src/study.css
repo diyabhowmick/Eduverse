@@ -165,7 +165,7 @@ mark.uhl{color:inherit;border-radius:3px;padding:0 1px;cursor:pointer;animation:
 .note-mk{position:absolute;left:-34px;width:22px;height:22px;border-radius:7px;border:0;background:var(--red);color:var(--on-red,#fff);font-size:11px;display:grid;place-items:center;cursor:pointer;animation:mv-pop .3s both;box-shadow:0 3px 8px rgba(var(--red-rgb,224,33,47),0.3);box-shadow:0 3px 8px color-mix(in srgb,var(--red) 30%,transparent)}
 .note-mk.voice{background:#1B1D22}
 @media (max-width:1000px){.note-mk{left:-6px;width:18px;height:18px;font-size:9px}}
-.xp-keep.on{color:#B7791F}
+.xp-keep.on{color:var(--star)}
 
 /* not sure */
 .notsure{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line-2);background:var(--bg);border-radius:999px;padding:6px 12px 6px 7px;font:700 12.5px Arial,sans-serif;color:var(--ink-2);cursor:pointer;margin-top:12px;transition:all .2s}

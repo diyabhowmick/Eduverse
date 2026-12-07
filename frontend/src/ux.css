@@ -138,7 +138,7 @@ body[data-immersive] .main{padding-bottom:0}
 .solution{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--panel);line-height:1.65}
 .qnav{display:flex;gap:10px;align-items:center;margin-top:18px}
 .qnav .grow{flex:1}
-.star.on{color:#C88A00}.star.on svg{fill:#F5C445;stroke:#C88A00}
+.star.on{color:var(--star)}.star.on svg{fill:var(--star-fill);stroke:var(--star)}
 .filters{display:grid;gap:10px;margin-bottom:16px}
 .filters .row2{display:flex;gap:10px;flex-wrap:wrap}
 .filters select{max-width:240px}

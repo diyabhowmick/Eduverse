@@ -70,7 +70,8 @@
 .st-pill b{font-weight:750;color:var(--ink)}
 .st-pill svg{color:var(--ink-3)}
 .st-pill.on svg{color:var(--red)}                                 /* the streak is progress */
-.st-pill.star.on svg{color:#C88A00;fill:#F5C445}                  /* the map's gold */
+.st-pill.star.on{color:var(--ink-2)}                               /* .star.on (ux.css) is the Saved buttons' gold text: here only the icon is gold */
+.st-pill.star.on svg{color:var(--star);fill:var(--star-fill)}      /* the map's gold */
 @media (max-width:900px){
   .st-bar{gap:6px}
   .st-book{padding:0 8px;margin-left:-8px}.st-book svg{display:none}
