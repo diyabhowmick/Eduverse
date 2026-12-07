@@ -277,7 +277,7 @@ export function BookImg({ src, alt = '', className, style, ...rest }) {
   useEffect(() => setBad(false), [src])
   if (bad || !src || /\/(undefined|null)$/.test(src)) {
     return <div className={'img-missing' + (className ? ' ' + className : '')} role="img" aria-label={alt || 'Picture not available'}
-      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 120, padding: 16, border: '1px dashed var(--line, #ccc)', borderRadius: 8, color: 'var(--muted, #777)', fontSize: 13, textAlign: 'center', ...style }}>
+      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 120, padding: 16, border: '1px dashed var(--line, #ccc)', borderRadius: 8, color: 'var(--ink-3, #67615A)', fontSize: 13, textAlign: 'center', ...style }}>
       Picture not available</div>
   }
   return <img src={src} alt={alt} className={className} style={style} onError={() => setBad(true)} {...rest} />

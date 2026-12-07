@@ -213,6 +213,14 @@ body[data-immersive] .main{padding-bottom:0}
   --red:#E0605A;--red-ink:#F2A09B;--red-soft:#3A1C19;--red-rgb:224,96,90;--on-red:#1A1410;
   --primary-bg:#F5F1EA;--primary-edge:#F5F1EA;--primary-ink:#221E18;--primary-hover:#C6BDAF}
 .spage.warm .hl-yellow{background:#FFF1B8}.spage.warm .hl-red{background:#FFE0E3}.spage.warm .hl-green{background:#DDF5E8}.spage.warm .hl-blue{background:#E2EBFF}
+/* The key words too. The dark app's word rules (motion.css) are written for a dark page: on Warm paper the tapped word
+   turned the dark theme's pink on cream (1.72:1). Warm paper takes the light theme's words whatever the app's theme.
+   And on Night in the light app, .spage.night .kw's colour outranked .kw.sel, so the tapped word looked like every other. */
+[data-theme=dark] .spage.warm .kw{background:linear-gradient(transparent 60%,color-mix(in srgb,var(--red) 13%,transparent) 60%);color:var(--ink)}
+[data-theme=dark] .spage.warm .kw:hover,[data-theme=dark] .spage.warm .kw:focus-visible,[data-theme=dark] .spage.warm .kw.sel{background:var(--red-soft);color:var(--red-ink)}
+.spage.night .kw.sel,.spage.night .kw:hover,.spage.night .kw:focus-visible{color:#FF8A91}
+/* a box's title on the dark app's own page: --red is 4.28:1 there at 13px, --red-ink is the look's (or the theme's) darker-on-light, lighter-on-dark red */
+[data-theme=dark] .spage .box .bt{color:var(--red-ink)}
 .rbar{display:none;position:sticky;top:0;z-index:3;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg)}
 .rbar select{flex:1;min-width:0}
 .rtools{display:flex;gap:6px;align-items:center;margin-left:auto}
