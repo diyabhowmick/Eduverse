@@ -59,7 +59,7 @@ body{
 }
 .rail-foot{border-top:1px solid rgba(255,255,255,.07); padding:14px 16px}
 .company b{color:#fff}
-.company span,.company .tagline{color:#6E7584}
+.company span,.company .tagline{color:var(--on-dark-3)}
 .rail .icon-btn{
   background:rgba(255,255,255,.05); border-color:rgba(255,255,255,.09); color:#A8AEBB;
 }
@@ -405,7 +405,7 @@ body{
 @keyframes ex-shimmer{from{background-position:200% 0}to{background-position:0 0}}
 @keyframes ex-hide{to{opacity:0;visibility:hidden}}
 
-.bk-steps{position:absolute;bottom:-4px;left:calc(50% - 60px);transform:translateX(-50%);display:flex;gap:22px;font-size:11.5px;letter-spacing:.04em;color:#6E7584;z-index:2}
+.bk-steps{position:absolute;bottom:-4px;left:calc(50% - 60px);transform:translateX(-50%);display:flex;gap:22px;font-size:11.5px;letter-spacing:.04em;color:var(--on-dark-3);z-index:2}
 .bk-steps span{position:relative;padding-bottom:7px;transition:color .4s}
 .bk-steps span.on{color:#E7E9EE}
 .bk-steps span i{position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}

@@ -36,6 +36,10 @@
   /* the sidebar and the dark bars: the old blue-blacks turned warm at the same luminance, so only the hue moves
      (rail #15171C/#101217 0.00856/0.00605 -> 0.00834/0.00682; bar #16181D 0.00913 -> #1C1712 0.00903) */
   --rail-top:#1A1611; --rail-bottom:#17130F; --bar-dark:28,23,18;
+  /* the quiet text on the surfaces that are dark in both themes (the sidebar, the sign-in art): the warm grey of dark's
+     --ink-3, a step dimmer. It replaces a cool #6E7584 from before the warm palette (3.18-4.12:1 there); 5.19:1 at worst,
+     on the sign-in story's score card, 6.81:1 on the sidebar */
+  --on-dark-3:#9C9387;
   --on-red:#FFFFFF;              /* text and icons on a red surface: badges, sent messages, the mic */
 
   /* elevation, three steps, warm: rows and cards; hover and open panels; sheets, menus and dialogs. On the white
