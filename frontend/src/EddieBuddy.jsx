@@ -1,4 +1,5 @@
-// Eddie on the student home: says hello, reads out today's plan, listens to a question and talks back.
+// Eddie on the student home: his chat box (opened by tapping the Eddie on Home's ledge), and today's plan, which Home
+// shows in its Today's plan card. He says hello, reads out the plan, listens to a question and talks back.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from './api'
@@ -68,14 +69,19 @@ const SILENCE_MS = 2600, FIRST_WORD_MS = 8000
 const MIC = { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
 const wordList = s => s.toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').split(/\s+/).filter(Boolean)
 
-// The talking part of Eddie, shared by the Home card and the reader: speech out, mic in, chat with the AI.
+// The talking part of Eddie, shared by Home's chat box and the reader: speech out, mic in, chat with the AI.
 // vocab: the keywords of the chapter on screen, so a misheard "displace mint" comes back as "displacement".
-export function useEddieChat({ getContext, local, first, send, vocab }) {
-  const [say, setSay] = useState('')            // what Eddie is saying right now
-  const [shown, setShown] = useState(0)         // how much of it is typed out
+// keep: a sessionStorage key to hold the thread under for the sitting, so closing the box, maximising it or going to
+// another page and back does not lose it. Nothing is stored on the server: a transcript of a child's questions would
+// bring retention and deletion duties with it, and that is a decision to take on purpose. auth.clear() drops it.
+const kept = key => { try { return key ? JSON.parse(sessionStorage.getItem(key) || '[]') : [] } catch { return [] } }
+export function useEddieChat({ getContext, local, first, send, vocab, keep }) {
+  const [thread, setThread] = useState(() => kept(keep))      // [{who, text}]
+  const last = thread[thread.length - 1]?.who === 'eddie' ? thread[thread.length - 1].text : ''
+  const [say, setSay] = useState(last)          // what Eddie is saying right now (on reopening, his last answer)
+  const [shown, setShown] = useState(last.length) // how much of it is typed out
   const [talking, setTalking] = useState(false)
   const [mood, setMood] = useState('happy')
-  const [thread, setThread] = useState([])      // [{who, text}]
   const [q, setQ] = useState('')
   const [listening, setListening] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -91,6 +97,7 @@ export function useEddieChat({ getContext, local, first, send, vocab }) {
   useEffect(() => sound.sub(setSoundOn), [])
   useEffect(() => () => { hush(); clearInterval(typer.current); closeMic() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { threadEl.current?.scrollTo({ top: 1e6 }) }, [thread, busy])
+  useEffect(() => { if (keep) try { sessionStorage.setItem(keep, JSON.stringify(thread)) } catch { /* full or blocked: the thread lives as long as the box */ } }, [keep, thread])
 
   function typeOut(text) { setSay(text); setShown(0); clearInterval(typer.current); typer.current = setInterval(() => setShown(n => n >= text.length ? (clearInterval(typer.current), n) : n + 2), 22) }
 
@@ -220,7 +227,7 @@ export function useEddieChat({ getContext, local, first, send, vocab }) {
 
   function stop() { hush(); closeMic(); stopListening(); setTalking(false); setShown(say.length); clearInterval(typer.current) }
   const past = thread[thread.length - 1]?.who === 'eddie' ? thread.slice(0, -1) : thread
-  const reset = () => setThread([])
+  const reset = () => { setThread([]); if (keep) try { sessionStorage.removeItem(keep) } catch { /* */ } }
   return { reset, say, shown, text: say.slice(0, shown), talking, mood, setMood, thread, past, q, setQ, listening, heardAt, hearing: barging && talking,
     busy, note, soundOn, threadEl, talk, typeOut, ask, listen, stop }
 }
@@ -256,14 +263,35 @@ export function Talk({ c }) {
   </>
 }
 
-export default function EddieBuddy({ d, running, onGoal, onNamed, portrait = true }) {
+// Today's plan, as a checklist: Home's Today's plan card shows it under Continue reading. skip: ids that card already
+// shows as its main action, so the plan does not say it twice.
+export function PlanList({ plan, onGoal, skip = [] }) {
   const nav = useNavigate()
+  const open = i => i.act === 'goal' ? onGoal() : nav(i.to)
+  const rows = plan.filter(i => !skip.includes(i.id))
+  if (!rows.length) return null
+  return <div className="bd-plan">
+    <div className="bd-plan-h">Today's plan<span>{plan.filter(i => i.done).length} of {plan.length} done</span></div>
+    {rows.map(i => i.done
+      ? <div key={i.id} className="bd-item done"><span className="bd-tick" /><div><b>{i.t}</b><small>{i.s}</small></div></div>
+      : <button key={i.id} type="button" className="bd-item" onClick={() => open(i)}><span className="bd-tick" /><div><b>{i.t}</b><small>{i.s}</small></div><span className="bd-go">›</span></button>)}
+  </div>
+}
+
+const ICON = { max: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', unmax: 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5', min: 'M5 18h14', x: 'M6 6l12 12M18 6L6 18' }
+const Svg = ({ d }) => <svg viewBox="0 0 24 24"><path d={d} /></svg>
+
+// Eddie's chat box on Home. Tapping the Eddie who walks the ledge opens it; it can be maximised, minimised to a pill
+// and closed. size: 'open' | 'max' | 'min', and setSize('closed') closes it. listen: bumped by the ledge's mic to open
+// the box already listening. On a phone it is a full-height sheet. The thread and its sending are useEddieChat's, the
+// same as the reader's Eddie; it is kept in sessionStorage for the sitting (see keep).
+export default function EddieBuddy({ d, running, onNamed, size, setSize, listen }) {
   const [nick, setNick] = useState(null)
   const first = nick || callName(d.me.name, d.me.profile || {})
   const plan = useMemo(() => planFor(d, running), [d, running])
   const context = useMemo(() => [`Name ${first}`, d.me.class, d.me.board || d.me.profile?.exam, d.books.length ? 'Books: ' + d.books.map(b => b.title).join(', ') : '',
     'Today: ' + plan.map(i => i.t + (i.done ? ' (done)' : '')).join('; '), d.exam_date ? `Exam on ${d.exam_date}` : '', d.memory?.for_eddie || ''].filter(Boolean).join('. '), [d, plan, first])
-  const c = useEddieChat({ first, getContext: () => context, local: q => {
+  const c = useEddieChat({ first, keep: 'ev_eddie_thread', getContext: () => context, local: q => {
     const m = /^(?:please\s+)?(?:call me|my name is|you can call me)\s+(.{1,30}?)[.!]*$/i.exec(q.trim())
     if (m) {
       const n = m[1].trim()
@@ -273,39 +301,47 @@ export default function EddieBuddy({ d, running, onGoal, onNamed, portrait = tru
     return PLAN_Q.test(q) ? planText(plan) : null
   } })
 
-  // Hello on arrival. He speaks it once a session if the page has already been touched (the sign-in click counts).
+  // Hello the first time the box opens with nothing in it. He speaks it once a sitting (opening the box is a tap, so
+  // the browser lets him); after that it is typed. A box reopened on a thread carries on from his last answer.
   useEffect(() => {
+    if (c.thread.length) return
     const text = helloText(d, first, plan)
-    const once = sessionStorage.getItem('ev_buddy_hi')
-    if (!once && mayTalkNow()) { sessionStorage.setItem('ev_buddy_hi', '1'); setTimeout(() => c.talk(text, { log: false }), 600) }
+    if (!sessionStorage.getItem('ev_buddy_hi') && mayTalkNow()) { sessionStorage.setItem('ev_buddy_hi', '1'); setTimeout(() => c.talk(text, { log: false }), 250) }
     else c.typeOut(text)
-    if (!once) sessionStorage.setItem('ev_buddy_hi', '1')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  useEffect(() => { if (listen) c.listen() }, [listen]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const open = i => i.act === 'goal' ? onGoal() : nav(i.to)
+  // Escape makes it smaller one step at a time: maximised to open, open to the pill. Opening puts the cursor in the ask box.
+  const box = useRef(null)
+  useEffect(() => {
+    if (size === 'min') return
+    if (!listen) box.current?.querySelector('.bd-ask input')?.focus({ preventScroll: true })
+    const k = e => { if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('.sheet-wrap,.overlay')) setSize(size === 'max' ? 'open' : 'min') }
+    addEventListener('keydown', k); return () => removeEventListener('keydown', k)
+  }, [size]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (size === 'min') return <button type="button" className={'ebox-pill' + (c.talking ? ' is-talking' : '')} onClick={() => setSize('open')} aria-label="Open the chat with Eddie">
+    <EddieBot size={30} jet={false} mood={c.mood} talking={c.talking} /><span>Eddie</span>{(c.busy || c.talking) && <i className="ebox-live" />}</button>
+  const max = size === 'max'
   return (
-    <section className={'buddy' + (c.talking ? ' is-talking' : '') + (c.listening ? ' is-listening' : '') + (portrait ? '' : ' no-bot')}>
-      {portrait && <div className="bd-bot">
-        <div className="bd-halo" />
-        <EddieBot size={96} jet={false} mood={c.mood} talking={c.talking} waving={!c.thread.length && c.talking} />
-      </div>}
-      <div className="bd-main">
-        <div className="bd-head">
-          <div><b>Eddie</b><span>your EduVerse guide</span></div>
-          <Tools c={c} replay={() => c.talk(c.say || helloText(d, first, plan), { log: false })} />
+    <section ref={box} className={'ebox' + (max ? ' max' : '') + (c.talking ? ' is-talking' : '') + (c.listening ? ' is-listening' : '')} role="dialog" aria-label="Chat with Eddie">
+      <header className="eb-head">
+        <span className="eb-face"><EddieBot size={38} jet={false} mood={c.mood} talking={c.talking} /></span>
+        <div className="eb-who"><b>Eddie</b><span>your EduVerse guide</span></div>
+        <Tools c={c} replay={() => c.talk(c.say || helloText(d, first, plan), { log: false })} />
+        <div className="eb-win">
+          <button type="button" className="bd-icon eb-max" onClick={() => setSize(max ? 'open' : 'max')} aria-label={max ? 'Make the chat smaller' : 'Maximise the chat'} title={max ? 'Make smaller' : 'Maximise'}><Svg d={max ? ICON.unmax : ICON.max} /></button>
+          <button type="button" className="bd-icon" onClick={() => setSize('min')} aria-label="Minimise the chat" title="Minimise"><Svg d={ICON.min} /></button>
+          <button type="button" className="bd-icon" onClick={() => setSize('closed')} aria-label="Close the chat" title="Close"><Svg d={ICON.x} /></button>
         </div>
-        <Talk c={c} />
-        <div className="bd-plan">
-          <div className="bd-plan-h">Today's plan<span>{plan.filter(i => i.done).length} of {plan.length} done</span></div>
-          {plan.map(i => i.done
-            ? <div key={i.id} className="bd-item done"><span className="bd-tick" /><div><b>{i.t}</b><small>{i.s}</small></div></div>
-            : <button key={i.id} type="button" className="bd-item" onClick={() => open(i)}><span className="bd-tick" /><div><b>{i.t}</b><small>{i.s}</small></div><span className="bd-go">›</span></button>)}
-        </div>
-        <AskBar c={c} placeholder='Ask Eddie a doubt, or "what should I study?"' />
-        {c.note && <div className="bd-note">{c.note}</div>}
+      </header>
+      <div className="eb-body"><Talk c={c} /></div>
+      <div className="eb-foot">
         {!c.thread.length && <div className="bd-chips">{['What should I study today?', 'Explain photosynthesis simply', 'Give me a quick quiz question'].map(s =>
           <button key={s} type="button" className="chip" onClick={() => c.ask(s)}>{s}</button>)}</div>}
+        <AskBar c={c} placeholder='Ask Eddie a doubt, or "what should I study?"' />
+        {c.note && <div className="bd-note">{c.note}</div>}
       </div>
     </section>
   )

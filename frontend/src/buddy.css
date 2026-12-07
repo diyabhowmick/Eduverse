@@ -61,7 +61,47 @@
   .bd-head{padding-right:62px}.bd-head span{display:block;margin:2px 0 0;font-size:11px}.bd-bubble{margin-right:0}
   .bd-note,.bd-chips{padding-left:0}
 }
-@media (prefers-reduced-motion:reduce){.buddy *{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.buddy *,.ebox *,.ebox-pill *{animation:none!important}}
+
+/* ---- Eddie's chat box on Home (EddieBuddy.jsx), opened from the Eddie on the ledge: a panel at the bottom right,
+   maximised to the whole window less a margin, minimised to a pill above the ledge; on a phone a full-height sheet.
+   Every size is set from the viewport, so nothing in it is clipped at 1440, 1280 or 390. ---- */
+.ebox{position:fixed;z-index:45;right:24px;bottom:24px;width:min(420px,calc(100vw - 48px));height:min(640px,calc(100dvh - 48px));
+  display:flex;flex-direction:column;border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--ink);
+  box-shadow:var(--elev-3,0 24px 60px -20px rgba(16,18,24,.35));overflow:hidden;animation:rd-in .25s cubic-bezier(.2,.9,.3,1.1);transform-origin:bottom right}
+.ebox.max{left:0;right:0;top:0;bottom:0;margin:auto;width:min(980px,calc(100vw - 48px));height:calc(100dvh - 48px);
+  box-shadow:0 0 0 100vmax rgba(10,12,16,.45),var(--elev-3,0 24px 60px -20px rgba(16,18,24,.35))}   /* the page dims behind it, as behind a sheet */
+.eb-head{flex:none;display:flex;align-items:center;gap:10px;padding:12px 12px 12px 14px;border-bottom:1px solid var(--line);
+  background:radial-gradient(120% 160% at 0% 0%,var(--red-soft) 0%,transparent 55%),var(--bg)}
+.eb-face{flex:none;display:grid;place-items:center;width:44px;height:46px}
+.eb-who{flex:1;min-width:0}
+.eb-who b{display:block;font-size:16px;color:var(--ink)}
+.eb-who span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12.5px;color:var(--ink-3)}
+.eb-win{display:flex;gap:6px;padding-left:8px;margin-left:2px;border-left:1px solid var(--line)}
+.eb-head .bd-icon{width:36px;height:36px}
+.eb-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:10px;padding:14px 16px 6px}
+.eb-body .bd-thread{max-height:none;flex:1 1 auto;min-height:0}
+.eb-body .bd-bubble{flex:none;max-height:42%;overflow-y:auto;font-size:15px}
+.ebox.max .eb-body,.ebox.max .eb-foot{width:min(760px,100%);margin:0 auto}
+.ebox.max .bd-m{font-size:14.5px}
+.eb-foot{flex:none;display:grid;gap:8px;padding:8px 16px 16px}
+.eb-foot .bd-chips,.eb-foot .bd-note{padding-left:0;margin:0}
+.ebox-pill{position:fixed;z-index:45;right:24px;bottom:156px;   /* above the ledge's mic, which rides up to 142px from the bottom at the end of the page */
+  display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 16px 0 8px;
+  border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);font:inherit;font-weight:650;cursor:pointer;
+  box-shadow:var(--elev-2,0 8px 22px -8px rgba(16,18,24,.3))}
+.ebox-pill:hover{border-color:var(--line-2)}
+.ebox-pill:focus-visible,.ebox .bd-icon:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.ebox-live{width:8px;height:8px;border-radius:50%;background:var(--ok,#1F7A4D);animation:bd-blink 1s steps(2) infinite}
+@media (max-width:900px){
+  /* a phone: a full-height sheet over the tab bar; maximise has nothing to add */
+  .ebox,.ebox.max{left:0;right:0;top:0;bottom:0;width:auto;height:100dvh;margin:0;border:0;border-radius:0;z-index:55;transform-origin:bottom center}
+  .eb-max{display:none}
+  .eb-head{padding-top:calc(10px + env(safe-area-inset-top))}
+  .eb-body{padding:12px 14px 4px}
+  .eb-foot{padding:8px 14px calc(14px + env(safe-area-inset-bottom))}
+  .ebox-pill{right:14px;bottom:calc(206px + env(safe-area-inset-bottom))}   /* above the ledge's mic, 146-194px up */
+}
 /* Eddie in the reader: sits at the bottom right of the page */
 .reddie{position:fixed;right:364px;bottom:18px;z-index:40;display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none}
 .reddie>*{pointer-events:auto}
