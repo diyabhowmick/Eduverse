@@ -158,6 +158,16 @@ def test_saved_explanations_take_the_same_dates(w):
     assert len(w.get("/api/student/study/saved")) == 2
 
 
+@world
+def test_the_readers_chapter_panel_loads(w):
+    # chapter_view called list_saved(book_id, chapter, db, me) by position; once list_saved took since and until, the
+    # session landed in since and the reader's Notes, Saved and Mistakes tabs got a 500, so they stayed empty.
+    w.note(0, section="c2-s2.3"); w.note(0, kind="highlight", section="c2-s2.3")
+    w.db.add(SavedExplanation(user_id=w.me.id, explanation_id=0, book_id=w.book.id, chapter=2, path=[], created_at=datetime.utcnow())); w.db.commit()
+    d = w.get("/api/student/study/chapter", book_id=w.book.id, chapter=2)
+    assert sorted(n["kind"] for n in d["notes"]) == ["highlight", "note"] and len(d["saved"]) == 1 and d["mistakes"] == []
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for t in tests:

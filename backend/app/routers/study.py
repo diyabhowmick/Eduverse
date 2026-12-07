@@ -467,7 +467,7 @@ def answer(body: FixIn, db: Session = Depends(get_db), me=Depends(student)):
 def chapter_view(book_id: int, chapter: int, db: Session = Depends(get_db), me=Depends(student)):
     _owned_book(db, me, book_id)
     notes = db.query(Note).filter(Note.user_id == me.id, Note.book_id == book_id, Note.chapter == chapter).order_by(Note.created_at.desc()).all()
-    saved = list_saved(book_id, chapter, db, me)
+    saved = list_saved(book_id, chapter, db=db, me=me)   # by name: since and until sit between them
     ms = db.query(Mistake).filter(Mistake.user_id == me.id, Mistake.book_id == book_id, Mistake.status == "open", Mistake.chapter == str(chapter)).all()
     get = _questions(db, ms)
     return {"notes": [note_out(n) for n in notes], "saved": saved, "mistakes": [mistake_out(m, get(m)) for m in ms]}
