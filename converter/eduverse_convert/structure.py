@@ -458,7 +458,7 @@ def build(raw):
                         # caption whose figure comes later: keep for pairing
                         pass
                 m = SEC_RE.match(t) if not el.get("drawings") else None
-                if m and (el["style"] in HEADING_STYLES or len(t) < 80) and int(m.group(1)) == n:
+                if m and (el["style"] in HEADING_STYLES or reads_as_title(m.group(4))) and int(m.group(1)) == n:
                     box = None; list_block = None
                     num = ".".join(g for g in m.groups()[:3] if g)
                     lvl = 3 if m.group(3) else 2

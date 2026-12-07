@@ -11,7 +11,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # converter/, so the package imports
 
-from eduverse_convert.structure import chapter_starts, reads_as_title  # noqa: E402
+from eduverse_convert.structure import build, chapter_starts, reads_as_title  # noqa: E402
 
 
 def p(text, page, style="EVBody"):
@@ -119,6 +119,41 @@ def test_two_chapters_on_one_page_both_survive():
     # walking back would put chapter 2's start inside chapter 1; it starts at its own first section instead
     items = [p("1.1 Units", 5, "EVH2"), p("Text.", 5), p("2.1 Motion", 5, "EVH2"), p("Text.", 5)]
     assert chapter_starts(items, []) == [(1, 0), (2, 2)]
+
+
+# ---- the same rule one level down: section headings inside a chapter (build) ----
+
+def chapter_two(*lines):
+    """A two-chapter book; the given lines sit in chapter 2 after its opener and first section. Returns chapter 2."""
+    raw = [p("Measurement", 5, "EVH1"), p("1.1 Unit Systems", 5, "EVH2"), p("Text.", 5),
+           p("Motion", 18, "EVH1"), p("2.1 Rest and Motion", 18, "EVH2"), p("Some body text.", 18)] + list(lines)
+    book, _ = build(raw)
+    return next(c for c in book["chapters"] if c["number"] == 2)
+
+
+def section_numbers(ch):
+    return [s["number"] for s in ch["sections"] if s["number"]]
+
+
+def body_text(ch):
+    return [b["text"] for b in ch["blocks"] if b["type"] == "paragraph"]
+
+
+def test_body_sentence_with_a_section_number_stays_in_the_body():
+    ch = chapter_two(p("2.4 m/s is the SI unit of speed.", 19))
+    assert section_numbers(ch) == ["2.1"]
+    assert any("2.4 m/s is the SI unit of speed." in t for t in body_text(ch)), body_text(ch)
+
+
+def test_numbered_title_in_body_style_is_a_section():
+    ch = chapter_two(p("2.4 Speed and Velocity", 19), p("Speed is distance over time.", 19))
+    assert section_numbers(ch) == ["2.1", "2.4"]
+    assert ch["sections"][-1]["title"] == "Speed and Velocity"
+
+
+def test_heading_style_makes_a_section_whatever_its_tail():
+    ch = chapter_two(p("2.4 speed and velocity.", 19, "EVH2"))
+    assert section_numbers(ch) == ["2.1", "2.4"]
 
 
 if __name__ == "__main__":
