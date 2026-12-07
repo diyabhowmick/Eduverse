@@ -1,7 +1,7 @@
 """Notebook, saved explanations, Mistake book and Revise for a learner. Everything here is private:
 every query is filtered by the signed-in learner, and nothing is shared with anyone else."""
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
@@ -11,6 +11,7 @@ from ..db import get_db, SessionLocal
 from ..models import Book, ChapterQuestion, Explanation, Mistake, Note, Question, ReviewCard, SavedExplanation
 from ..storage import get_storage
 from .. import hardening as H
+from .. import content as C
 from .. import study as S
 from .student import student, owned_ids
 
@@ -27,6 +28,41 @@ def _owned_book(db, me, book_id):
 
 def _book_titles(db, ids) -> dict:
     return {b.id: b.title for b in db.query(Book).filter(Book.id.in_([i for i in ids if i] or [0]))}
+
+
+def _window(col, since: str, until: str) -> list:
+    """since and until are days (YYYY-MM-DD), both included. They filter in the query: the lists are capped, so filtering
+    afterwards would drop older rows from the counts without a word."""
+    out = []
+    for name, v, shift in (("since", since, 0), ("until", until, 1)):
+        if not v:
+            continue
+        try:
+            d = datetime.strptime(v, "%Y-%m-%d") + timedelta(days=shift)
+        except ValueError:
+            raise HTTPException(422, f"{name} must be a date, YYYY-MM-DD")
+        out.append(col >= d if shift == 0 else col < d)
+    return out
+
+
+def _topic_titles(db, keys) -> dict:
+    """(book_id, chapter, section id) -> the section's printed number and title ("2.3 Distance and displacement"); for a
+    section without a number, the unit's title and the section's ("Motion: Introduction"); with no section, the unit's
+    title. Read from the book's own contents."""
+    out = {}
+    for bid in {k[0] for k in keys}:
+        bk = db.get(Book, bid)
+        try:
+            chs = C.load_ro(bk, C.reader_key(bk)).get("chapters", []) if bk and C.reader_key(bk) else []
+        except Exception:
+            chs = []
+        for k in (k for k in keys if k[0] == bid):
+            c = next((c for c in chs if c.get("number") == k[1]), None)
+            sec = next((x for x in (c or {}).get("sections", []) if x.get("id") == k[2]), None)
+            unit = (c or {}).get("title") or (f"Unit {k[1]}" if k[1] is not None else "")
+            out[k] = (f'{sec["number"]} {sec["title"]}'.strip() if sec and sec.get("number")
+                      else f'{unit}: {sec["title"]}' if sec and sec.get("title") else unit)
+    return out
 
 
 # ---------------- notes, highlights, voice ----------------
@@ -58,22 +94,41 @@ def _clean_tags(tags):
 
 
 @router.get("/notes")
-def list_notes(book_id: int | None = None, chapter: int | None = None, kind: str = "", tag: str = "", q: str = "", limit: int = 300,
-               db: Session = Depends(get_db), me=Depends(student)):
-    qry = db.query(Note).filter(Note.user_id == me.id)
-    if book_id: qry = qry.filter(Note.book_id == book_id)
-    if chapter is not None: qry = qry.filter(Note.chapter == chapter)
-    if kind in ("note", "highlight", "voice"): qry = qry.filter(Note.kind == kind)
+def list_notes(book_id: int | None = None, chapter: int | None = None, section: str | None = None, kind: str = "", tag: str = "", q: str = "",
+               since: str = "", until: str = "", limit: int = 300, db: Session = Depends(get_db), me=Depends(student)):
+    # scope: the dates and the search. The counts (kinds, books, topics) are over the scope, whatever kind, book, topic or
+    # tag is picked, so picking one does not zero the others.
+    scope = db.query(Note).filter(Note.user_id == me.id, *_window(Note.created_at, since, until))
     if q.strip():
         like = f"%{q.strip()[:80]}%"
-        qry = qry.filter(or_(Note.body.ilike(like), Note.quote.ilike(like), Note.transcript.ilike(like)))
+        scope = scope.filter(or_(Note.body.ilike(like), Note.quote.ilike(like), Note.transcript.ilike(like)))
+    qry = scope
+    if book_id: qry = qry.filter(Note.book_id == book_id)
+    if chapter is not None: qry = qry.filter(Note.chapter == chapter)
+    if section is not None: qry = qry.filter(Note.section == section)   # "section=" alone: the notes in no section
+    if kind in ("note", "highlight", "voice"): qry = qry.filter(Note.kind == kind)
     rows = qry.order_by(Note.created_at.desc()).limit(min(limit, 500)).all()
+    want = tag.lower().lstrip("#")
     if tag:
-        rows = [n for n in rows if tag.lower().lstrip("#") in (n.tags or [])]
+        rows = [n for n in rows if want in (n.tags or [])]
     titles = _book_titles(db, {n.book_id for n in rows})
     tags = sorted({t for (ts,) in db.query(Note.tags).filter(Note.user_id == me.id) for t in (ts or [])})
-    return {"notes": [note_out(n, titles) for n in rows], "tags": tags,
-            "books": [{"id": k, "title": v} for k, v in _book_titles(db, {b for (b,) in db.query(Note.book_id).filter(Note.user_id == me.id).distinct()}).items()]}
+    carded = {r for (r,) in db.query(ReviewCard.ref_id).filter(ReviewCard.user_id == me.id, ReviewCard.kind == "note")}
+    facet = scope.with_entities(Note.kind, Note.book_id, Note.chapter, Note.section).all()
+    kinds, per_book, per_topic = {"note": 0, "highlight": 0, "voice": 0}, {}, {}
+    for k, b, ch, sec in facet:
+        kinds[k] = kinds.get(k, 0) + 1
+        per_book[b] = per_book.get(b, 0) + 1
+        if b:
+            per_topic[(b, ch, sec or "")] = per_topic.get((b, ch, sec or ""), 0) + 1
+    names = _topic_titles(db, list(per_topic))
+    topics = [{"book_id": b, "chapter": ch, "section": sec, "title": names[(b, ch, sec)], "count": n} for (b, ch, sec), n in per_topic.items()]
+    # notes that match every filter and have never been made into a revision card (cards/from-note makes them)
+    uncarded = sum(1 for i, ts in qry.with_entities(Note.id, Note.tags) if i not in carded and (not tag or want in (ts or [])))
+    return {"notes": [{**note_out(n, titles), "carded": n.id in carded} for n in rows], "tags": tags,
+            "books": [{"id": k, "title": v, "count": per_book.get(k, 0)}
+                      for k, v in _book_titles(db, {b for (b,) in db.query(Note.book_id).filter(Note.user_id == me.id).distinct()}).items()],
+            "topics": sorted(topics, key=lambda t: (-t["count"], t["title"])), "kinds": kinds, "uncarded": uncarded}
 
 
 @router.post("/notes")
@@ -202,8 +257,8 @@ def saved_out(s: SavedExplanation, e: Explanation | None, titles=None):
 
 
 @router.get("/saved")
-def list_saved(book_id: int | None = None, chapter: int | None = None, db: Session = Depends(get_db), me=Depends(student)):
-    q = db.query(SavedExplanation).filter(SavedExplanation.user_id == me.id)
+def list_saved(book_id: int | None = None, chapter: int | None = None, since: str = "", until: str = "", db: Session = Depends(get_db), me=Depends(student)):
+    q = db.query(SavedExplanation).filter(SavedExplanation.user_id == me.id, *_window(SavedExplanation.created_at, since, until))
     if book_id: q = q.filter(SavedExplanation.book_id == book_id)
     if chapter is not None: q = q.filter(SavedExplanation.chapter == chapter)
     rows = q.order_by(SavedExplanation.created_at.desc()).limit(500).all()
