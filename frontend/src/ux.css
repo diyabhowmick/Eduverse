@@ -200,6 +200,19 @@ body[data-immersive] .main{padding-bottom:0}
 .spage.night{background:#121417;color:#D9DCE2}
 .spage.night .kw{background:#3A2E14;color:#FF8A91}
 .spage.night .box,.spage.night .eq{background:#1A1D22;border-color:#2C3038}
+/* Each look restates the colour tokens of the theme it matches: Warm paper the light theme's, Night the dark theme's.
+   Tokens resolve on the page root, so in the dark app a Warm page kept the dark theme's panels and light ink (the end
+   of unit panel and its heading vanished, the key words were blank), and in the light app a Night page kept the light
+   theme's. The --primary-* tokens too: the student portal's primary button reads them, and they also resolve on the
+   root. The values are the themes' own, so light + Warm and dark + Night are unchanged. color-scheme does the same
+   for the native controls (the unit list's options). */
+.spage.warm{color-scheme:light;color:#2B2620;--bg:#FFFFFF;--panel:#E8E0D0;--line:#DCD3C1;--line-2:#CEC4B0;--ink:#1A1714;--ink-2:#55504A;--ink-3:#67615A;
+  --red:#9E1B20;--red-ink:#7A1016;--red-soft:#FDECEE;--red-rgb:158,27,32;--on-red:#FFFFFF;
+  --primary-bg:#1A1714;--primary-edge:#1A1714;--primary-ink:#FFFFFF;--primary-hover:#55504A}
+.spage.night{color-scheme:dark;--bg:#221E18;--panel:#2B261F;--line:rgba(255,255,255,.07);--line-2:rgba(255,255,255,.12);--ink:#F5F1EA;--ink-2:#C6BDAF;--ink-3:#A79E92;
+  --red:#E0605A;--red-ink:#F2A09B;--red-soft:#3A1C19;--red-rgb:224,96,90;--on-red:#1A1410;
+  --primary-bg:#F5F1EA;--primary-edge:#F5F1EA;--primary-ink:#221E18;--primary-hover:#C6BDAF}
+.spage.warm .hl-yellow{background:#FFF1B8}.spage.warm .hl-red{background:#FFE0E3}.spage.warm .hl-green{background:#DDF5E8}.spage.warm .hl-blue{background:#E2EBFF}
 .rbar{display:none;position:sticky;top:0;z-index:3;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg)}
 .rbar select{flex:1;min-width:0}
 .rtools{display:flex;gap:6px;align-items:center;margin-left:auto}
