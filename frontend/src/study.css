@@ -71,8 +71,8 @@ mark.uhl{color:inherit;border-radius:3px;padding:0 1px;cursor:pointer;animation:
 .nb-dot.k-all{background:#1A1714}.nb-dot.k-note{background:#B8935A}.nb-dot.k-highlight{background:#9E1B20}.nb-dot.k-voice{background:#5E7F96}.nb-dot.k-saved{background:#6E8F7D}
 [data-theme=dark] .nb-dot.k-all{background:#F5F1EA}[data-theme=dark] .nb-dot.k-highlight{background:#E0605A}
 .nb-all{border:0;background:none;font:inherit;font-size:12.5px;font-weight:600;color:var(--ink-2);cursor:pointer;padding:6px 8px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line-2)}
-.nb-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;background:var(--panel);border-radius:9px;padding:3px}
-.nb-seg button{border:0;background:none;border-radius:7px;padding:6px 0;font:inherit;font-size:11.5px;color:var(--ink-2);cursor:pointer;white-space:nowrap}
+.nb-seg{display:flex;gap:2px;background:var(--panel);border-radius:9px;padding:3px}   /* sized to the words: "Since 1 Oct" is the longest */
+.nb-seg button{flex:1 1 auto;border:0;background:none;border-radius:7px;padding:6px 4px;font:inherit;font-size:11.5px;color:var(--ink-2);cursor:pointer;white-space:nowrap}
 .nb-seg button.on{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:var(--elev-1)}
 .nb-dates{display:flex;align-items:center;gap:6px;margin-top:9px;font-size:12px;color:var(--ink-3)}
 .nb-date{position:relative;flex:1;border:1px solid var(--line-2);border-radius:8px;padding:6px 9px;font-size:12.5px;color:var(--ink);background:var(--bg);cursor:pointer}

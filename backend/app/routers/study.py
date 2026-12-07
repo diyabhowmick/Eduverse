@@ -30,15 +30,20 @@ def _book_titles(db, ids) -> dict:
     return {b.id: b.title for b in db.query(Book).filter(Book.id.in_([i for i in ids if i] or [0]))}
 
 
+# Every student is in India and no user or school stores a timezone, so a student's day runs from midnight IST. Times
+# are stored as UTC without a zone, so IST midnight is 18:30 UTC the day before.
+IST = timedelta(hours=5, minutes=30)
+
+
 def _window(col, since: str, until: str) -> list:
-    """since and until are days (YYYY-MM-DD), both included. They filter in the query: the lists are capped, so filtering
-    afterwards would drop older rows from the counts without a word."""
+    """since and until are days in IST (YYYY-MM-DD), both included. They filter in the query: the lists are capped, so
+    filtering afterwards would drop older rows from the counts without a word."""
     out = []
     for name, v, shift in (("since", since, 0), ("until", until, 1)):
         if not v:
             continue
         try:
-            d = datetime.strptime(v, "%Y-%m-%d") + timedelta(days=shift)
+            d = datetime.strptime(v, "%Y-%m-%d") + timedelta(days=shift) - IST
         except ValueError:
             raise HTTPException(422, f"{name} must be a date, YYYY-MM-DD")
         out.append(col >= d if shift == 0 else col < d)

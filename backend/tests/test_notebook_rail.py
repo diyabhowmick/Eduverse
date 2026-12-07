@@ -8,7 +8,7 @@ Run either way, from the repository root or from backend/:
 """
 import os
 import sys
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # backend/, so "app" imports
 
@@ -70,8 +70,15 @@ def world(fn):
     return run
 
 
+IST = timedelta(hours=5, minutes=30)
+
+
+def ist_today():
+    return (datetime.utcnow() + IST).date()
+
+
 def day(days_ago):
-    return (date.today() - timedelta(days=days_ago)).isoformat()
+    return (ist_today() - timedelta(days=days_ago)).isoformat()
 
 
 @world
@@ -88,6 +95,20 @@ def test_dates_filter_the_notes_and_the_counts(w):
 def test_until_includes_the_whole_day(w):
     w.note(0)
     assert len(w.get("/api/student/study/notes", until=day(0))["notes"]) == 1
+
+
+@world
+def test_a_note_saved_at_half_past_midnight_in_india_is_today(w):
+    # 00:30 IST today is 19:00 UTC yesterday: by UTC days it is yesterday's note, for the student it is today's
+    n = w.note(0)
+    n.created_at = datetime.combine(ist_today(), datetime.min.time()) + timedelta(minutes=30) - IST
+    w.db.commit()
+    assert len(w.get("/api/student/study/notes", since=day(0), until=day(0))["notes"]) == 1
+    assert len(w.get("/api/student/study/notes", until=day(1))["notes"]) == 0
+    # and 23:30 IST the day before is still yesterday's
+    n.created_at -= timedelta(hours=1); w.db.commit()
+    assert len(w.get("/api/student/study/notes", since=day(0))["notes"]) == 0
+    assert len(w.get("/api/student/study/notes", until=day(1))["notes"]) == 1
 
 
 @world

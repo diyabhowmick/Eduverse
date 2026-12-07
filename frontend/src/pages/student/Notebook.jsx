@@ -7,17 +7,22 @@ import { Composer, Player, Tags } from '../../Study'
 // Every note, highlight, voice note and saved explanation from every book, private to the learner. A quiet rail of
 // filters on the left, the notes on the right.
 const KINDS = [['', 'All'], ['note', 'Notes'], ['highlight', 'Highlights'], ['voice', 'Voice'], ['saved', 'Saved']]
-const RANGES = [['any', 'Any'], ['7', '7 days'], ['30', '30 days'], ['term', 'Term']]
-const iso = d => d.toLocaleDateString('en-CA')   // YYYY-MM-DD, local
-const ago = n => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d) }
-// Tamil Nadu's three terms begin in June, October and January; "Term" is the one we are in
-const termStart = () => { const d = new Date(), m = d.getMonth(); return iso(new Date(d.getFullYear(), m >= 9 ? 9 : m >= 5 ? 5 : 0, 1)) }
-const short = s => s ? new Date(s + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : ''
+// Days are Indian days, whatever the device's clock is set to: the API cuts its date window at midnight IST, so the
+// "7 days" filter and the This week group count the same days. A day is a 'YYYY-MM-DD' string.
+const IST = 'Asia/Kolkata'
+const istDay = t => new Date(t).toLocaleDateString('en-CA', { timeZone: IST })
+const today = () => istDay(Date.now())
+const ago = n => { const d = new Date(today() + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10) }
+const short = s => s ? new Date(s + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : ''
+// Tamil Nadu's three terms begin in June, October and January; no school stores its own dates, so this is a guess, and
+// the button says the date it starts from ("Since 1 Oct") instead of claiming to know the term
+const termStart = () => { const [y, m] = today().split('-').map(Number); return `${y}-${m >= 10 ? '10' : m >= 6 ? '06' : '01'}-01` }
+const ranges = () => [['any', 'Any'], ['7', '7 days'], ['30', '30 days'], ['term', 'Since ' + short(termStart())]]
 
 const LABEL = { note: 'Note', highlight: 'Highlight', voice: 'Voice', saved: 'Saved' }
-const daysAgo = d => { const t = new Date(d + (String(d).endsWith('Z') ? '' : 'Z')); const a = new Date(); a.setHours(0, 0, 0, 0); const b = new Date(t); b.setHours(0, 0, 0, 0)
-  return [Math.round((a - b) / 86400000), t] }
-const age = d => { const [n, t] = daysAgo(d); return n < 1 ? 'Today' : n < 2 ? 'Yesterday' : n < 7 ? `${n} days ago` : t.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) }
+const daysAgo = d => { const t = new Date(d + (String(d).endsWith('Z') ? '' : 'Z'))   // stored times are UTC
+  return [Math.round((Date.parse(today()) - Date.parse(istDay(t))) / 86400000), t] }
+const age = d => { const [n, t] = daysAgo(d); return n < 1 ? 'Today' : n < 2 ? 'Yesterday' : n < 7 ? `${n} days ago` : t.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: IST }) }
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 const secNo = n => (n.section || '').match(/-s([\d.]+)$/)?.[1]
 const GROUPS = [[7, 'This week'], [30, 'This month'], [Infinity, 'Earlier']]
@@ -60,8 +65,8 @@ function WallCard({ it, onOpen, onCard, onDelete, onUnsave, onSaved }) {
 }
 
 function DateField({ label, value, empty, max, onChange }) {
-  return <label className="nb-date"><span>{value ? (value === iso(new Date()) ? 'today' : short(value)) : empty}</span>
-    <input type="date" aria-label={label} value={value} max={max || iso(new Date())} onChange={e => onChange(e.target.value)} /></label>
+  return <label className="nb-date"><span>{value ? (value === today() ? 'today' : short(value)) : empty}</span>
+    <input type="date" aria-label={label} value={value} max={max || today()} onChange={e => onChange(e.target.value)} /></label>
 }
 
 export default function Notebook() {
@@ -125,10 +130,10 @@ export default function Notebook() {
           <span>Filters{active > 0 && <em>{active} on</em>}</span><i className="nb-chev"><Icon n="right" s={16} /></i></button>
         <section className="nb-pan">
           <h2 className="nb-cap">When you saved it</h2>
-          <div className="nb-seg" role="group" aria-label="When you saved it">{RANGES.map(([r, l]) =>
+          <div className="nb-seg" role="group" aria-label="When you saved it">{ranges().map(([r, l]) =>
             <button key={r} type="button" className={range === r ? 'on' : ''} aria-pressed={range === r} onClick={() => pickRange(r)}>{l}</button>)}</div>
           <div className="nb-dates"><DateField label="From" value={since} empty="the start" max={until} onChange={v => { setSince(v); setRange('custom') }} />
-            <span>to</span><DateField label="To" value={until || iso(new Date())} empty="today" onChange={v => { setUntil(v === iso(new Date()) ? '' : v); setRange('custom') }} /></div>
+            <span>to</span><DateField label="To" value={until || today()} empty="today" onChange={v => { setUntil(v === today() ? '' : v); setRange('custom') }} /></div>
         </section>
         {topics.length > 0 && <section className="nb-pan">
           <h2 className="nb-cap">Topics</h2>
