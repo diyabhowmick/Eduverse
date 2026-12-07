@@ -20,6 +20,9 @@
   --ink:#1A1714; --ink-2:#55504A;
   --ink-3:#67615A;               /* 6.11:1 on the white page, 5.77:1 on the cards, 5.37:1 on the chrome (the old #7D838F was 3.81:1 on white) */
   --red:#9E1B20; --red-ink:#7A1016; --red-soft:#FDECEE;   /* white on #9E1B20 is 7.98:1 */
+  /* right and caution as text, each with a dark value below: one hue, the lightness moved per theme (one value for both
+     grounds lands in a muddy middle). Worst case on the page, cards, chrome and its own -soft: 5.71:1 and 5.17:1 */
+  --ok-ink:#1E6B34; --warn-ink:#8A5A00;
   --red-rgb:158,27,32;           /* --red again, as numbers: the flat rgba() tint a browser without color-mix falls back to.
                                     Keep the two together */
   --accent:#E0212F;              /* small live accents only, never a surface: white on it is 4.74:1 */
@@ -52,6 +55,7 @@
   --ink:#F5F1EA; --ink-2:#C6BDAF; --ink-3:#A79E92;          /* --ink-3 is 6.27:1 on --bg */
   --line:rgba(255,255,255,.07); --line-2:rgba(255,255,255,.12);
   --red:#E0605A; --red-ink:#F2A09B; --red-soft:#3A1C19;     /* 4.73:1 as text on --bg; #C3403A was 3.25:1 */
+  --ok-ink:#8FD3A4; --warn-ink:#F2C26B;                     /* worst case 8.15:1 and 8.68:1 (on their -soft) */
   --red-rgb:224,96,90;
   --on-red:#1A1410;              /* dark ink on the red, never white: 5.20:1 (on #C3403A it was 3.57:1) */
   --card-elev:0 0 0 1px rgba(255,255,255,.06),0 1px 2px rgba(0,0,0,.35),0 6px 16px -8px rgba(0,0,0,.5);

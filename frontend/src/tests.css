@@ -34,16 +34,15 @@
 .tr-score{font-size:24px;font-weight:700}.tr-score small{font-size:14px;color:var(--ink-3);font-weight:400}
 .tr-secs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .tr-secs span{font-size:12.5px;padding:4px 10px;border-radius:20px;background:var(--panel)}
-.tr-secs .ok{background:#E6F4EA;color:#1E6B34}.tr-secs .no{background:var(--red-soft);color:var(--red-ink)}.tr-secs .mid{background:#FFF4E0;color:#8A5A00}
-[data-theme=dark] .tr-secs .ok{background:#16301F;color:#8FD3A4}[data-theme=dark] .tr-secs .mid{background:#33270F;color:#F2C26B}
+.tr-secs .ok{background:var(--ok-soft);color:var(--ok-ink)}.tr-secs .no{background:var(--red-soft);color:var(--red-ink)}.tr-secs .mid{background:var(--warn-soft);color:var(--warn-ink)}
 .tr-q{border:1px solid var(--line);border-radius:14px;padding:14px}
 .tr-qt{font-weight:700;margin-bottom:10px;font-size:15px}
 .tr-opts{display:grid;gap:6px}
 .tr-opts span{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);font-size:14px}
 .tr-opts span b{width:24px;text-align:center;flex:none;color:var(--ink-3)}
 .tr-opts em{margin-left:auto;font-style:normal;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
-.tr-opts .yours{border-color:var(--red);background:var(--red-soft)}.tr-opts .yours em{color:var(--red)}
-.tr-opts .right{border-color:#2E9B57;background:#E6F4EA}.tr-opts .right em{color:#1E6B34}
+.tr-opts .yours{border-color:var(--red);background:var(--red-soft)}.tr-opts .yours em{color:var(--red-ink)}   /* on its own red tint: --red was 4.40:1 in dark */
+.tr-opts .right{border-color:#2E9B57;background:var(--ok-soft)}.tr-opts .right em{color:var(--ok-ink)}   /* was a light green in both themes: in dark the option's own light text vanished on it */
 [data-theme=dark] .tr-opts .right{background:#16301F}
 .tr-acts{display:flex;flex-wrap:wrap;gap:8px}.tr-acts .btn{display:inline-flex;align-items:center;gap:6px}
 .rq-list{display:flex;flex-direction:column;gap:8px}
@@ -53,8 +52,7 @@
 .rq.ok .rq-mark{background:#2E9B57}.rq.no .rq-mark{background:var(--red)}
 .rq-t{flex:1;min-width:0}
 .rq-b{padding:0 14px 12px 46px;display:flex;flex-direction:column;gap:6px;font-size:14px}
-.good{color:#1E6B34}.bad{color:var(--red)}
-[data-theme=dark] .good{color:#8FD3A4}
+.good{color:var(--ok-ink)}.bad{color:var(--red)}
 .chap-test{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .chap-test .eddie-svg .ed-float{animation:ed-breathe 4.2s ease-in-out infinite}
 .spage .flash{animation:flash 2.4s ease-out}
@@ -68,7 +66,7 @@
 .tq-o{margin:0;padding:0;list-style:none;display:grid;gap:4px}
 .tq-o li{display:flex;gap:8px;padding:6px 9px;border-radius:8px;background:var(--panel);font-size:14px}
 .tq-o li span{font-weight:700;color:var(--ink-3);text-transform:uppercase}
-.tq-o li.right{background:#E6F4EA;color:#1E6B34;font-weight:700}[data-theme=dark] .tq-o li.right{background:#16301F;color:#8FD3A4}
+.tq-o li.right{background:var(--ok-soft);color:var(--ok-ink);font-weight:700}
 .tq-a{font-size:14px}
 .tq-src{font-size:13px;color:var(--ink-2);background:var(--panel);border-radius:8px;padding:8px 10px}
 .tq-fig{max-width:260px;max-height:150px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px}
@@ -83,7 +81,7 @@
 .ct-opt.badopt{border-color:var(--red);background:var(--red-soft)}
 .ct-opt:disabled{cursor:default;opacity:1;color:var(--ink)}
 [data-theme=dark] .ct-opt.good{background:#16301F}
-.tr-fixed{display:inline-flex;align-items:center;gap:6px;color:#1E6B34;font-weight:700;padding:8px 4px}
+.tr-fixed{display:inline-flex;align-items:center;gap:6px;color:var(--ok-ink);font-weight:700;padding:8px 4px}   /* was #1E6B34 in both themes: 2.53:1 in dark */
 .tr-later{color:var(--ink-3);padding:8px 4px;font-size:13.5px}
 em.why{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:10px;margin-right:8px;background:var(--panel);color:var(--ink-3)}
 em.why.mistake{background:var(--red-soft);color:var(--red-ink)}
