@@ -17,7 +17,7 @@
 .ct-fig{margin:0 0 14px;text-align:center}.ct-fig img{max-width:100%;max-height:240px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px}
 .ct-fig figcaption{font-size:12.5px;color:var(--ink-3);margin-top:4px}.ct-fig figcaption b{color:var(--red)}
 .ct-opts{display:grid;gap:10px}
-.ct-opt{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);font:inherit;font-size:15px;color:var(--ink);text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+.ct-opt{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--control,var(--bg));font:inherit;font-size:15px;color:var(--ink);text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
 .ct-opt:hover{border-color:var(--line-2)}
 .ct-opt.on{border-color:var(--red);background:var(--red-soft)}
 .ct-key{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--panel);font-weight:700;font-size:13px}
@@ -26,7 +26,7 @@
 .ct-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
 .ct-nav .btn{display:inline-flex;align-items:center;gap:4px}
 .ct-dots{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-.ct-dots button{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);font:inherit;font-size:12px;cursor:pointer;color:var(--ink-2)}
+.ct-dots button{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--line);background:var(--control,var(--bg));font:inherit;font-size:12px;cursor:pointer;color:var(--ink-2)}
 .ct-dots .done{background:var(--panel);border-color:var(--line-2);color:var(--ink)}.ct-dots .cur{border-color:var(--red);color:var(--red);font-weight:700}
 .tr{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
 .tr-head{display:flex;gap:22px;align-items:center;padding:20px 24px}

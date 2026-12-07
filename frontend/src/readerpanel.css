@@ -70,6 +70,6 @@
 .rp-at{font-size:11.5px;font-weight:700;color:var(--ink-3)}
 .rp-q b{font-weight:700;color:var(--ink)}
 .rp-chips{display:flex;flex-wrap:wrap;gap:6px}
-.rp-chip{padding:4px 12px;border:1px solid var(--line-2);border-radius:999px;background:var(--bg);cursor:pointer;
+.rp-chip{padding:4px 12px;border:1px solid var(--line-2);border-radius:999px;background:var(--control,var(--bg));cursor:pointer;
   font:inherit;font-size:13px;font-weight:600;color:var(--ink)}
 .rp-chip:hover,.rp-chip:focus-visible{border-color:var(--red);color:var(--red)}

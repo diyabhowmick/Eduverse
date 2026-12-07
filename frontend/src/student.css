@@ -123,7 +123,7 @@
 /* ---- key points from the reader (Recap.jsx): a button beside the words, there the whole time, and the side panel's
    This page / This topic tab. The button's row sits under the unit heading and then stays at the top as the book scrolls ---- */
 .pp-dock{position:sticky;top:12px;z-index:4;display:flex;justify-content:flex-end;margin:0 0 6px;pointer-events:none}
-.pp-btn{pointer-events:auto;border-radius:999px;background:var(--bg);box-shadow:var(--shadow-lift,0 4px 14px rgba(16,18,24,.12))}
+.pp-btn{pointer-events:auto;border-radius:999px;background:var(--control,var(--bg));box-shadow:var(--shadow-lift,0 4px 14px rgba(16,18,24,.12))}
 /* on a phone there is no margin for a floating button: it gets a strip of its own under the sticky chapter bar, the same
    colour, so the words scroll beneath both and none is covered */
 @media (max-width:1000px){.pp-dock{top:61px;margin:0 -18px 10px;padding:6px 12px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
@@ -233,7 +233,7 @@ a.hb-item:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .you-sure{margin:2px 12px 8px;padding:12px 14px;border-radius:12px;background:var(--panel)}
 .you-sure p{margin:0 0 10px;font-size:13.5px;line-height:1.5;color:var(--ink)}
 .you-sure>div{display:flex;flex-wrap:wrap;gap:8px}
-.you-sure .btn{min-height:40px;padding:8px 14px;border:1px solid var(--line-2);border-radius:10px;background:var(--bg);font-weight:600;color:var(--ink)}
+.you-sure .btn{min-height:40px;padding:8px 14px;border:1px solid var(--line-2);border-radius:10px;background:var(--control,var(--bg));font-weight:600;color:var(--ink)}
 .you-sure .btn.danger{border-color:currentColor;color:#9E1B20}             /* on the panel: 7.5:1 */
 [data-theme=dark] .you-sure .btn.danger{color:#F2A09B}                     /* dark's --red-ink, on the dark panel */
 .you-msg{margin:4px 12px 6px;padding:10px 12px;border-radius:10px;background:var(--panel);font-size:13.5px;line-height:1.45;color:var(--ink)}

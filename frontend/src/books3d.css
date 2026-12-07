@@ -140,7 +140,7 @@
 .sx-card .sx-name{font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
 .sx-card .sx-meta{font-size:13px;color:var(--ink-3);margin-top:4px}
 .sx-card .sx-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
-.sx-card .sx-chips span{font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:var(--ink-2);background:var(--bg)}
+.sx-card .sx-chips span{font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:var(--ink-2);background:var(--control,var(--bg))}
 .sx-card .sx-go{position:absolute;right:16px;top:16px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--panel);color:var(--ink-2);transition:transform .35s cubic-bezier(.22,1,.36,1),background .2s,color .2s}
 .sx-card:hover .sx-go{transform:translateX(3px);background:var(--red);color:var(--on-red,#fff)}
 .sx-card.mine{border-color:var(--red)}
@@ -176,7 +176,7 @@
 .sx-cap .muted{font-size:12px}
 .sx-price{font-weight:800;color:var(--ink)}
 .sx-exams{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
-.sx-exams button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 14px;font:inherit;font-weight:700;font-size:13.5px;cursor:pointer;color:var(--ink-2);transition:all .25s}
+.sx-exams button{border:1px solid var(--line);background:var(--control,var(--bg));border-radius:999px;padding:7px 14px;font:inherit;font-weight:700;font-size:13.5px;cursor:pointer;color:var(--ink-2);transition:all .25s}
 .sx-exams button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 
 /* ---------------- store: one book up close ---------------- */

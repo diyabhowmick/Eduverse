@@ -20,7 +20,7 @@
 /* chips: filters and tabs that scroll sideways instead of being cut off */
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0 4px;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;scroll-snap-align:start;border:1px solid var(--line-2);background:var(--bg);color:var(--ink-2);border-radius:999px;padding:8px 15px;font-weight:600;font-size:calc(13.5px + var(--fs-step,0px));min-height:var(--tap,auto);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.chip{flex:none;scroll-snap-align:start;border:1px solid var(--line-2);background:var(--control,var(--bg));color:var(--ink-2);border-radius:999px;padding:8px 15px;font-weight:600;font-size:calc(13.5px + var(--fs-step,0px));min-height:var(--tap,auto);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
 .chip:hover{border-color:var(--ink-3);color:var(--ink)}
 .chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .chip em{font-style:normal;opacity:.65;font-weight:500}
@@ -89,7 +89,7 @@ body[data-immersive] .main{padding-bottom:0}
 .hello{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:18px}
 .hello h1{margin:0;font-size:28px;letter-spacing:-.03em}
 .hello .muted{font-size:calc(14px + var(--fs-step,0px))}
-.countdown{margin-left:auto;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:calc(13.5px + var(--fs-step,0px));font-weight:600;background:var(--bg);cursor:pointer;min-height:var(--tap,auto)}
+.countdown{margin-left:auto;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:calc(13.5px + var(--fs-step,0px));font-weight:600;background:var(--control,var(--bg));cursor:pointer;min-height:var(--tap,auto)}
 .countdown b{color:var(--red);font-size:15px}
 .hero{display:flex;gap:20px;align-items:center;padding:20px;border-radius:16px;text-decoration:none;color:inherit;
   background:linear-gradient(135deg,#1B1E25,#121418);color:#fff;box-shadow:var(--shadow-lift);position:relative;overflow:hidden}
@@ -122,7 +122,7 @@ body[data-immersive] .main{padding-bottom:0}
 .qhead .t{font-size:12px;color:var(--ink-3);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
 .qtext{font-size:16.5px;line-height:1.7}
 .opts{display:grid;gap:10px;margin:16px 0}
-.opt{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;padding:14px 16px;border:1.5px solid var(--line-2);border-radius:12px;background:var(--bg);cursor:pointer;font:inherit;color:inherit;min-height:56px;transition:border-color .12s,background .12s}
+.opt{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;padding:14px 16px;border:1.5px solid var(--line-2);border-radius:12px;background:var(--control,var(--bg));cursor:pointer;font:inherit;color:inherit;min-height:56px;transition:border-color .12s,background .12s}
 .opt:hover:not(:disabled){border-color:var(--ink-3)}
 .opt .k{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line-2);display:grid;place-items:center;font-weight:700;font-size:13px;text-transform:uppercase}
 .opt.on{border-color:var(--ink);background:var(--panel)}
@@ -157,7 +157,7 @@ body[data-immersive] .main{padding-bottom:0}
 .test-bar{position:fixed;left:0;right:290px;bottom:0;z-index:52;display:flex;gap:10px;align-items:center;padding:12px 28px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);z-index:4}
 .test-bar .grow{flex:1}
 .palette{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:7px}
-.palette button{height:40px;border-radius:9px;border:1.5px solid var(--line-2);background:var(--bg);font-weight:700;cursor:pointer;font-size:13px;position:relative;color:var(--ink-2)}
+.palette button{height:40px;border-radius:9px;border:1.5px solid var(--line-2);background:var(--control,var(--bg));font-weight:700;cursor:pointer;font-size:13px;position:relative;color:var(--ink-2)}
 .palette button.cur{outline:2px solid var(--ink);outline-offset:1px}
 .palette .nv{}
 .palette .na{border-color:#E8A0A6;color:var(--red-ink);background:#FFF5F6}
@@ -206,10 +206,10 @@ body[data-immersive] .main{padding-bottom:0}
    theme's. The --primary-* tokens too: the student portal's primary button reads them, and they also resolve on the
    root. The values are the themes' own, so light + Warm and dark + Night are unchanged. color-scheme does the same
    for the native controls (the unit list's options). */
-.spage.warm{color-scheme:light;color:#2B2620;--bg:#FFFFFF;--panel:#E8E0D0;--line:#DCD3C1;--line-2:#CEC4B0;--ink:#1A1714;--ink-2:#55504A;--ink-3:#67615A;
+.spage.warm{color-scheme:light;color:#2B2620;--bg:#FFFFFF;--control:#FFFFFF;--panel:#E8E0D0;--line:#DCD3C1;--line-2:#CEC4B0;--ink:#1A1714;--ink-2:#55504A;--ink-3:#67615A;
   --red:#9E1B20;--red-ink:#7A1016;--red-soft:#FDECEE;--red-rgb:158,27,32;--on-red:#FFFFFF;
   --primary-bg:#1A1714;--primary-edge:#1A1714;--primary-ink:#FFFFFF;--primary-hover:#55504A}
-.spage.night{color-scheme:dark;--bg:#221E18;--panel:#2B261F;--line:rgba(255,255,255,.07);--line-2:rgba(255,255,255,.12);--ink:#F5F1EA;--ink-2:#C6BDAF;--ink-3:#A79E92;
+.spage.night{color-scheme:dark;--bg:#221E18;--control:#221E18;--panel:#2B261F;--line:rgba(255,255,255,.07);--line-2:rgba(255,255,255,.12);--ink:#F5F1EA;--ink-2:#C6BDAF;--ink-3:#A79E92;
   --red:#E0605A;--red-ink:#F2A09B;--red-soft:#3A1C19;--red-rgb:224,96,90;--on-red:#1A1410;
   --primary-bg:#F5F1EA;--primary-edge:#F5F1EA;--primary-ink:#221E18;--primary-hover:#C6BDAF}
 .spage.warm .hl-yellow{background:#FFF1B8}.spage.warm .hl-red{background:#FFE0E3}.spage.warm .hl-green{background:#DDF5E8}.spage.warm .hl-blue{background:#E2EBFF}

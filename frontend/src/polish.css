@@ -104,7 +104,7 @@ body{
 /* ---- 6 · inputs --------------------------------------------- */
 .input,select.input,textarea.input{
   border-radius:var(--r-sm); padding:9px 12px; font-size:calc(14px + var(--fs-step,0px));
-  transition:border-color .14s, box-shadow .14s; background:var(--bg);
+  transition:border-color .14s, box-shadow .14s; background:var(--control,var(--bg));
 }
 /* The student portal's 44px (--tap), at no specificity: inside textarea.input above it outranked a box's own height,
    so the drawing reviewer's script box (.dr-script) lost its 260px everywhere. A textarea sets its own height. */

@@ -54,7 +54,7 @@ mark.uhl{color:inherit;border-radius:3px;padding:0 1px;cursor:pointer;animation:
 .nb-head h1{font-size:28px;margin:0;letter-spacing:-.4px}
 .nb-head p{margin:0;color:var(--ink-3);font-size:13.5px;flex:0 1 auto;min-width:0}
 .nb-search{margin-left:auto;flex:0 1 300px;min-width:200px}
-.nb-search input{width:100%;border:0;border-radius:10px;padding:10px 14px;font:inherit;font-size:13.5px;background:var(--bg);color:var(--ink);outline:none;box-shadow:var(--card-elev);transition:box-shadow .2s}
+.nb-search input{width:100%;border:0;border-radius:10px;padding:10px 14px;font:inherit;font-size:13.5px;background:var(--control,var(--bg));color:var(--ink);outline:none;box-shadow:var(--card-elev);transition:box-shadow .2s}
 .nb-search input::placeholder{color:var(--ink-3)}
 .nb-search input:focus{box-shadow:var(--card-elev),0 0 0 2px var(--ink)}
 .nb-body{display:grid;grid-template-columns:236px minmax(0,1fr);gap:22px;align-items:start}
@@ -73,13 +73,13 @@ mark.uhl{color:inherit;border-radius:3px;padding:0 1px;cursor:pointer;animation:
 .nb-all{border:0;background:none;font:inherit;font-size:12.5px;font-weight:600;color:var(--ink-2);cursor:pointer;padding:6px 8px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line-2)}
 .nb-seg{display:flex;gap:2px;background:var(--panel);border-radius:9px;padding:3px}   /* sized to the words: "Since 1 Oct" is the longest */
 .nb-seg button{flex:1 1 auto;border:0;background:none;border-radius:7px;padding:6px 4px;font:inherit;font-size:11.5px;color:var(--ink-2);cursor:pointer;white-space:nowrap}
-.nb-seg button.on{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:var(--elev-1)}
+.nb-seg button.on{background:var(--control,var(--bg));color:var(--ink);font-weight:600;box-shadow:var(--elev-1)}
 .nb-dates{display:flex;align-items:center;gap:6px;margin-top:9px;font-size:12px;color:var(--ink-3)}
 .nb-date{position:relative;flex:1;border:1px solid var(--line-2);border-radius:8px;padding:6px 9px;font-size:12.5px;color:var(--ink);background:var(--bg);cursor:pointer}
 .nb-date:focus-within{outline:2px solid var(--ink);outline-offset:1px}
 .nb-date input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
 .nb-tags{display:flex;flex-wrap:wrap;gap:6px;padding:0 4px 2px}
-.nb-tags button{border:1px solid var(--line-2);background:var(--bg);border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;color:var(--ink-2);cursor:pointer}
+.nb-tags button{border:1px solid var(--line-2);background:var(--control,var(--bg));border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;color:var(--ink-2);cursor:pointer}
 .nb-tags button.on{background:#9E1B20;border-color:#9E1B20;color:#FFFFFF;font-weight:600}
 [data-theme=dark] .nb-tags button.on{background:#E0605A;border-color:#E0605A;color:#1A1410}
 /* the warmer panel: its ground, its ink and its red button all written here, in both themes */
@@ -155,7 +155,7 @@ mark.uhl{color:inherit;border-radius:3px;padding:0 1px;cursor:pointer;animation:
 .seltools button{border:0;background:none;color:#fff;font:700 12.5px Arial,sans-serif;padding:7px 10px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
 .seltools button:hover{background:rgba(255,255,255,.12)}.seltools button.on{background:var(--red)}
 .hl-dot{width:10px;height:10px;border-radius:50%;background:#FFD84D}
-.rd-tabs{display:flex;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px;margin:4px 0 12px}
+.rd-tabs{display:flex;gap:2px;background:var(--control,var(--bg));border:1px solid var(--line);border-radius:12px;padding:3px;margin:4px 0 12px}
 .rd-tabs button{flex:1;border:0;background:none;padding:7px 0;border-radius:9px;font:700 calc(12.5px + var(--fs-step,0px)) Arial,sans-serif;min-height:var(--tap,auto);color:var(--ink-2);cursor:pointer;transition:background .2s,color .2s}
 .rd-tabs button.on{background:var(--nav-accent,var(--red));color:var(--nav-accent-text,#fff)}
 .rd-list{display:grid;gap:10px}
@@ -257,7 +257,7 @@ mark.uhl{color:inherit;border-radius:3px;padding:0 1px;cursor:pointer;animation:
 .mk-flag{font-size:10.5px;font-weight:800;color:#8A5A00;background:#FFF4DC;border-radius:6px;padding:3px 8px;letter-spacing:.06em;text-transform:uppercase}
 .mk-dots{display:inline-flex;gap:4px;align-items:center;font-size:11.5px;color:var(--ink-3)}.mk-dots i{width:10px;height:10px;border-radius:50%;border:1.5px solid #1F7A4D}.mk-dots i.f{background:#1F7A4D}
 .qf-opts{display:grid;gap:8px}
-.qf-opt{display:flex;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;font:inherit;color:var(--ink);cursor:pointer;transition:all .2s}
+.qf-opt{display:flex;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--control,var(--bg));border-radius:12px;padding:10px 12px;font:inherit;color:var(--ink);cursor:pointer;transition:all .2s}
 .qf-opt span{width:26px;height:26px;border-radius:8px;background:var(--panel);display:grid;place-items:center;font-weight:800;font-size:12px;flex:none}
 .qf-opt.on{border-color:var(--ink)}.qf-opt.right{border-color:#1F7A4D;background:#E6F5EC}.qf-opt.wrong{border-color:var(--red);background:var(--red-soft)}
 .qf-res{margin-top:12px;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.55}.qf-res.ok{background:#E6F5EC}.qf-res.no{background:var(--red-soft)}

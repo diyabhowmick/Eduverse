@@ -19,7 +19,7 @@
 
 .lux .field{gap:7px}
 .lux .field label{font-size:12.5px;font-weight:650;color:var(--ink-2);letter-spacing:.01em}
-.lux .input{height:48px;padding:0 14px;border-radius:12px;font-size:15px;border:1px solid var(--line-2);background:var(--bg);
+.lux .input{height:48px;padding:0 14px;border-radius:12px;font-size:15px;border:1px solid var(--line-2);background:var(--control,var(--bg));
   transition:border-color .18s,box-shadow .18s,background .18s}
 .lux .input:hover{border-color:var(--ink-3)}
 .lux .input:focus{border-color:var(--red);box-shadow:0 0 0 4px rgba(224,33,47,.12)}

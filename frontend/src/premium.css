@@ -43,7 +43,7 @@
 
 /* ---- dark: warm blacks to match, elevation carried by a faint light edge (as student.css does) ---- */
 :root:not(#_)[data-theme="dark"]{
-  --page:#17140F; --bg:#221E18; --panel:#2B261F;
+  --page:#17140F; --bg:#221E18; --panel:#2B261F; --control:#221E18;   /* dark: controls stay the card colour, as before */
   --ink:#F5F1EA; --ink-2:#C6BDAF; --ink-3:#A79E92;          /* --ink-3 is 6.27:1 on --bg */
   --line:rgba(255,255,255,.07); --line-2:rgba(255,255,255,.12);
   --red:#E0605A; --red-ink:#F2A09B; --red-soft:#3A1C19;     /* 4.73:1 as text on --bg; #C3403A was 3.25:1 */
