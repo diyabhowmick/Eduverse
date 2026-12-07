@@ -1,44 +1,129 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { day } from '../../api'
-import { useLoad, Page, Ring, Icon, plural } from '../../ui'
+import { useLoad, Page, Ring } from '../../ui'
+import '../../progress.css'
 
-const hm = m => m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`
-const band = a => a >= 75 ? '' : a >= 50 ? ' mid' : ' low'
+// One white sheet, ruled like a printed report: four figures, then the days and the subjects, then tests, reading,
+// practice and what to do next. No cards: that is what makes it a report and not another Home. Every figure here comes
+// from /api/student/progress; where the data cannot carry something, the sheet leaves it out rather than guess.
+const RANGES = [['30d', '30 days', 'last 30 days'], ['12w', '12 weeks', 'last 12 weeks'], ['year', 'All year', 'last 52 weeks']]
+const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']
+const word = (n, cap) => n <= 10 ? (cap ? WORDS[n] : WORDS[n].toLowerCase()) : String(n)
+const hm = m => m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`
+const band = a => a >= 75 ? 'hi' : a >= 50 ? 'mid' : 'lo'
+const D = s => new Date(s + 'T00:00:00')
+const dayMonth = s => D(s).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', ...(D(s).getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) })
+const level = m => !m ? 0 : m < 15 ? 1 : m < 30 ? 2 : m < 60 ? 3 : 4
+const LEVELS = ['nothing', 'under 15 min', '15 to 30 min', '30 min to an hour', 'an hour or more']
+const SUBJECT_TINTS = ['#9E1B20', '#B8935A', '#5E7F96', '#6E8F7D', '#7A6A9B', '#55504A']
+
+function Heatmap({ days, since }) {
+  // one column a week, Monday at the top; days before the window are left out, not drawn as empty
+  const lead = (D(since).getDay() + 6) % 7
+  const cells = [...Array(lead).fill(null), ...days]
+  const cols = Math.ceil(cells.length / 7), c = cols > 20 ? 12 : cols > 8 ? 22 : 30, g = cols > 20 ? 3 : 4, W = cols * (c + g) - g, H = 7 * (c + g) - g
+  const months = []
+  cells.forEach((x, i) => { if (x && (i === lead || x.day.endsWith('-01'))) months.push([Math.floor(i / 7), D(x.day).toLocaleDateString('en-IN', { month: 'short' })]) })
+  const studied = days.filter(x => x.minutes).length
+  return <div className="ps-heat" style={{ maxWidth: W }}>
+    <div className="ps-months" aria-hidden="true">{months.map(([col, m], k) => <span key={k} style={{ left: (col * (c + g) / W * 100) + '%' }}>{m}</span>)}</div>
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Minutes studied each day since ${dayMonth(since)}: ${studied} of ${days.length} days`}>
+      {cells.map((x, i) => x && <rect key={x.day} className={'l' + level(x.minutes)} x={Math.floor(i / 7) * (c + g)} y={(i % 7) * (c + g)} width={c} height={c} rx={2.5}>
+        <title>{`${D(x.day).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}: ${x.minutes ? x.minutes + ' min' : 'nothing'}`}</title></rect>)}
+    </svg>
+    <div className="ps-scale"><span className="ps-cap-light">darker is longer</span><span className="ps-cap-dark">brighter is longer</span><span className="ps-swatches" aria-label="from nothing to an hour or more">{LEVELS.map((l, k) => <i key={k} className={'l' + k} title={l} />)}</span></div>
+  </div>
+}
+
+function Dots({ subjects }) {
+  return <div className="ps-dots">{subjects.map(s => <div key={s.subject} className={'ps-dot ' + band(s.accuracy)}>
+    <span className="ps-name">{s.subject}</span>
+    <span className="ps-track" role="img" aria-label={`${s.subject}: ${s.accuracy}% right from ${s.tried} questions`}>
+      <i className="fill" style={{ width: s.accuracy + '%' }} /><i className="half" /><i className="dot" style={{ left: s.accuracy + '%' }} /></span>
+    <b>{s.accuracy}%</b></div>)}
+    <div className="ps-dotkey"><span><i className="hi" />75% and up</span><span><i className="mid" />50 to 74%</span><span><i className="lo" />under 50%</span><span><i className="tick" />half right</span></div>
+  </div>
+}
+
+function Scores({ tests }) {
+  const pts = [...tests].reverse().filter(t => t.pct != null)   // the API gives newest first; the line reads oldest to newest
+  if (!pts.length) return <p className="ps-none">No tests yet. A mock test from any exam pack shows here.</p>
+  const W = 320, H = 150, px = 6, x = i => pts.length === 1 ? W / 2 : px + i * (W - 2 * px) / (pts.length - 1), y = v => H - 8 - v / 100 * (H - 22)
+  const last = pts[pts.length - 1]
+  return <svg className="ps-line" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Test scores, oldest to newest: ${pts.map(t => t.pct + '%').join(', ')}`}>
+    {[0, 50, 100].map(v => <line key={v} className={v === 50 ? 'mid' : 'grid'} x1={0} x2={W} y1={y(v)} y2={y(v)} />)}
+    <text className="ax" x={0} y={y(50) - 4}>50%</text>
+    <polyline points={pts.map((t, i) => `${x(i)},${y(t.pct)}`).join(' ')} />
+    {pts.map((t, i) => <circle key={t.id} cx={x(i)} cy={y(t.pct)} r={i === pts.length - 1 ? 4 : 2.5}><title>{`${t.title || 'Test'}: ${t.pct}%`}</title></circle>)}
+    <text className="last" x={x(pts.length - 1)} y={y(last.pct) - 10} textAnchor={pts.length === 1 ? 'middle' : 'end'}>{last.pct}%</text>
+  </svg>
+}
+
+function Mix({ subjects, total }) {
+  const parts = [...subjects].sort((a, b) => b.tried - a.tried)
+  return <div className="ps-mix">
+    <div className="ps-stack" role="img" aria-label={parts.map(s => `${s.subject} ${s.tried}`).join(', ')}>
+      {parts.map((s, k) => <i key={s.subject} style={{ width: (s.tried / total * 100) + '%', background: SUBJECT_TINTS[k % SUBJECT_TINTS.length] }} />)}</div>
+    <ul>{parts.map((s, k) => <li key={s.subject}><i style={{ background: SUBJECT_TINTS[k % SUBJECT_TINTS.length] }} />{s.subject}<b>{s.tried}</b></li>)}</ul>
+  </div>
+}
+
+function Next({ d }) {
+  const ranked = d.subjects.filter(s => s.tried >= 3).sort((a, b) => a.accuracy - b.accuracy)
+  const weak = ranked.length > 1 ? ranked[0] : null, strong = ranked.length ? ranked[ranked.length - 1] : null
+  const m = d.mistakes, items = []
+  if (weak && weak.accuracy < strong.accuracy)
+    items.push({ k: 'weak', fact: `${weak.subject} is ${weak.accuracy}%`, why: `your weakest subject, and ${strong.accuracy - weak.accuracy} points behind ${strong.subject}`,
+      act: weak.book_id && ['Practise', `/student/exam/${weak.book_id}?tab=practice`] })
+  if (m.open)
+    items.push({ k: 'mistakes', fact: `${word(m.open, true)} ${m.open === 1 ? 'mistake' : 'mistakes'} still open`,
+      why: m.top_topic && m.top_count > 1 && m.top_count < m.open ? `${word(m.top_count)} of them in ${m.top_topic}` : m.top_topic ? `in ${m.top_topic}` : '', act: ['Revise', '/student/revise'] })
+  if (strong && strong.accuracy >= 50) {
+    const u = strong.next_unit
+    items.push({ k: 'strong', fact: `${strong.subject} is your strongest at ${strong.accuracy}%`, why: u ? `Unit ${u.chapter} is the next one you have not started` : '',
+      act: u ? ['Open', `/student/read/${u.book_id}?ch=${u.chapter}`] : strong.book_id && ['Practise', `/student/exam/${strong.book_id}?tab=practice`] })
+  }
+  if (!items.length) return <p className="ps-none">Practise a few questions and this fills with what to do next.</p>
+  return <ol className="ps-next">{items.map(it => <li key={it.k}><p><b>{it.fact}</b>{it.why && <> · {it.why}</>}</p>
+    {it.act && <Link className="btn sm" to={it.act[1]}>{it.act[0]}</Link>}</li>)}</ol>
+}
 
 export default function Progress() {
-  const { data: d } = useLoad('/api/student/progress')
+  const [range, setRange] = useState('12w')
+  const { data: d } = useLoad('/api/student/progress?range=' + range)
   if (!d) return <Page title="Progress"><div className="empty">Loading</div></Page>
-  const month = d.days.reduce((a, x) => a + x.minutes, 0); const max = Math.max(10, ...d.days.map(x => x.minutes))
-  const acc = d.practised ? Math.round(d.correct / d.practised * 100) : 0
-  const weak = d.chapters.filter(c => c.tried >= 3 && c.chapter !== 'Not tagged').slice(0, 5)
-  const strong = [...d.chapters].filter(c => c.tried >= 3 && c.chapter !== 'Not tagged').reverse().slice(0, 5)
-  const empty = !month && !d.practised && !d.tests.length
+  const label = RANGES.find(r => r[0] === d.range)?.[2] || ''
+  const acc = d.practised_in_range ? Math.round(d.correct_in_range / d.practised_in_range * 100) : 0
+  const best = d.best_streak, bestWhen = best.ended && D(best.ended).toLocaleDateString('en-IN', { month: 'long', ...(D(best.ended).getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) })
+  const reading = d.books.filter(b => b.track !== 'exam' && b.readable)
+  const tried = d.subjects.reduce((a, s) => a + s.tried, 0)
+  const subjects = [...d.subjects].sort((a, b) => b.accuracy - a.accuracy)
   return (
     <Page title="Progress" sub="How much you study, how you are scoring, and what to work on next">
-      <div className="stack">
-        <div className="today">
-          <div><span className="ic"><Icon n="fire" /></span><div><div className="v">{d.streak ? plural(d.streak, 'day') : 'No streak yet'}</div><div className="l">Study streak</div></div></div>
-          <div><span className="ic"><Icon n="clock" /></span><div><div className="v">{hm(month)}</div><div className="l">Studied in the last 30 days</div></div></div>
-          <div><Ring value={acc} max={100} size={52} stroke={6}><span style={{ fontSize: 12 }}>{d.practised ? acc + '%' : '-'}</span></Ring><div><div className="v">{plural(d.practised, 'question')}</div><div className="l">{d.practised ? `Practised, ${acc}% right` : 'None practised yet'}</div></div></div>
-        </div>
-        {empty && <div className="card empty">Your progress shows here once you start reading or practising. <Link to="/student/books" style={{ color: 'var(--red)', fontWeight: 650 }}>Open my books</Link></div>}
-        {month > 0 && <div className="card"><div className="card-h"><h3>Last 30 days</h3><span className="sub">{hm(month)} in total</span></div>
-          <div className="card-b"><div className="bars30" role="img" aria-label={`Minutes studied each day for the last 30 days, ${month} in total`}>{d.days.map(x => <i key={x.day} className={x.minutes ? '' : 'zero'} title={`${day(x.day)}: ${x.minutes} min`} style={{ height: (x.minutes / max * 100) + '%' }} />)}</div></div></div>}
-        <div className="row">
-          {d.subjects.length > 0 && <div className="card"><div className="card-h"><h3>By subject</h3></div><div className="card-b">
-            {d.subjects.map(s => <div key={s.subject} className="acc"><span>{s.subject}</span><div className={'bar-track' + band(s.accuracy)}><i style={{ width: s.accuracy + '%' }} /></div><b className="num">{s.accuracy}%</b></div>)}</div></div>}
-          {weak.length > 0 && <div className="card"><div className="card-h"><h3>Needs work</h3><span className="sub">Lowest scores, from 3 or more tries</span></div><div className="card-b">
-            {weak.map(c => <div key={c.book_id + c.chapter} className="acc"><span>{c.chapter}</span><div className={'bar-track' + band(c.accuracy)}><i style={{ width: c.accuracy + '%' }} /></div>
-              <Link className="btn sm" to={`/student/exam/${c.book_id}?tab=practice&chapter=${encodeURIComponent(c.chapter)}`}>Practise</Link></div>)}</div></div>}
-        </div>
-        {strong.length > 0 && strong[0].accuracy >= 75 && <div className="card"><div className="card-h"><h3>Your strongest chapters</h3></div><div className="card-b">
-          {strong.filter(c => c.accuracy >= 75).map(c => <div key={c.book_id + c.chapter} className="acc"><span>{c.chapter}</span><div className="bar-track"><i style={{ width: c.accuracy + '%' }} /></div><b className="num">{c.accuracy}%</b></div>)}</div></div>}
-        {d.tests.length > 0 && <div className="card"><div className="card-h"><h3>Tests</h3><span className="sub">Most recent first</span></div>
-          <table className="t"><tbody>{d.tests.map(t => <tr key={t.id}><td><b>{t.title || 'Test'}</b><div className="muted" style={{ fontSize: 12 }}>{day(t.when)} · {plural(t.questions, 'question')}{t.time_taken ? ' · ' + hm(Math.round(t.time_taken / 60)) : ''}</div></td>
-            <td className="num"><b>{t.score}</b> <span className="muted">/ {t.total}</span></td><td className="num" style={{ width: 70 }}>{t.pct != null ? t.pct + '%' : ''}</td></tr>)}</tbody></table></div>}
-        {d.books.some(b => b.track !== 'exam' && b.readable) && <div className="card"><div className="card-h"><h3>Reading</h3></div><div className="card-b">
-          {d.books.filter(b => b.track !== 'exam' && b.readable).map(b => <div key={b.id} className="acc"><Link to={'/student/read/' + b.id}>{b.title}</Link><div className="bar-track"><i style={{ width: b.progress + '%', background: 'var(--red)' }} /></div><b className="num">{b.progress}%</b></div>)}</div></div>}
-      </div>
+      <article className="ps-sheet">
+        <div className="ps-range" role="group" aria-label="Show">{RANGES.map(([k, l]) =>
+          <button key={k} type="button" className={d.range === k ? 'on' : ''} aria-pressed={d.range === k} onClick={() => setRange(k)}>{l}</button>)}</div>
+        <section className="ps-figs">
+          <div><h2>Studied, {label}</h2><p className="ps-big">{hm(d.studied_minutes)}</p>
+            <p>{d.study_days ? `across ${d.study_days} ${d.study_days === 1 ? 'day' : 'days'} · about ${Math.round(d.studied_minutes / d.study_days)} min on a day you study` : 'Nothing read in this time yet'}</p></div>
+          <div><h2>Study streak</h2><p className="ps-big">{d.streak} {d.streak === 1 ? 'day' : 'days'}</p>
+            <p>{!best.days ? 'Read on any day to start one' : d.streak >= best.days ? 'your best yet' : `your best is ${best.days}, in ${bestWhen}`}</p></div>
+          <div className="ps-q"><Ring value={acc} max={100} size={58} stroke={5}><span>{d.practised_in_range ? acc + '%' : '-'}</span></Ring>
+            <div><h2>Questions practised</h2><p className="ps-big">{d.practised_in_range}</p><p>{d.practised_in_range ? `${acc}% right` : 'None in this time'}</p></div></div>
+          <div><h2>Tests taken</h2><p className="ps-big">{d.tests_in_range}</p><p>{d.tests_in_range ? 'mock tests, submitted' : 'None in this time'}</p></div>
+        </section>
+        <section className="ps-row ps-two">
+          <div><h3>Every day since {dayMonth(d.since)}</h3><Heatmap days={d.days} since={d.since} /></div>
+          <div><h3>By subject <small>every answer so far</small></h3>{subjects.length ? <Dots subjects={subjects} /> : <p className="ps-none">Practise questions from an exam pack to see how each subject is going.</p>}</div>
+        </section>
+        <section className="ps-row ps-three">
+          <div className="ps-tests"><h3>Test scores, in order</h3><Scores tests={d.tests} /></div>
+          <div><h3>Reading</h3>{reading.length ? <ul className="ps-read">{reading.map(b => <li key={b.id}><Link to={'/student/read/' + b.id}>{b.title}</Link>
+            <span className="ps-bar"><i style={{ width: b.progress + '%' }} /></span><b>{b.progress}%</b></li>)}</ul> : <p className="ps-none">No textbooks yet.</p>}</div>
+          <div><h3>{tried ? `Where your ${tried} questions went` : 'Questions by subject'} <small>every answer so far</small></h3>{tried ? <Mix subjects={d.subjects} total={tried} /> : <p className="ps-none">None practised yet.</p>}</div>
+          <aside className="ps-flank"><h3>What to do next</h3><Next d={d} /></aside>
+        </section>
+      </article>
     </Page>
   )
 }
