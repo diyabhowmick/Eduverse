@@ -9,13 +9,16 @@
 
 /* ---- light ---- */
 :root:not(#_){
-  /* the ground: a real step below the white cards (they were 1.5% apart in lightness and read as one pale sheet), the
-     chrome (inset panels, the top bar, the phone's tab bar) a step below that, so navigation sits behind content */
-  --page:#F0EADF; --bg:#FFFFFF; --panel:#E8E0D0;
-  --line:#DCD3C1; --line-2:#CEC4B0;
-  --topbar-bg:rgba(232,224,208,.9); --tabbar-bg:rgba(232,224,208,.96);
+  /* the ground is white and the warmth is in the cards (--bg, the card surface). The chrome (inset panels, the top bar,
+     the phone's tab bar) is a step below the cards, so an inset still shows inside a card and navigation still sits
+     behind content; the sidebar is the dark frame around it all (--rail-top, below). Controls (buttons, inputs, chips,
+     segmented controls) are --control, white, so they stand off a tinted card. Was: page #F0EADF, cards #FFFFFF,
+     chrome #E8E0D0, lines #DCD3C1/#CEC4B0. */
+  --page:#FFFFFF; --bg:#FAF8F4; --panel:#F3EFE7; --control:#FFFFFF;
+  --line:#EFEBE3; --line-2:#E4DFD5;
+  --topbar-bg:rgba(243,239,231,.9); --tabbar-bg:rgba(243,239,231,.96);
   --ink:#1A1714; --ink-2:#55504A;
-  --ink-3:#67615A;               /* 4.66:1 on the chrome, 5.11:1 on --page, 6.11:1 on white (the old #7D838F was 3.81:1 on white) */
+  --ink-3:#67615A;               /* 6.11:1 on the white page, 5.77:1 on the cards, 5.37:1 on the chrome (the old #7D838F was 3.81:1 on white) */
   --red:#9E1B20; --red-ink:#7A1016; --red-soft:#FDECEE;   /* white on #9E1B20 is 7.98:1 */
   --red-rgb:158,27,32;           /* --red again, as numbers: the flat rgba() tint a browser without color-mix falls back to.
                                     Keep the two together */
@@ -26,13 +29,15 @@
   --rail-top:#1A1611; --rail-bottom:#17130F; --bar-dark:28,23,18;
   --on-red:#FFFFFF;              /* text and icons on a red surface: badges, sent messages, the mic */
 
-  /* elevation, three steps, warm: rows and cards; hover and open panels; sheets, menus and dialogs */
-  --elev-1:0 1px 2px rgba(60,44,24,.05);
-  --elev-2:0 1px 2px rgba(60,44,24,.06),0 6px 18px -8px rgba(60,44,24,.14);
-  --elev-3:0 2px 4px rgba(60,44,24,.06),0 14px 40px -12px rgba(60,44,24,.26);
+  /* elevation, three steps, warm: rows and cards; hover and open panels; sheets, menus and dialogs. On the white
+     ground the blur read heavier than on beige, so each step is lighter (was .05; .06/.14; .06/.26) */
+  --elev-1:0 1px 2px rgba(60,44,24,.04);
+  --elev-2:0 1px 2px rgba(60,44,24,.05),0 6px 18px -8px rgba(60,44,24,.11);
+  --elev-3:0 2px 4px rgba(60,44,24,.05),0 14px 40px -12px rgba(60,44,24,.2);
   --shadow:var(--elev-1); --shadow-lift:var(--elev-2); --lift:var(--elev-2);
-  /* cards: no hairline (with real contrast to the ground an outline reads as outlined), a two-layer shadow instead */
-  --card-edge:transparent; --card-elev:0 1px 2px rgba(60,44,24,.05),0 6px 16px -8px rgba(60,44,24,.18);
+  /* cards: no border, a shadow instead. The tinted card is only 1.05:1 against the white ground, so the shadow is the
+     card's edge: a faint 1px ring carries it and the blur is lighter (was 0 1px 2px .05, 0 6px 16px -8px .18) */
+  --card-edge:transparent; --card-elev:0 0 0 1px rgba(60,44,24,.05),0 1px 2px rgba(60,44,24,.04),0 6px 16px -10px rgba(60,44,24,.12);
 
   /* radius: 10 controls, 14 cards, 20 sheets */
   --r-sm:10px; --r:14px; --card-r:14px;

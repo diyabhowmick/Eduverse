@@ -28,7 +28,7 @@
 .bd-m{max-width:85%;padding:8px 12px;border-radius:14px;font-size:13.5px;line-height:1.45}
 .bd-m.me{align-self:flex-end;background:var(--red);color:var(--on-red,#fff);border-bottom-right-radius:4px}
 .bd-m.bot{align-self:flex-start;background:var(--panel);color:var(--ink-2);border-top-left-radius:4px}
-.bd-plan{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.bd-plan{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}   /* on Home it sits on the page, no longer inside Eddie's card: it takes the card surface */
 .bd-plan-h{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;font-weight:700;font-size:13px;background:var(--panel)}
 .bd-plan-h span{font-weight:400;color:var(--ink-3)}
 .bd-plan-empty{padding:11px 14px;border-top:1px solid var(--line);font-size:13.5px;color:var(--ink-3)}
