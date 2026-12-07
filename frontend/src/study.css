@@ -47,20 +47,55 @@ mark.uhl{color:inherit;border-radius:3px;padding:0 1px;cursor:pointer;animation:
 .sv-tagin{border:0;border-bottom:1px dashed var(--line-2);background:none;font:inherit;font-size:12.5px;color:var(--ink-2);width:110px;outline:none;padding:3px 0}
 .sv-mic{width:34px;padding:0;justify-content:center}
 
-/* Notebook */
-.nb-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
-.nb-search{flex:1;min-width:240px}
-.nb-search input{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 14px;font:inherit;background:var(--bg);color:var(--ink);outline:none;transition:border-color .2s,box-shadow .2s}
-.nb-search input:focus{border-color:var(--red);box-shadow:0 0 0 3px var(--red-soft)}
-.nb-kinds button em,.rv-tabs button em,.rd-tabs button em{font-style:normal;font-size:10.5px;font-weight:700;background:rgba(0,0,0,.07);border-radius:8px;padding:0 6px;margin-left:5px}
+/* Notebook: a header row, then a quiet rail of filters (236px) beside the wall of notes. Every surface on the ground is
+   a white card with the redesign's card shadow. Colours that sit on a tinted panel are written where they are used:
+   a variable such as --primary-bg resolves on the page root, so a panel that sets its own ground does not reach it. */
+.nb-head{display:flex;align-items:center;gap:14px;margin-bottom:20px;flex-wrap:wrap}
+.nb-head h1{font-size:28px;margin:0;letter-spacing:-.4px}
+.nb-head p{margin:0;color:var(--ink-3);font-size:13.5px;flex:0 1 auto;min-width:0}
+.nb-search{margin-left:auto;flex:0 1 300px;min-width:200px}
+.nb-search input{width:100%;border:0;border-radius:10px;padding:10px 14px;font:inherit;font-size:13.5px;background:var(--bg);color:var(--ink);outline:none;box-shadow:var(--card-elev);transition:box-shadow .2s}
+.nb-search input::placeholder{color:var(--ink-3)}
+.nb-search input:focus{box-shadow:var(--card-elev),0 0 0 2px var(--ink)}
+.nb-body{display:grid;grid-template-columns:236px minmax(0,1fr);gap:22px;align-items:start}
+.nb-rail{display:grid;gap:12px}
+.nb-pan{background:var(--bg);border-radius:var(--card-r,14px);box-shadow:var(--card-elev);padding:12px 10px}
+.nb-cap{font:700 10.5px/1.2 'Inter',-apple-system,'Segoe UI',sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);margin:2px 6px 8px}
+.nb-row{display:flex;align-items:center;gap:9px;width:100%;border:0;background:none;padding:7px 8px;border-radius:9px;font:inherit;font-size:13.5px;color:var(--ink);cursor:pointer;text-align:left;min-width:0}
+.nb-row:hover{background:var(--panel)}
+.nb-row em{margin-left:auto;flex:none;font-style:normal;font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.nb-row.on{background:#F6EADB;font-weight:600}.nb-row.on em{color:#9E1B20;font-weight:700}
+[data-theme=dark] .nb-row.on{background:#33291F}[data-theme=dark] .nb-row.on em{color:#F2A09B}
+.nb-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.nb-dot{flex:none;width:8px;height:8px;border-radius:50%}
+.nb-dot.k-all{background:#1A1714}.nb-dot.k-note{background:#B8935A}.nb-dot.k-highlight{background:#9E1B20}.nb-dot.k-voice{background:#5E7F96}.nb-dot.k-saved{background:#6E8F7D}
+[data-theme=dark] .nb-dot.k-all{background:#F5F1EA}[data-theme=dark] .nb-dot.k-highlight{background:#E0605A}
+.nb-all{border:0;background:none;font:inherit;font-size:12.5px;font-weight:600;color:var(--ink-2);cursor:pointer;padding:6px 8px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line-2)}
+.nb-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;background:var(--panel);border-radius:9px;padding:3px}
+.nb-seg button{border:0;background:none;border-radius:7px;padding:6px 0;font:inherit;font-size:11.5px;color:var(--ink-2);cursor:pointer;white-space:nowrap}
+.nb-seg button.on{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:var(--elev-1)}
+.nb-dates{display:flex;align-items:center;gap:6px;margin-top:9px;font-size:12px;color:var(--ink-3)}
+.nb-date{position:relative;flex:1;border:1px solid var(--line-2);border-radius:8px;padding:6px 9px;font-size:12.5px;color:var(--ink);background:var(--bg);cursor:pointer}
+.nb-date:focus-within{outline:2px solid var(--ink);outline-offset:1px}
+.nb-date input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+.nb-tags{display:flex;flex-wrap:wrap;gap:6px;padding:0 4px 2px}
+.nb-tags button{border:1px solid var(--line-2);background:var(--bg);border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;color:var(--ink-2);cursor:pointer}
+.nb-tags button.on{background:#9E1B20;border-color:#9E1B20;color:#FFFFFF;font-weight:600}
+[data-theme=dark] .nb-tags button.on{background:#E0605A;border-color:#E0605A;color:#1A1410}
+/* the warmer panel: its ground, its ink and its red button all written here, in both themes */
+.nb-pan.nb-cardup{background:#FBF0DF;color:#2B2620;padding:14px}
+.nb-cardup p{margin:0 0 11px;font-size:13px;line-height:1.5}
+.nb-cardup p b{font:600 19px/1 'Source Serif 4',Georgia,serif;margin-right:2px}
+.nb-cardup .btn.nb-make{width:100%;justify-content:center;background:#9E1B20;border-color:#9E1B20;color:#FFFFFF;box-shadow:none}
+.nb-cardup .btn.nb-make:hover{background:#7A1016;border-color:#7A1016}
+[data-theme=dark] .nb-pan.nb-cardup{background:#2E241A;color:#F0E6D8}
+[data-theme=dark] .nb-cardup .btn.nb-make{background:#E0605A;border-color:#E0605A;color:#1A1410}
+[data-theme=dark] .nb-cardup .btn.nb-make:hover{background:#F2A09B;border-color:#F2A09B}
+.rv-tabs button em,.rd-tabs button em{font-style:normal;font-size:10.5px;font-weight:700;background:rgba(0,0,0,.07);border-radius:8px;padding:0 6px;margin-left:5px}
 .seg button.on em,.rd-tabs button.on em{background:rgba(255,255,255,.22)}
-.nb-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
 .nb-grid{columns:3 300px;column-gap:14px}
 .nb-grid>*{break-inside:avoid;margin-bottom:14px}
 .nb-empty{display:grid;justify-items:center;gap:8px;padding:40px 20px;text-align:center;color:var(--ink-3)}.nb-empty b{color:var(--ink)}
-.nb-fab{position:fixed;right:28px;bottom:28px;z-index:30}
-.nb-fab .btn{border-radius:999px;box-shadow:var(--lift);background:var(--bg)}
-@media (max-width:900px){.nb-fab{bottom:86px;right:16px}}
 
 /* reader: selection toolbar, side tabs, note markers */
 .seltools{position:fixed;z-index:40;display:flex;gap:3px;background:#1B1D22;border-radius:12px;padding:5px;box-shadow:0 12px 32px rgba(0,0,0,.28);animation:mv-pop .2s both}
