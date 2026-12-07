@@ -132,17 +132,53 @@ def find_toc(items):
 
 
 # ---------------- chapters ----------------
+def reads_as_title(tail):
+    """Does the text after a section number read as a title rather than as prose or a measurement?
+
+    "Unit Systems" and "Difference between mass and weight" do. "mm and with screw gauge is 0.01 mm." and "ms–1" do
+    not: a title starts with a capital (or a letter from a script without case), and it is not a sentence, so it does
+    not end in sentence punctuation. There is no length limit, because a long title is still a title, and a short
+    measurement is not one."""
+    t = (tail or "").strip()
+    return bool(t) and t[0].isalpha() and not t[0].islower() and not re.search(r"[.!?;,]$", t)
+
+
+def _rising(cands):
+    """Of (number, position) pairs in reading order, the longest run whose numbers rise. Chapters come in the order
+    they are read, so a number that breaks the sequence is the stray one, never the position. A tie goes to the run
+    whose numbers are closest together (1, 2, 5 over 0, 2, 5)."""
+    best = []   # per candidate: (length, total gap, previous index)
+    for i, (n, _) in enumerate(cands):
+        b = (1, 0, -1)
+        for j in range(i):
+            m = cands[j][0]
+            if m < n:
+                c = (best[j][0] + 1, best[j][1] + (n - m), j)
+                if c[0] > b[0] or (c[0] == b[0] and c[1] < b[1]):
+                    b = c
+        best.append(b)
+    if not best:
+        return []
+    k = min(range(len(best)), key=lambda i: (-best[i][0], best[i][1], i))
+    out = []
+    while k >= 0:
+        out.append(cands[k]); k = best[k][2]
+    return out[::-1]
+
+
 def chapter_starts(items, toc):
     first_sec = {}
     for i, e in enumerate(items):
         if e["kind"] == "p":
             m = SEC_RE.match(e["text"])
-            if m and (e["style"] in HEADING_STYLES or len(e["text"]) < 80):
+            if m and (e["style"] in HEADING_STYLES or reads_as_title(m.group(4))):
                 n = int(m.group(1))
                 first_sec.setdefault(n, i)
     starts = {}
     titles = {t["unit"]: norm(t["title"]) for t in toc if t["unit"]}
-    for n, idx in sorted(first_sec.items()):
+    kept = _rising(sorted(first_sec.items(), key=lambda x: x[1]))
+    last = -1
+    for n, idx in kept:
         page = items[idx]["page"]
         start = None
         for j in range(idx - 1, -1, -1):  # walk back over the chapter opener on this page or the one before
@@ -159,13 +195,10 @@ def chapter_starts(items, toc):
         pg = items[start]["page"]
         while start > 0 and items[start - 1]["page"] == pg:  # chapter opens at the top of its page
             start -= 1
-        starts[n] = start
-    ordered = sorted(starts.items())
-    clean, last = [], -1
-    for n, s in ordered:
-        if s > last:
-            clean.append((n, s)); last = s
-    return clean
+        if start <= last:   # walked back into the chapter before (two chapters on one page): start at its own section
+            start = idx
+        starts[n] = start; last = start
+    return sorted(starts.items(), key=lambda x: x[1])
 
 
 def fallback_starts(items):
