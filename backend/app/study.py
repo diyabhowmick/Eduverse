@@ -81,20 +81,40 @@ def record(db, uid: int, qsource: str, q, given: str, ok, *, book_id=None, origi
     return m
 
 
-def rate(db, card: ReviewCard, grade: str):
-    """again | hard | good | easy. Moves the card along the schedule and counts the day for the streak."""
+GRADES = ("again", "hard", "good", "easy")
+
+
+def schedule(step: int, reps: int, lapses: int, grade: str) -> tuple[int, int, int, bool]:
+    """The schedule itself, and its only copy: where a card at (step, reps, lapses) goes for a grade.
+    Returns (step, lapses, days until it is due, retired). rate() applies it; preview() shows it before a grade is chosen."""
     if grade == "again":
-        card.step, card.lapses, card.due = 0, card.lapses + 1, in_days(0 if card.reps == 0 else 1)
+        step, lapses, days = 0, lapses + 1, 0 if reps == 0 else 1
     elif grade == "hard":
-        card.due = in_days(max(1, STEPS[max(0, card.step - 1)]))
+        days = max(1, STEPS[max(0, step - 1)])
     elif grade == "good":
-        card.step = min(card.step + 1, len(STEPS) - 1); card.due = in_days(STEPS[card.step])
+        step = min(step + 1, len(STEPS) - 1); days = STEPS[step]
     elif grade == "easy":
-        card.step = min(card.step + 2, len(STEPS) - 1); card.due = in_days(STEPS[card.step])
+        step = min(step + 2, len(STEPS) - 1); days = STEPS[step]
     else:
         raise ValueError("grade")
+    return step, lapses, days, step >= len(STEPS) - 1 and grade in ("good", "easy")
+
+
+def preview(card: ReviewCard) -> dict:
+    """For each grade, the days until the card comes back (0 is today), or retired when it would not come back."""
+    out = {}
+    for g in GRADES:
+        _, _, days, retired = schedule(card.step or 0, card.reps or 0, card.lapses or 0, g)
+        out[g] = {"days": days, "retired": retired}
+    return out
+
+
+def rate(db, card: ReviewCard, grade: str):
+    """again | hard | good | easy. Moves the card along the schedule and counts the day for the streak."""
+    card.step, card.lapses, days, retired = schedule(card.step, card.reps, card.lapses, grade)
+    card.due = in_days(days)
     card.reps += 1
-    if card.step >= len(STEPS) - 1 and grade in ("good", "easy"):
+    if retired:
         card.status = "done"
     day = db.get(ReviewDay, (card.user_id, today()))
     if not day:
