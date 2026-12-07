@@ -136,7 +136,7 @@
 .in-wrap .in-ic{position:absolute;left:14px;top:50%;width:18px;height:18px;margin-top:-9px;fill:none;stroke:var(--ink-3);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;transition:stroke .18s}
 .in-wrap .input{padding-left:42px}
 .in-wrap:focus-within .in-ic{stroke:var(--red)}
-.caps-warn{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;font-weight:600;color:#9A5B00}
+.caps-warn{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;font-weight:600;color:var(--warn-ink)}   /* was #9A5B00 in both themes: 3.06:1 on the dark form */
 .caps-warn:before{content:"";width:6px;height:6px;border-radius:50%;background:#E0A100}
 @media (prefers-reduced-motion:reduce){.lux .login-form:before,.lux .login-form:after{animation:none}}
 /* slow starfield behind the left panel: three layers at different sizes and speeds, a few twinkle */
