@@ -1,0 +1,75 @@
+/* ---- the reader with its panel open (Reader.jsx) ----
+   On a wide screen the topic list gives way to a 150px spine for the unit (in Page view too, where it used to fold to
+   nothing), so the book and the panel share the rest; a top bar over the book says where the student is; the panel gains
+   "Where this comes up" and "Words near this one" under the explanation.
+   Colours are restated where they are used: the spine and the panel follow the app theme, the top bar sits inside
+   .spage and follows the reader's look (Warm paper and Night restate their tokens on .spage, ux.css), and its
+   background is the look's own page colour (the default look's is the body's, --page), not a token that resolves on the page root. */
+
+@media (min-width:1001px){
+  .sreader.has-side.sp-on,.sreader.has-side.sp-on.pv-on{grid-template-columns:150px minmax(0,1fr) var(--sw,400px)}
+  .sreader.has-side.sp-on .srail,.sreader.has-side.sp-on.pv-on .srail{overflow-y:auto;padding:16px 12px 18px 14px;border-right:1px solid var(--line)}
+  /* the top bar carries the key points button on a wide screen */
+  .pp-dock{display:none}
+}
+
+/* ---- the spine ---- */
+.rspine{display:flex;flex-direction:column;gap:14px}
+.rs-unit{font-size:12.5px;font-weight:650;line-height:1.35;color:var(--ink)}
+.rs-unit span{display:block;margin-bottom:2px;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--red)}
+.rs-line{position:relative;list-style:none;margin:0;padding:0}
+.rs-line:before{content:"";position:absolute;left:4px;top:10px;bottom:10px;width:2px;border-radius:2px;background:var(--line-2)}
+.rs-line li{position:relative}
+.rs-line button{display:flex;gap:9px;align-items:flex-start;width:100%;padding:5px 0;border:0;background:none;text-align:left;cursor:pointer;
+  font:inherit;font-size:12.5px;line-height:1.35;color:var(--ink-2)}
+.rs-line button:hover span{color:var(--ink)}
+.rs-line button:focus-visible{outline:2px solid var(--red);outline-offset:2px;border-radius:4px}
+.rs-line span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-width:0}
+.rs-line b{display:block;font-weight:700;color:var(--ink-3)}   /* on its own line: 2.3.2 and a long word do not fit beside each other in 150px */
+/* a dot per section: ahead is hollow, done is filled, now is the accent with a halo: three shapes, not only three colours */
+.rs-line i{position:relative;z-index:1;flex:none;box-sizing:border-box;width:10px;height:10px;margin-top:3px;border-radius:50%;
+  background:var(--panel);border:2px solid var(--line-2)}
+.rs-line .sub i{width:6px;height:6px;margin:5px 2px 0}
+.rs-line .sub button{font-size:12px}
+.rs-done i{background:var(--ok);border-color:var(--ok)}
+.rs-now i{background:var(--red);border-color:var(--red);box-shadow:0 0 0 3px var(--red-soft)}
+.rs-now button{font-weight:650;color:var(--ink)}
+.rs-now b{color:var(--red)}
+.rs-you{display:grid;gap:10px;padding-top:12px;border-top:1px solid var(--line)}
+.rs-you .k{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.rs-n b{display:block;font-size:20px;font-weight:700;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
+.rs-n span{display:block;font-size:12px;line-height:1.3;color:var(--ink-3)}
+/* small red text on the dark panel: --red is 4.28:1 there, --red-ink clears 4.5 */
+[data-theme=dark] .rs-unit span,[data-theme=dark] .rs-now b{color:var(--red-ink)}
+
+/* ---- the top bar over the book: wide screens only (a phone has its own bar, .rbar) ---- */
+.rtop{display:none}
+@media (min-width:1001px){
+  .rtop{position:sticky;top:-26px;z-index:5;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;
+    margin:-26px -40px 20px;padding:10px max(40px,calc((100% - 660px) / 2)) 11px;background:var(--page,var(--bg));border-bottom:1px solid var(--line)}
+  /* sticky offsets count from inside the page's 26px top padding, so -26px is the top edge */
+  .spage.warm .rtop{background:#FBF6EC}
+  .spage.night .rtop{background:#121417}
+}
+.rt-where{min-width:0}
+.rt-book{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11.5px;color:var(--ink-3)}
+.rt-sec{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:15px;font-weight:650;line-height:1.3;color:var(--ink)}
+.rt-sec .n{margin-right:6px;color:var(--red)}
+.rt-meta{font-size:12px;color:var(--ink-3)}
+.rtop .btn{white-space:nowrap}
+.rt-aa{min-width:36px;justify-content:center;font-family:'Source Serif 4',Georgia,serif;font-size:15px;font-weight:650;color:var(--ink)}
+.rt-bar{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--line)}
+.rt-bar i{display:block;height:100%;background:var(--red);transform:scaleX(0);transform-origin:0 50%}
+
+/* ---- panel: where else the book uses the word, and the words around it ---- */
+.rp-where ul{display:grid;gap:2px;list-style:none;margin:0 0 4px;padding:0}
+.rp-where li button{display:grid;gap:2px;width:calc(100% + 20px);margin:0 -10px;padding:8px 10px;border:0;border-radius:8px;background:none;
+  text-align:left;cursor:pointer;font:inherit;font-size:13.5px;line-height:1.5;color:var(--ink-2)}
+.rp-where li button:hover{background:var(--panel)}
+.rp-where li button:focus-visible{outline:2px solid var(--red);outline-offset:-2px}
+.rp-at{font-size:11.5px;font-weight:700;color:var(--ink-3)}
+.rp-q b{font-weight:700;color:var(--ink)}
+.rp-chips{display:flex;flex-wrap:wrap;gap:6px}
+.rp-chip{padding:4px 12px;border:1px solid var(--line-2);border-radius:999px;background:var(--bg);cursor:pointer;
+  font:inherit;font-size:13px;font-weight:600;color:var(--ink)}
+.rp-chip:hover,.rp-chip:focus-visible{border-color:var(--red);color:var(--red)}

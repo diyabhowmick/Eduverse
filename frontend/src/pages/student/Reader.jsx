@@ -12,6 +12,7 @@ import { listShape } from '../../listlabels'
 import PageView from './PageView'
 import { KeyPoints, pointsMinutes, pointsText } from './Recap'
 import '../../pageview.css'
+import '../../readerpanel.css'
 
 const SIZES = [['17px', 'Small'], ['19px', 'Medium'], ['21px', 'Large'], ['23.5px', 'Extra large']]
 // The scale moved up one step. A size saved from the old scale keeps its place on the new one (Medium stays Medium).
@@ -26,11 +27,15 @@ const loadLook = () => { try { return onScale({ size: '19px', lead: '1.8', theme
 // Desktop split between the book and the side panel (explain, notes, saved, mistakes): the share of their combined
 // width the panel takes. It opens wider than the book, since the explanation is what a tap asked for, and the
 // divider can move it. Remembered per device, next to the 'ev_reader' look settings.
-const SPLIT_KEY = 'ev_reader_split', SPLIT_DEFAULT = .56, MIN_BOOK = 400, MIN_SIDE = 340, RAIL_W = 270
+// While the panel is open the topic list gives way to a narrow spine (SPINE_W), so the room it frees goes to the two.
+const SPLIT_KEY = 'ev_reader_split', SPLIT_DEFAULT = .56, MIN_SIDE = 340, RAIL_W = 270, SPINE_W = 150
+// The book's floor is a line length, not a width: 45 characters at the student's text size. Measured in the reader, the
+// book's serif sets about 0.46em a character; 80px is the page's padding. Medium (19px) gives 473px.
+const bookFloor = size => Math.round(45 * .46 * (parseFloat(size) || 19)) + 80
 const loadSplit = () => { try { const v = parseFloat(localStorage.getItem(SPLIT_KEY)); return v > 0 && v < 1 ? v : SPLIT_DEFAULT } catch { return SPLIT_DEFAULT } }
 const saveSplit = v => { try { localStorage.setItem(SPLIT_KEY, String(Math.round(v * 1000) / 1000)) } catch { /* private mode */ } }
 // Panel width in px for a split, keeping both panes above their minimums (the panel wins on a small screen).
-const sidePx = (split, room) => room > 0 ? Math.round(Math.min(Math.max(MIN_SIDE, room - MIN_BOOK), Math.max(MIN_SIDE, split * room))) : 400
+const sidePx = (split, room, minBook) => room > 0 ? Math.round(Math.min(Math.max(MIN_SIDE, room - minBook), Math.max(MIN_SIDE, split * room))) : 400
 
 function LookSheet({ look, set, onClose }) {
   const row = (label, opts, k) => <div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>{label}</div>
@@ -93,6 +98,39 @@ function figuresFor(ch, key, section) {
   }).filter(x => x.score > 0).sort((a, b) => b.score - a.score || a.i - b.i).slice(0, 2).map(x => ({ ...x.f, why: x.why }))
 }
 
+// A block's words, a box's included: for the minutes left in a unit and for finding a word elsewhere in the book.
+const textOf = b => b.type === 'list' ? b.items.map(i => i.text).join(' ') : b.type === 'box' ? b.children.map(textOf).join(' ') : (b.text || '')
+const WPM = 130   // the pace Recap's key points are timed at
+// Every other paragraph or list in the book that uses the word, in reading order, with the words around it.
+function placesFor(chapters, key, skip) {
+  const k = (key || '').trim(); if (k.length < 2) return []
+  const re = new RegExp('(?<![A-Za-z])' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:s|es)?(?![A-Za-z])', 'i')
+  const out = []
+  for (const c of chapters) {
+    const names = Object.fromEntries(c.sections.map(s => [s.id, s]))
+    const walk = bs => bs.forEach(b => {
+      if (b.type === 'box') return walk(b.children)
+      if ((b.type !== 'paragraph' && b.type !== 'list') || b.id === skip) return
+      const t = textOf(b), m = re.exec(t); if (!m) return
+      const a = Math.max(0, t.lastIndexOf(' ', Math.max(0, m.index - 48)) + 1), z = t.indexOf(' ', Math.min(t.length, m.index + m[0].length + 56))
+      out.push({ chapter: c.number, unit: c.number ? 'Unit ' + c.number : c.title, section: names[b.section], block: b.id,
+        before: (a > 0 ? '…' : '') + t.slice(a, m.index), hit: m[0], after: t.slice(m.index + m[0].length, z < 0 ? t.length : z) + (z > 0 ? '…' : '') })
+    })
+    walk(c.blocks)
+  }
+  return out
+}
+// The unit's other highlighted words, nearest first by where the book first uses them: the two before this one and the
+// two after. For words a student selected (no keyword), the highlighted words of the section they were in.
+function nearWords(ch, kid, section) {
+  const order = {}, secOf = {}; let i = 0
+  const walk = bs => bs.forEach(b => { order[b.id] = i++; secOf[b.id] = b.section; if (b.type === 'box') walk(b.children) }); walk(ch.blocks)
+  const ks = (ch.keywords || []).filter(k => k.first_block in order).sort((a, b) => order[a.first_block] - order[b.first_block])
+  const at = ks.findIndex(k => String(k.id) === String(kid))
+  if (at >= 0) return [...ks.slice(Math.max(0, at - 2), at), ...ks.slice(at + 1, at + 3)]
+  return ks.filter(k => secOf[k.first_block] === section).slice(0, 4)
+}
+
 export default function Reader() {
   const { id } = useParams(); const [sp] = useSearchParams()
   const [bk, setBk] = useState(null); const [err, setErr] = useState('')
@@ -120,6 +158,10 @@ export default function Reader() {
     const ro = new ResizeObserver(([e]) => setReaderW(e.contentRect.width)); ro.observe(el); return () => ro.disconnect()
   }, [narrow, !!bk, chNo])   // the reader element exists once the book and its chapter are in
   const pageRef = useRef(); const lastPing = useRef(Date.now()); const curRef = useRef(null)
+  // The spine's "You, here": minutes read today (the reader's pings are the only thing that adds to them), fetched when
+  // the panel opens, plus what this page has sent since. barRef is the 2px bar under the top bar: how far down the unit.
+  const [today, setToday] = useState(null); const [sent, setSent] = useState(0); const barRef = useRef(null), jumpRef = useRef(null)
+  const [allPlaces, setAllPlaces] = useState(false)
   useEffect(() => { api('/api/student/books/' + id).then(b => { setBk(b); const qc = sp.get('ch'); setChNo(qc != null && b.chapters.some(c => String(c.number) === qc) ? +qc : (b.progress.position?.chapter ?? (b.chapters.find(c => c.number > 0) || b.chapters[0])?.number)) }).catch(e => setErr(e.message)) }, [id])
   const ch = useMemo(() => bk?.chapters.find(c => c.number === chNo), [bk, chNo])
   const loadMine = () => ch && api(`/api/student/study/chapter?book_id=${id}&chapter=${ch.number}`).then(setMine).catch(() => {})
@@ -163,7 +205,9 @@ export default function Reader() {
   const ping = (section) => {
     if (!ch) return
     const secs = Math.round((Date.now() - lastPing.current) / 1000); lastPing.current = Date.now()
-    api(`/api/student/books/${id}/progress`, { method: 'POST', body: { chapter: ch.number, section: section || curRef.current || '', seconds: document.hidden ? 0 : Math.min(secs, 300) } })
+    const n = document.hidden ? 0 : Math.min(secs, 300)
+    api(`/api/student/books/${id}/progress`, { method: 'POST', body: { chapter: ch.number, section: section || curRef.current || '', seconds: n } })
+      .then(p => { setSent(x => x + n); return p })
       .then(p => setBk(b => b && { ...b, progress: { ...b.progress, percent: p.percent, sections: p.sections } })).catch(() => {})
   }
   useEffect(() => { const t = setInterval(() => ping(), 30000); return () => clearInterval(t) }, [ch])
@@ -171,7 +215,8 @@ export default function Reader() {
     if (!ch || !pageRef.current) return
     const pos = bk.progress.position
     const qs = sp.get('sec')
-    if (qs && String(ch.number) === sp.get('ch')) { setTimeout(() => { scrollToSec(pageRef.current, qs); pageRef.current?.querySelectorAll(`[data-sec="${qs}"]`).forEach(e => { e.classList.add('flash'); setTimeout(() => e.classList.remove('flash'), 2400) }) }, 60) }
+    if (jumpRef.current) { const j = jumpRef.current; jumpRef.current = null; setTimeout(() => flashTo(j.block, j.sec), 60) }
+    else if (qs && String(ch.number) === sp.get('ch')) { setTimeout(() => { scrollToSec(pageRef.current, qs); pageRef.current?.querySelectorAll(`[data-sec="${qs}"]`).forEach(e => { e.classList.add('flash'); setTimeout(() => e.classList.remove('flash'), 2400) }) }, 60) }
     else if (pos?.chapter === ch.number && pos.section) scrollToSec(pageRef.current, pos.section); else pageRef.current.scrollTop = 0
     onScroll()
     // First time in the reader: the first highlighted word gently pulses until one is tapped.
@@ -185,6 +230,7 @@ export default function Reader() {
     for (const el of page.querySelectorAll('[data-sec]')) { if (el.getBoundingClientRect().top < top) s = el.dataset.sec; else break }
     s = s || ch?.sections[0]?.id
     if (s !== curRef.current) { curRef.current = s; setCur(s); ping(s) }
+    if (barRef.current) { const room = page.scrollHeight - page.clientHeight; barRef.current.style.transform = `scaleX(${room > 0 ? Math.min(1, page.scrollTop / room) : 1})` }
     if (bk?.recaps) {     // the printed page in view: the one that reaches the upper third of the reader
       let n = null
       for (const el of page.querySelectorAll('[data-pv-page]')) { if (el.getBoundingClientRect().top < top + page.clientHeight / 3) n = +el.dataset.pvPage; else break }
@@ -192,9 +238,28 @@ export default function Reader() {
     }
     setSelBtn(null)
   }
-  function explain(term, paragraph, definition, figs, keyword_id, block_id) {
-    setPanel('explain')
-    setSel({ term, paragraph, definition, figs, keyword_id, block_id, key: [ch.number, keyword_id, block_id, term].join('|') })
+  // chapter: the unit the word is in, which is not the open one after "Where this comes up" has moved to another unit
+  function explain(term, paragraph, definition, figs, keyword_id, block_id, chapter = ch.number) {
+    setPanel('explain'); setAllPlaces(false)
+    setSel({ term, paragraph, definition, figs, keyword_id, block_id, chapter, key: [chapter, keyword_id, block_id, term].join('|') })
+  }
+  // A block in the open unit, scrolled to the top and flashed; in Page view, where the words are the printed page, its section.
+  function flashTo(block, sec) {
+    const page = pageRef.current, el = block && page?.querySelector(`[id="${CSS.escape(block)}"]`)
+    if (!el) return sec && scrollToSec(page, sec)
+    page.scrollTop += el.getBoundingClientRect().top - page.getBoundingClientRect().top - 72
+    el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 2400)
+  }
+  function jump(p) {
+    if (p.chapter === ch.number) return flashTo(p.block, p.section?.id)
+    jumpRef.current = { block: p.block, sec: p.section?.id }; setChNo(p.chapter)
+  }
+  // A word from "Words near this one": opened as if tapped where the book first uses it.
+  function openNear(c, k) {
+    let b = null; const w = bs => bs.forEach(x => { if (x.id === k.first_block) b = x; if (x.type === 'box') w(x.children) }); w(c.blocks)
+    document.querySelectorAll('.kw.sel').forEach(x => x.classList.remove('sel'))
+    if (c.number === ch.number) pageRef.current?.querySelector(`[id="${CSS.escape(k.first_block)}"] .kw[data-k="${k.id}"]`)?.classList.add('sel')
+    explain(k.term, b ? textOf(b) : '', k.definition || '', figuresFor(c, k.key, b?.section), String(k.id), k.first_block, c.number)
   }
   function onWord(kid, el) {
     const k = kws[kid]; if (!k) return
@@ -317,6 +382,14 @@ export default function Reader() {
     catch (e) { toast(e.message, true) }
   }
   async function delNote(n) { try { await api('/api/student/study/notes/' + n.id, { method: 'DELETE' }); loadMine() } catch (e) { toast(e.message, true) } }
+  const spineOn = !!panel && !narrow
+  useEffect(() => { if (spineOn) api('/api/student/home').then(d => { setSent(0); setToday(d.today_minutes) }).catch(() => setToday(null)) }, [spineOn])
+  const selCh = (sel && bk?.chapters.find(c => c.number === sel.chapter)) || ch
+  const selKey = sel && ((selCh?.keywords || []).find(k => String(k.id) === String(sel.keyword_id))?.key || sel.term)
+  const places = useMemo(() => sel && bk ? placesFor(bk.chapters, selKey, sel.block_id) : [], [sel?.key, bk?.chapters])
+  const near = useMemo(() => sel && selCh ? nearWords(selCh, sel.keyword_id, (selCh.blocks.find(b => b.id === sel.block_id) || {}).section) : [], [sel?.key, selCh])
+  // Words per section of the open unit, for the minutes left.
+  const words = useMemo(() => { const out = {}; const w = bs => bs.forEach(b => { if (b.type === 'box') return w(b.children); out[b.section] = (out[b.section] || 0) + textOf(b).split(/\s+/).filter(Boolean).length }); if (ch) w(ch.blocks); return out }, [ch])
   if (err) return <div className="page"><div className="card empty">{err} <Link to="/student">Back to home</Link></div></div>
   if (!bk || !ch) return <div className="page"><div className="empty">Opening your book</div></div>
   const tail = s => !s.number && !s.id.endsWith('-intro')
@@ -324,6 +397,19 @@ export default function Reader() {
   let sepShown = false
   const counts = { notes: mine.notes.length, saved: mine.saved.length, mistakes: mine.mistakes.length }
   const secTitle = ch.sections.find(x => x.id === cur)?.title || ch.title
+  // The spine: the unit's teaching sections (not Points to remember, the glossary and the rest at the end), each under
+  // the top-level section it belongs to. "Section N of M" counts the numbered top-level ones.
+  const spineSecs = secs.filter(s => s.kind === 'section' && !tail(s))
+  const groupOf = {}; let g = null
+  for (const s of ch.sections) { if (s.level <= 2) g = s.id; groupOf[s.id] = g }
+  const curSec = ch.sections.find(x => x.id === cur) || ch.sections[0], group = groupOf[curSec?.id]
+  const tops = spineSecs.filter(s => s.level <= 2 && s.number), topAt = tops.findIndex(s => s.id === group)
+  const fromHere = ch.sections.slice(Math.max(0, ch.sections.findIndex(s => s.id === group)))
+  const minsLeft = Math.max(1, Math.round(fromHere.filter(s => s.kind === 'section').reduce((a, s) => a + (words[s.id] || 0), 0) / WPM))
+  const where = curSec?.kind !== 'section' ? curSec?.title : topAt >= 0 ? `Section ${topAt + 1} of ${tops.length}` : tops.length ? `Before section ${tops[0].number}` : ''
+  const inGroup = n => groupOf[n.section] === group
+  const notesHere = mine.notes.filter(n => n.kind !== 'highlight' && inGroup(n)).length, hlHere = mine.notes.filter(n => n.kind === 'highlight' && inGroup(n)).length
+  const readSet = new Set(bk.progress.sections)
   const hasPages = !!bk.layout?.available
   const pageMode = hasPages && (viewPick ? viewPick === 'page' : !narrow)
   // Key points for where the student is now, or null: then there is no button and no tab, never one that leads nowhere.
@@ -342,11 +428,11 @@ export default function Reader() {
   // Once a word is open, Explain stays mounted behind every other tab (hidden, not unmounted), so its trail, Eddie chat and
   // votes are there on the way back. The wrapper below keeps the word's key for the same reason.
   const xpHide = panel !== 'explain'
-  // Page view folds the topic list away while the panel is open (pageview.css), so the book and panel share its room too.
-  const room = Math.max(0, readerW - (pageMode && panel ? 0 : RAIL_W))
-  const sideW = sidePx(split, room)
+  // While the panel is open the topic list is the narrow spine (readerpanel.css), in either view; the rest is the two's.
+  const room = Math.max(0, readerW - (panel ? SPINE_W : RAIL_W))
+  const minBook = bookFloor(look.size), sideW = sidePx(split, room, minBook)
   const bookPct = room ? Math.round(100 * (room - sideW) / room) : 50
-  const setSide = px => { const s = room ? sidePx(px / room, room) / room : split; setSplit(s); return s }
+  const setSide = px => { const s = room ? sidePx(px / room, room, minBook) / room : split; setSplit(s); return s }
   function dragStart(e) {
     if (e.button !== 0 || !room) return
     e.preventDefault()
@@ -370,7 +456,7 @@ export default function Reader() {
       : <div><div className="k">{panel === 'explain' && sel ? 'Explained for you' : 'Unit ' + ch.number}</div><h2>{panel === 'explain' && sel ? sel.term : secTitle}</h2></div>}
       {!narrow && <button type="button" className="btn ghost sm xp-grow" onClick={() => grow(!focus)}
         aria-label={focus ? 'Back to the side panel' : 'Open large'} title={focus ? 'Back to side (Esc)' : 'Open large (F)'}>
-        <Icon n="scan" s={16} />{focus ? 'Back to side' : 'Expand'}</button>}
+        <Icon n="scan" s={17} /></button>}
       {!narrow && <button className="btn ghost sm" aria-label="Close" onClick={close}><Icon n="x" s={18} /></button>}</div>
     <div className="rd-tabs" role="tablist">{[['explain', 'Explain'], ['notes', 'Notes'], ['saved', 'Saved'], ['mistakes', 'Mistakes'], ...(pointsTab ? [['points', pointsTab]] : [])].map(([k, l]) =>
       <button key={k} role="tab" aria-selected={panel === k} className={panel === k ? 'on' : ''} onClick={() => k === 'points' ? openPoints() : setPanel(k)}>{l}{counts[k] ? <em>{counts[k]}</em> : null}</button>)}</div>
@@ -378,10 +464,17 @@ export default function Reader() {
       {bk.rules.exam_mode && <div className="note" hidden={xpHide} style={{ marginBottom: 10 }}>{bk.rules.exam_mode}: exam answers only</div>}
       <div className="scard" hidden={xpHide}><div className="h">What your book says</div>{sel.definition || 'Your book uses this word without defining it here.'}</div>
       <div className="scard ai" hidden={xpHide}><div className="h">Explanation</div>
-        <ExplainPanel key={sel.key} layout={focus ? 'wide' : 'side'} styles={bk.rules.allowed_depths} onSaved={loadMine} drawings={!!bk.drawings} request={{ scope: 'book', book_id: +id, chapter: ch.number, keyword_id: sel.keyword_id || null, block_id: sel.block_id || null,
+        <ExplainPanel key={sel.key} layout={focus ? 'wide' : 'side'} styles={bk.rules.allowed_depths} onSaved={loadMine} drawings={!!bk.drawings} request={{ scope: 'book', book_id: +id, chapter: sel.chapter ?? ch.number, keyword_id: sel.keyword_id || null, block_id: sel.block_id || null,
           term: sel.term, paragraph: sel.paragraph, definition: sel.definition, figures: sel.figs.filter(f => f.why !== 'section').map(f => [f.number && 'Figure ' + f.number, f.caption, f.desc?.summary].filter(Boolean).join(': ')) }} /></div>
       {sel.figs.map(f => <div className="scard" key={f.id} hidden={xpHide}><div className="h">{f.number ? 'Figure ' + f.number : 'Figure'}
-        <span className="fig-why">{f.why === 'section' ? 'printed in this section' : 'about ' + sel.term}</span></div><BookImg src={`/api/content/${id}/${f.image}`} alt="" /><div className="muted" style={{ fontSize: 13 }}>{f.caption}</div></div>)}</>)}
+        <span className="fig-why">{f.why === 'section' ? 'printed in this section' : 'about ' + sel.term}</span></div><BookImg src={`/api/content/${id}/${f.image}`} alt="" /><div className="muted" style={{ fontSize: 13 }}>{f.caption}</div></div>)}
+      {places.length > 0 && <div className="scard rp-where" hidden={xpHide}><div className="h">Where this comes up<span className="fig-why">{places.length === 1 ? '1 other place' : places.length + ' other places'} in this book</span></div>
+        <ul>{(allPlaces ? places : places.slice(0, 5)).map(p => <li key={p.block}><button type="button" onClick={() => jump(p)}>
+          <span className="rp-at">{[p.chapter !== ch.number && p.unit, p.section && p.section.kind === 'section' && !p.section.id.endsWith('-intro') ? [p.section.number, p.section.title].filter(Boolean).join(' ') : p.section?.title].filter(Boolean).join(' · ')}</span>
+          <span className="rp-q">{p.before}<b>{p.hit}</b>{p.after}</span></button></li>)}</ul>
+        {places.length > 5 && <button type="button" className="btn ghost sm" onClick={() => setAllPlaces(!allPlaces)}>{allPlaces ? 'Show fewer' : `Show all ${places.length}`}</button>}</div>}
+      {near.length > 0 && <div className="scard rp-near" hidden={xpHide}><div className="h">Words near this one<span className="fig-why">{sel.keyword_id && near.length && (selCh.keywords || []).some(k => String(k.id) === String(sel.keyword_id)) ? 'highlighted just before and after it' : 'highlighted in this section'}</span></div>
+        <div className="rp-chips">{near.map(k => <button key={k.id} type="button" className="rp-chip" onClick={() => openNear(selCh, k)}>{k.term}</button>)}</div></div>}</>)}
     {panel === 'notes' && <div className="rd-list">
       {draft ? <Composer key={draft.quote} at={draft} onCancel={() => setDraft(null)} onSaved={() => { setDraft(null); loadMine(); toast('Saved to your Notebook') }} />
         : <button className="btn rd-new" onClick={() => setDraft({ book_id: +id, chapter: ch.number, section: cur || '', block_id: '', quote: '' })}><Icon n="note" s={15} />New note on this unit</button>}
@@ -398,20 +491,38 @@ export default function Reader() {
     {panel === 'points' && points && <KeyPoints p={points} saved={pointsSaved} busy={savingPoints} onSave={savePoints} />}
   </>
   return (
-    <div ref={readerRef} className={'sreader' + (panel && !narrow ? ' has-side' : '') + (pageMode ? ' pv-on' : '') + (dragging ? ' dragging' : '')} style={narrow ? undefined : { '--sw': sideW + 'px' }}>
-      <nav className="srail">
+    <div ref={readerRef} className={'sreader' + (panel && !narrow ? ' has-side sp-on' : '') + (pageMode ? ' pv-on' : '') + (dragging ? ' dragging' : '')} style={narrow ? undefined : { '--sw': sideW + 'px' }}>
+      <nav className="srail" aria-label={spineOn ? 'Sections of this unit' : undefined}>
+        {spineOn ? <div className="rspine">
+          <div className="rs-unit"><span>{ch.number ? `Unit ${ch.number}` : 'Before Unit 1'}</span>{ch.title}</div>
+          <ol className="rs-line">{spineSecs.map(s => { const st = s.id === group || s.id === cur ? 'now' : readSet.has(s.id) ? 'done' : 'ahead'
+            return <li key={s.id} className={'rs-' + st + (s.level > 2 ? ' sub' : '')}><button type="button" onClick={() => scrollToSec(pageRef.current, s.id)} aria-current={st === 'now' ? 'location' : undefined}
+              aria-label={`${[s.number, s.title].filter(Boolean).join(' ')}, ${st === 'now' ? 'you are here' : st === 'done' ? 'read' : 'not read yet'}`}><i aria-hidden="true" /><span>{s.number && <b>{s.number}</b>}{s.title}</span></button></li> })}</ol>
+          <div className="rs-you"><div className="k">You, here</div>
+            {today != null && <div className="rs-n"><b>{today + Math.round(sent / 60)}</b><span>min read today</span></div>}
+            <div className="rs-n"><b>{notesHere}</b><span>{notesHere === 1 ? 'note' : 'notes'} in this section</span></div>
+            <div className="rs-n"><b>{hlHere}</b><span>{hlHere === 1 ? 'highlight' : 'highlights'} in this section</span></div></div>
+        </div> : <>
         <Link to="/student" className="btn ghost sm">My books</Link>
         <div className="sbook">{bk.title}<div className="bar-track" style={{ marginTop: 6 }}><i style={{ width: bk.progress.percent + '%' }} /></div><span className="muted" style={{ fontSize: 12 }}>{bk.progress.percent}% of the book read</span></div>
         <select className="input" value={chNo} onChange={e => setChNo(+e.target.value)}>{bk.chapters.map(c => <option key={c.number} value={c.number}>{c.number ? `Unit ${c.number}: ` : ''}{c.title}</option>)}</select>
         <div className="stopics">{secs.map(s => { const sep = tail(s) && !sepShown; if (sep) sepShown = true; return <div key={s.id} className={past[s.id] ? 'has-past' : undefined}>{sep && <div className="sep" />}
           <a className={'l' + s.level + (cur === s.id ? ' cur' : '') + (bk.progress.sections.includes(s.id) ? ' done' : '')} onClick={() => scrollToSec(pageRef.current, s.id)}>
             {s.number && <span className="num">{s.number}</span>}{s.title}</a>
-            {past[s.id] && <Link className="past-n" to={pastHref(s.id)} title={pastWords(past[s.id])} aria-label={pastWords(past[s.id])}>{past[s.id].n} past Q{past[s.id].n === 1 ? '' : 's'}</Link>}</div> })}</div>
+            {past[s.id] && <Link className="past-n" to={pastHref(s.id)} title={pastWords(past[s.id])} aria-label={pastWords(past[s.id])}>{past[s.id].n} past Q{past[s.id].n === 1 ? '' : 's'}</Link>}</div> })}</div></>}
       </nav>
       <article className={'spage ' + look.theme} style={{ '--rs': look.size, '--rl': look.lead }} ref={pageRef} onScroll={onScroll} onMouseUp={onMouseUp}>
         <div className="rbar"><Link to="/student" className="btn ghost sm" aria-label="Back to home"><Icon n="left" s={18} /></Link>
           <select className="input" aria-label="Chapter" value={chNo} onChange={e => setChNo(+e.target.value)}>{bk.chapters.map(c => <option key={c.number} value={c.number}>{c.number ? `Unit ${c.number}: ` : ''}{c.title}</option>)}</select>
           <button className="btn ghost sm" onClick={() => setLookOpen(true)} aria-label="Reading comfort"><Icon n="text" s={18} /></button></div>
+        <div className="rtop">
+          <div className="rt-where"><div className="rt-book">{bk.title}</div>
+            <div className="rt-sec">{curSec?.number && <span className="n">{curSec.number}</span>}{curSec && curSec.kind === 'section' && !curSec.id.endsWith('-intro') ? curSec.title : (ch.number ? `Unit ${ch.number}: ` : '') + ch.title}</div>
+            <div className="rt-meta" title={`From the start of this section to the end of the unit, at ${WPM} words a minute`}>{[where, curSec?.kind === 'section' && `about ${minsLeft} min left`].filter(Boolean).join(' · ')}</div></div>
+          {here && <button type="button" className="btn sm rt-btn" onClick={openPoints}><Icon n="note" s={15} />{here.mode === 'page' ? 'Explain this page' : 'Key points of this topic'}</button>}
+          {!pageMode && <button type="button" className="btn ghost sm rt-aa" onClick={() => setLookOpen(true)} aria-label="Text size and colour" title="Text size and colour">Aa</button>}
+          <div className="rt-bar" aria-hidden="true"><i ref={barRef} /></div>
+        </div>
         <div className="inner">
           <div className="chap-head"><span className="u">{ch.number ? `Unit ${ch.number}` : 'Before Unit 1'}</span><h1>{ch.title}</h1><span className="muted chap-tip">Tap a <span className="kw demo">highlighted word</span> to have it explained, or select any words.</span>
             <span style={{ marginLeft: 'auto', display: 'flex', gap: 4, flexWrap: 'wrap' }}>
