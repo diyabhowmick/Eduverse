@@ -101,7 +101,7 @@
 .av-body section+section{margin-top:26px}
 .av-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 12px;font-size:16px;font-weight:700}
 .av-h>span{color:var(--ink-3);font-weight:600}
-.av-h>.av-ok{color:var(--ok);font-weight:650}
+.av-h>.av-ok{color:var(--ok-ink);font-weight:650}
 .av-sheet .pic-grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:14px;max-width:none}   /* eight across, filling the panel edge to edge */
 .av-goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px}   /* the cards share the row, however many are left */
 .av-goal{padding:14px 16px 16px;border-radius:16px;background:var(--panel)}

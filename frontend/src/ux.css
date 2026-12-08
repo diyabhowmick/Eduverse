@@ -32,7 +32,7 @@
 .tabs button.on{color:var(--ink);border-bottom-color:var(--nav-accent,var(--red))}
 
 /* grouped admin menu */
-.nav .grp{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#5F6675;padding:16px 11px 5px;font-weight:650}
+.nav .grp{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--on-dark-3);padding:16px 11px 5px;font-weight:650}
 .shell.collapsed .nav .grp{display:none}
 .topbar-mark{display:none;width:26px;height:26px;object-fit:contain}
 

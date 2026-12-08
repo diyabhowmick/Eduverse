@@ -15,7 +15,7 @@
 .pv-hl { color: transparent; border-radius: 2px; background: rgba(255, 214, 0, .42); }
 .pv-hl.hl-green { background: rgba(90, 200, 120, .38); } .pv-hl.hl-blue { background: rgba(80, 160, 255, .32); } .pv-hl.hl-pink { background: rgba(255, 120, 170, .34); }
 .pv-anchor { position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; }
-.pv-no { position: absolute; right: 8px; bottom: 6px; font: 11px Arial, sans-serif; color: #777; background: rgba(255,255,255,.85); padding: 1px 6px; border-radius: 8px; pointer-events: none; }
+.pv-no { position: absolute; right: 8px; bottom: 6px; font: 11px Arial, sans-serif; color: #5C5C5C; background: rgba(255,255,255,.85); padding: 1px 6px; border-radius: 8px; pointer-events: none; }
 .pv-err { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #666; font: 14px Arial, sans-serif; background: #f6f6f6; }
 .pv-switch button { font-size: 13px; }
 /* the Reading view's important-word style must not show through: the printed word is already on the image */

@@ -140,7 +140,7 @@
 .ed-actor-w svg{display:block}
 
 /* ---- voice and greeting ---- */
-.ed-hi .ed-role{font-size:11.5px;font-weight:600;color:var(--red);background:var(--red-soft);padding:2px 8px;border-radius:999px}
+.ed-hi .ed-role{font-size:11.5px;font-weight:600;color:var(--red-ink);background:var(--red-soft);padding:2px 8px;border-radius:999px}
 .ed-say{min-height:2.9em}
 .ed-caret{display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:var(--red);animation:ed-blinkc 1s steps(1) infinite}
 .ed-caret.done{display:none}

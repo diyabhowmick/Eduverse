@@ -56,7 +56,7 @@ export default function Signup() {
             <input type="checkbox" checked={v.consent} onChange={e => setV(x => ({ ...x, consent: e.target.checked }))} style={{ marginTop: 3 }} required />
             <span>{v.age_group === 'minor' ? 'As the parent or guardian, I agree to the terms and the privacy notice and to EduVerse keeping this learner\'s study data.' : 'I agree to the terms and the privacy notice.'}</span></label>
           <button className="btn primary" disabled={busy} style={{ justifyContent: 'center', padding: '11px' }}>{busy ? 'Creating account' : 'Create account'}</button>
-          <span style={{ fontSize: 14 }}>Already have an account? <Link to="/login/student" style={{ color: 'var(--red)', fontWeight: 650 }}>Sign in</Link></span>
+          <span style={{ fontSize: 14 }}>Already have an account? <Link to="/login/student" style={{ color: 'var(--red-ink)', fontWeight: 650 }}>Sign in</Link></span>
         </form>
       </section>
     </div>
