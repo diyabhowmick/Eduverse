@@ -18,7 +18,7 @@
   --line:#EFEBE3; --line-2:#E4DFD5;
   --topbar-bg:rgba(243,239,231,.9); --tabbar-bg:rgba(243,239,231,.96);
   --ink:#1A1714; --ink-2:#55504A;
-  --ink-3:#67615A;               /* 6.11:1 on the white page, 5.77:1 on the cards, 5.37:1 on the chrome (the old #7D838F was 3.81:1 on white) */
+  --ink-3:#67615A;               /* 6.11:1 on the white page, 5.34:1 on the cards, 5.37:1 on the chrome (the old #7D838F was 3.81:1 on white) */
   --red:#9E1B20; --red-ink:#7A1016; --red-soft:#FDECEE;   /* white on #9E1B20 is 7.98:1 */
   /* right and caution as text, each with a dark value below: one hue, the lightness moved per theme (one value for both
      grounds lands in a muddy middle). Worst case on the page, cards, chrome and its own -soft: 5.71:1 and 5.17:1 */
@@ -35,7 +35,7 @@
      --fire-ink: the map's streak chip (5.97:1 at worst); --tint-warm: the notebook's chosen row and its flashcard nudge,
      ink on it 15.05:1; --heat-0 to 4: Progress's study-days ramp, pale to deep red */
   --info-ink:#1A4FA0; --fire-ink:#8A4A12; --tint-warm:#F6EADB;
-  --heat-0:#EFE9DE; --heat-1:#E3C3AE; --heat-2:#CD8A77; --heat-3:#B54C45; --heat-4:#9E1B20;
+  --heat-0:#E6DDCD; --heat-1:#E3C3AE; --heat-2:#CD8A77; --heat-3:#B54C45; --heat-4:#9E1B20;
   --red-rgb:158,27,32;           /* --red again, as numbers: the flat rgba() tint a browser without color-mix falls back to.
                                     Keep the two together */
   --red-top:#E0212F;            /* the primary button's light end: the logo's red, white on it 4.74:1 (the old #EC2B38 was 4.23:1) */

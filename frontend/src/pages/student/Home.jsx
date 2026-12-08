@@ -43,7 +43,7 @@ function ContinueCard({ b }) {
 // "not sure", a word to recall, notes.
 const revMin = due => Math.max(2, Math.round(Math.min(due, 20) * 1.3))   // a session is at most 20 cards
 const DUE = { mistake: ['mistake', n => `${n} wrong`], saved: ['saved', n => n === 1 ? 'not sure' : `${n} not sure`],
-  word: ['word', n => n === 1 ? 'to recall' : `${n} to recall`], note: ['note', n => n === 1 ? '1 note' : `${n} notes`] }
+  word: ['word', n => n === 1 ? 'to recall' : `${n} to recall`], note: ['notes', n => n === 1 ? '1 note' : `${n} notes`] }
 function DueToday({ r }) {
   const due = r?.due || 0, groups = r?.groups || []
   return <div className="card hc"><div className="card-h"><h3>Due today</h3><span className="sub">{due ? plural(due, 'card') : ''}</span></div>
@@ -113,9 +113,12 @@ function WorthFixing({ weak }) {
 // and a way into his chat box. The first that can be filled: the section of the unit being read that the student found
 // hard in tests; the cards due today; the section they stopped in. None: no strip. The Eddie is EddieBot, the same
 // drawing the old Eddie card used, small; his blink and bob here are the strip's own (polish.css).
+// the weak topic in the unit being read, if there is one: the strip's first message, and the topic Worth fixing first
+// then passes over, so the two never name the same one
+const hardOf = (d, b) => { const unit = b?.position?.chapter
+  return b && unit != null ? (d.memory?.weak || []).find(w => w.book_id === b.id && String(w.chapter) === String(unit)) : undefined }
 function stripSay(d, b) {
-  const unit = b?.position?.chapter
-  const hard = b && unit != null && (d.memory?.weak || []).find(w => w.book_id === b.id && String(w.chapter) === String(unit))
+  const unit = b?.position?.chapter, hard = hardOf(d, b)
   if (hard) {
     const name = hard.title === `Unit ${hard.chapter}` ? hard.section || hard.title : [hard.section, hard.title].filter(Boolean).join(' ')
     return <>In Unit {unit}, you found <Link to={`/student/read/${b.id}?ch=${unit}${hard.section ? '&sec=' + encodeURIComponent(hard.section) : ''}`}>{name}</Link> hard last time. Start there?</>
@@ -254,7 +257,7 @@ export default function Home() {
           </div>
           <div className="hg-r">
             <ExamCard date={d.exam_date} onSet={() => setGoalOpen(true)} book={reading} />
-            <WorthFixing weak={d.memory?.weak} />
+            <WorthFixing weak={(d.memory?.weak || []).filter(w => w !== hardOf(d, reading))} />
             <Week week={d.week} streak={d.streak} />
             <MyBooks d={d} />
           </div>
