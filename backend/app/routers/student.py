@@ -91,6 +91,7 @@ def home(db: Session = Depends(get_db), me=Depends(student)):
     if grade:
         uq = uq.filter(Book.grade == grade)
     upcoming = uq.limit(6).all() if feature(db, "upcoming_books") else []
+    tests = _tests_home(db, me, mine, prog)
     return {"me": {"name": me.name, "school": me.school.name if me.school else "", "individual": not me.school_id,
                    "class": (f"Class {me.klass.grade}{(' ' + me.klass.section) if me.klass.section else ''}" if me.klass else (f"Class {grade}" if grade else "")),
                    "board": (me.school.board if me.school else prof.get("board", "")), "grade": grade, "profile": prof},
@@ -101,8 +102,127 @@ def home(db: Session = Depends(get_db), me=Depends(student)):
             "goal_minutes": int(prof.get("goal_minutes") or 20), "exam_date": prof.get("exam_date") or "",
             "today_minutes": round((days[date.today().isoformat()].seconds if date.today().isoformat() in days else 0) / 60),
             "today_questions": _today_questions(db, me), "practice": weak_chapters(db, me), "last_exam": _last_exam(db, me, mine),
-            "nudge": _nudge(db, me),
-            **_tests_home(db, me, mine, prog)}
+            "nudge": _nudge(db, me), "reading": _reading(db, me, mine, prog, ids, tests["memory"]["weak"]), "worst": _worst(db, me),
+            **tests}
+
+
+# The reader's pace: its "about N min left" is a unit's words at this many a minute (Reader.jsx, WPM).
+WPM = 130
+_WORDS = {}
+
+
+def _section_words(key, data) -> dict:
+    """{section id: words} for a whole book, counted as the reader counts them (a box's words go to the sections of
+    its own blocks). Kept per book.json while content.load_ro keeps the same copy, so a page load counts nothing."""
+    hit = _WORDS.get(key)
+    if hit and hit[0] is data:
+        return hit[1]
+    out = {}
+
+    def walk(blocks):
+        for b in blocks:
+            if b.get("type") == "box":
+                walk(b.get("children") or []); continue
+            t = " ".join((i.get("text") or "") if isinstance(i, dict) else str(i) for i in b.get("items") or []) if b.get("type") == "list" else (b.get("text") or "")
+            out[b.get("section")] = out.get(b.get("section"), 0) + len(t.split())
+    for ch in data.get("chapters", []):
+        walk(ch.get("blocks") or [])
+    if len(_WORDS) >= 12:
+        _WORDS.clear()
+    _WORDS[key] = (data, out)
+    return out
+
+
+def _reading(db, me, mine, prog, owned, weak):
+    """The book Home's hero carries on with (the one read last, else a half-read one: the same choice Home.jsx makes)
+    and, for a textbook, what Home says about it:
+    section: the section the reader last saved, {id, number, title}. The reader saves a section's id ("c2-s2.3");
+    a unit's opening ("c2-intro") has no number, and that, or an id the book no longer has, is None.
+    left: the numbered sections not yet read (the ones the book's percent counts) and their minutes at the reader's
+    pace, in the book and in the unit being read.
+    past_papers: how many of the last papers of an exam pack the student owns asked about this unit (past_topics).
+    hard: the topic of this book the student's tests found hardest (memory.summary's weak list, the unit being read
+    first), {chapter, section_id, name, title, open, wrong}; title is the topic as the tests name it (what Home
+    compares with worst's topics so the strip and Worth fixing first never name the same one); section_id is the reader's id for it when the book has it."""
+    b = next((x for x in mine if x["last_read"] and x["readable"]), None) \
+        or next((x for x in mine if x["track"] != "exam" and x["readable"] and x["owned"] and 0 < x["progress"] < 100), None)
+    if not b:
+        return None
+    out = {"book_id": b["id"], "chapter": None, "section": None, "left": None, "past_papers": None, "hard": None}
+    if b["track"] == "exam":
+        return out
+    bk = db.get(Book, b["id"])
+    try:
+        data = C.load_ro(bk, C.reader_key(bk))
+    except Exception:
+        return out
+    pos = b["position"] or {}
+    chs = data.get("chapters", [])
+    ch = next((c for c in chs if c.get("number") == pos.get("chapter")), None)
+    out["chapter"] = ch.get("number") if ch else None
+    sid = str(pos.get("section") or "")
+    s = ch and sid and next((x for x in ch.get("sections", []) if x.get("id") == sid or (x.get("number") and x.get("number") == sid)), None)
+    if s and s.get("number"):
+        out["section"] = {"id": s["id"], "number": s["number"], "title": s.get("title") or ""}
+    seen = set((prog.get(b["id"]).sections if prog.get(b["id"]) else None) or [])
+    words = _section_words(C.reader_key(bk), data)
+    todo = [(c.get("number"), x["id"]) for c in chs for x in c.get("sections", []) if x.get("number") and x["id"] not in seen]
+    mins = lambda ids: max(1, round(sum(words.get(i, 0) for i in ids) / WPM)) if ids else 0
+    unit = [i for n, i in todo if ch and n == ch.get("number")]
+    out["left"] = {"sections": len(todo), "minutes": mins([i for _, i in todo]), "unit_sections": len(unit), "unit_minutes": mins(unit)}
+    here = [w for w in weak if w["book_id"] == b["id"]]
+    h = next((w for w in here if ch and w["chapter"] == ch.get("number")), None) or (here[0] if here else None)
+    if h:
+        hc = next((c for c in chs if c.get("number") == h["chapter"]), None)
+        hs = hc and h.get("section") and next((x for x in hc.get("sections", []) if x.get("number") == h["section"]), None)
+        name = f"{hs['number']} {hs.get('title') or ''}".strip() if hs else h["title"]
+        out["hard"] = {"chapter": h["chapter"] if hc else None, "section_id": hs["id"] if hs else None, "name": name, "title": h["title"], "open": h["open"], "wrong": h["wrong"]}
+    if ch:
+        from .. import past_topics
+        out["past_papers"] = past_topics.unit_papers(db, me, bk, ch.get("number"), owned=owned)
+    return out
+
+
+def _mistake_topics(opened) -> dict:
+    """Open mistakes per topic, the count the Progress page's "most mistakes" uses: {topic: mistakes}."""
+    by_topic = {}
+    for m in opened:
+        by_topic[m.topic or m.chapter or ""] = by_topic.get(m.topic or m.chapter or "", 0) + 1
+    return by_topic
+
+
+def _worst(db, me):
+    """The topics with the most open mistakes, Progress's top_topic first and the runner-up after it (Home's strip may
+    already name the first). Each with its count and where to go: the section in the book for a chapter-test question
+    the reader can find, else the exam pack's practice on that chapter, else Revise's weak topics."""
+    from ..models import Mistake, ChapterQuestion
+    opened = db.query(Mistake).filter(Mistake.user_id == me.id, Mistake.status == "open").all()
+    counts = _mistake_topics(opened)
+    out = []
+    for t in sorted((t for t in counts if t), key=lambda t: -counts[t])[:2]:
+        rows = [m for m in opened if (m.topic or m.chapter or "") == t]
+        books = {}
+        for m in rows:
+            books[m.book_id] = books.get(m.book_id, 0) + 1
+        bid = max(books, key=books.get)
+        m = next(m for m in rows if m.book_id == bid)
+        to = "/student/revise?tab=weak"
+        if m.qsource == "chapter":
+            q = db.get(ChapterQuestion, m.question_id)
+            bk = db.get(Book, bid) if q else None
+            if bk and C.serving(bk) and C.reader_key(bk):
+                try:
+                    ch = next((c for c in C.load_ro(bk, C.reader_key(bk))["chapters"] if c.get("number") == q.chapter), None)
+                except Exception:
+                    ch = None
+                if ch:
+                    sec = next((s for s in ch.get("sections", []) if q.section and s.get("number") == q.section), None)
+                    to = f"/student/read/{bid}?ch={q.chapter}" + (f"&sec={sec['id']}" if sec else "")
+        elif m.qsource == "exam" and bid:
+            from urllib.parse import quote
+            to = f"/student/exam/{bid}?tab=practice&chapter={quote(m.chapter or t)}"
+        out.append({"topic": t, "count": counts[t], "book_id": bid, "to": to})
+    return out
 
 
 def _nudge(db, me):
@@ -143,7 +263,7 @@ def _tests_home(db, me, mine, prog):
     from .. import memory as M
     mem = M.summary(db, me.id)
     from .study import summary as _rev
-    return {"revise": _rev(db, me.id, groups=True), "daily": daily_status(db, me), "memory": {**mem, "for_eddie": M.for_eddie(mem)}, "test_next": nxt, "last_test": {"id": last.id, "score": last.score, "total": last.total, "chapter": last.chapter, "book_id": last.book_id,
+    return {"revise": _rev(db, me.id, groups=True, first=3), "daily": daily_status(db, me), "memory": {**mem, "for_eddie": M.for_eddie(mem)}, "test_next": nxt, "last_test": {"id": last.id, "score": last.score, "total": last.total, "chapter": last.chapter, "book_id": last.book_id,
                                             "untaught": len([q for q in (last.wrong or []) if q not in (last.taught or [])])} if last else None}
 
 
@@ -235,9 +355,7 @@ def progress_page(period: str = Query("12w", alias="range"), db: Session = Depen
         if run >= best:
             best, best_end = run, k   # a tie goes to the later run
     opened = db.query(Mistake).filter(Mistake.user_id == me.id, Mistake.status == "open").all()
-    by_topic = {}
-    for m in opened:
-        by_topic[m.topic or m.chapter or ""] = by_topic.get(m.topic or m.chapter or "", 0) + 1
+    by_topic = _mistake_topics(opened)
     top = max((t for t in by_topic if t), key=lambda t: by_topic[t], default="")
     studied = sum(secs.get(k, 0) for k in window)
     return {"range": period if period in RANGES else "12w", "since": start.isoformat(),

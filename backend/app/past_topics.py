@@ -130,10 +130,11 @@ def refresh_book(db, book: Book) -> int:
     return n
 
 
-def _packs_for(db, me, book: Book) -> dict:
-    """Live exam packs that link this book and that this student owns: only questions they can open are counted."""
+def _packs_for(db, me, book: Book, *, owned=None) -> dict:
+    """Live exam packs that link this book and that this student owns: only questions they can open are counted.
+    owned: the student's owned_ids() when the caller already has them (Home does), so they are not read twice."""
     from .routers.student import owned_ids
-    owned = owned_ids(db, me)
+    owned = owned if owned is not None else owned_ids(db, me)
     return {p.id: p for p in db.query(Book).filter(Book.track == "exam", Book.status == "live")
             if book.id in (p.linked_book_ids or []) and p.id in owned}
 
@@ -154,6 +155,30 @@ def section_counts(db, me, book: Book, chapter: int) -> dict:
         if n > out.get(section, {}).get("n", 0):
             out[section] = {"n": n, "pack": pack_id, "exam": packs[pack_id].exam or packs[pack_id].title}
     return out
+
+
+# A share of papers is a claim about a trend, so it needs enough papers to be one: "came up in 2 of the last 3" is
+# an anecdote. Below MIN_PAPERS approved papers in a pack, unit_papers() says nothing.
+LAST_PAPERS, MIN_PAPERS = 10, 5
+
+
+def unit_papers(db, me, book: Book, chapter: int, *, owned=None) -> dict | None:
+    """How many of a pack's last LAST_PAPERS approved papers (newest year first) asked at least one question matched
+    to this unit, any section of it: {"hits", "of", "pack", "exam"}. The pack is the one with the most approved papers
+    among those the student owns that link the book; papers of different exams are never pooled. None when no pack
+    has MIN_PAPERS approved papers. Two small queries per pack."""
+    best = None
+    for pack in _packs_for(db, me, book, owned=owned).values():
+        ids = [i for (i,) in db.query(QuestionPaper.id).filter(QuestionPaper.book_id == pack.id, QuestionPaper.status == "approved")
+               .order_by(QuestionPaper.year.desc(), QuestionPaper.id.desc()).limit(LAST_PAPERS)]
+        if len(ids) < MIN_PAPERS:
+            continue
+        hits = db.query(func.count(func.distinct(Question.paper_id))).join(QuestionTopic, QuestionTopic.question_id == Question.id) \
+            .filter(Question.paper_id.in_(ids), QuestionTopic.pack_id == pack.id, QuestionTopic.book_id == book.id,
+                    QuestionTopic.chapter == chapter).scalar() or 0
+        if not best or (len(ids), hits) > (best["of"], best["hits"]):
+            best = {"hits": hits, "of": len(ids), "pack": pack.id, "exam": pack.exam or pack.title}
+    return best
 
 
 def matched_questions(db, pack_id: int, book_id: int, chapter: int, section: str):

@@ -586,3 +586,22 @@ body{
 
 /* in a column the Due today / This week cards are their own height (they were capped to a shared row) */
 .home .hg-l .hc,.home .hg-r .hc{max-height:none}
+
+/* the hero's past-papers line: a fact about the unit, under the when */
+.home .hc-pp{margin-top:6px;font-size:13px;color:var(--ink-2)}
+.home .hc-pp b{font-weight:700;color:var(--ink)}
+
+/* Due today's first card, face up: the question on the page ground, a hairline round it, the answer a tap away */
+.home .due-first{margin-bottom:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--page)}
+.home .df-k{font-size:12px;font-weight:650;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home .df-q{margin:4px 0 8px;font-size:14.5px;font-weight:600;line-height:1.45;color:var(--ink);white-space:pre-line}
+.home .df-a{margin:0;padding-top:8px;border-top:1px solid var(--line);font-size:13.5px;line-height:1.5;color:var(--ink-2);white-space:pre-line}
+
+/* My books with one or two: the covers and the store button on one row */
+.home .home-books.few .card-b{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.home .home-books.few .hb-shelf{display:flex;gap:14px}
+.home .home-books.few .hb-item{width:118px;flex:none}
+.home .home-books.few .btn{margin-left:auto}
+
+/* the exam card's sentence: the plan in one line */
+.home .hx-say{margin:10px 0 0;font-size:13.5px;line-height:1.45;color:var(--ink-2)}

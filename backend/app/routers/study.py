@@ -360,12 +360,14 @@ def card_out(c: ReviewCard):
             "due": c.due, "step": c.step, "reps": c.reps, "next": S.preview(c)}
 
 
+DEAL = {"mistake": 0, "word": 1, "saved": 2, "note": 3}   # the order Revise deals due cards in
+
+
 @router.get("/revise")
 def revise(db: Session = Depends(get_db), me=Depends(student)):
     t = S.today()
     due = db.query(ReviewCard).filter(ReviewCard.user_id == me.id, ReviewCard.status == "active", ReviewCard.due <= t).order_by(ReviewCard.due, ReviewCard.id).limit(40).all()
-    order = {"mistake": 0, "word": 1, "saved": 2, "note": 3}
-    due.sort(key=lambda c: (order.get(c.kind, 9), c.due))
+    due.sort(key=lambda c: (DEAL.get(c.kind, 9), c.due))
     mix = {}
     for c in due[:20]:
         k = "not_sure" if c.kind == "mistake" and (db.get(Mistake, c.ref_id) or Mistake()).not_sure and not (db.get(Mistake, c.ref_id) or Mistake()).wrong_count else c.kind
@@ -482,14 +484,20 @@ def due(db: Session = Depends(get_db), me=Depends(student)):
     return {**summary(db, me.id), **topbar_status(db, me)}
 
 
-def summary(db, uid, groups=False) -> dict:
+def summary(db, uid, groups=False, *, first=0) -> dict:
     """Cards due today. With groups (Home only: the menu asks on every page change and needs just the count), also
-    what is due, by topic: due_groups()."""
+    what is due, by topic: due_groups(). first: also the first few cards themselves, in the order Revise deals them
+    (revise(): the 40 longest due, then mistakes, words, saved, notes), for Home's face-up card. Keyword only."""
     q = db.query(ReviewCard).filter(ReviewCard.user_id == uid, ReviewCard.status == "active", ReviewCard.due <= S.today())
     if not groups:
         return {"due": q.count()}
     cards = q.all()
-    return {"due": len(cards), "groups": due_groups(cards)}
+    out = {"due": len(cards), "groups": due_groups(cards)}
+    if first:
+        deal = sorted(cards, key=lambda c: (c.due, c.id))[:40]
+        deal.sort(key=lambda c: (DEAL.get(c.kind, 9), c.due))
+        out["first"] = [card_out(c) for c in deal[:first]]
+    return out
 
 
 def _topic(c) -> str:
