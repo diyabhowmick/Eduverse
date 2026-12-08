@@ -10,6 +10,9 @@ import { EddieBot } from '../../Eddie'
 import { callName } from '../../callname'
 
 const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }
+// minutes left are quoted only from this many up: under it the sections alone ("1 section left"), on the strip and
+// the exam card alike; a minute or two is not worth quoting
+const QUOTE_MIN = 5
 const daysTo = d => d ? Math.ceil((new Date(d + 'T00:00:00') - new Date(new Date().toDateString())) / 86400000) : null
 
 // A test left running on this device, so Home can offer to resume it.
@@ -84,7 +87,7 @@ function ExamCard({ date, onSet, book, rest, goal }) {
     <div className="hx-days">{left === 0 ? 'It is today. Good luck!' : <><b>{left}</b> {left === 1 ? 'day' : 'days'} to go</>}</div>
     <div className="muted">{when}</div>
     {book && <div className="hx-read"><div className="hx-bar" role="progressbar" aria-valuenow={book.progress} aria-valuemin={0} aria-valuemax={100} aria-label={book.title + ' read'}>
-      <i style={{ width: book.progress + '%' }} /></div><small>{book.progress}% of {book.title} read{rest?.sections ? ` · ${plural(rest.sections, 'section')} left, about ${rest.minutes} min` : ''}</small></div>}
+      <i style={{ width: book.progress + '%' }} /></div><small>{book.progress}% of {book.title} read{rest?.sections ? ` · ${plural(rest.sections, 'section')} left${rest.minutes >= QUOTE_MIN ? `, about ${rest.minutes} min` : ''}` : ''}</small></div>}
     {book && left > 0 && planLine(left, rest?.minutes, goal, book.title) && <p className="hx-say">{planLine(left, rest.minutes, goal, book.title)}</p>}
   </div>
   return <div className="card home-exam">
@@ -142,8 +145,7 @@ const readTo = (id, ch, sec) => `/student/read/${id}` + (ch != null ? `?ch=${ch}
 function stripSay(d, b, at) {
   const unit = at?.chapter, hard = at?.hard, rest = at?.left
   if (hard) {
-    // under five minutes the time is not worth quoting: the sections alone
-    const left = unit != null && rest ? (rest.unit_sections ? ` Unit ${unit} has ${plural(rest.unit_sections, 'section')} left${rest.unit_minutes >= 5 ? `, about ${rest.unit_minutes} minutes` : ''}.` : ` You have read all of Unit ${unit}.`) : ''
+    const left = unit != null && rest ? (rest.unit_sections ? ` Unit ${unit} has ${plural(rest.unit_sections, 'section')} left${rest.unit_minutes >= QUOTE_MIN ? `, about ${rest.unit_minutes} minutes` : ''}.` : ` You have read all of Unit ${unit}.`) : ''
     const name = <Link to={readTo(b.id, hard.chapter, hard.section_id)}>{hard.name}</Link>
     return hard.chapter === unit ? <>In Unit {unit} you found {name} hard last time. Start there?{left}</>
       : <>You found {name} hard {hard.chapter != null ? `in Unit ${hard.chapter} ` : ''}last time.{left}</>
