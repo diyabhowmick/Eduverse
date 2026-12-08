@@ -141,6 +141,8 @@ def _reading(db, me, mine, prog, owned, weak):
     left: the numbered sections not yet read (the ones the book's percent counts) and their minutes at the reader's
     pace, in the book and in the unit being read.
     past_papers: how many of the last papers of an exam pack the student owns asked about this unit (past_topics).
+    untested: the first unit up to the one being read that has approved chapter-test questions and no finished test
+    (Daily 5 aside), {chapter, title, questions}: two grouped queries.
     hard: the topic of this book the student's tests found hardest (memory.summary's weak list, the unit being read
     first), {chapter, section_id, name, title, open, wrong}; title is the topic as the tests name it (what Home
     compares with worst's topics so the strip and Worth fixing first never name the same one); section_id is the reader's id for it when the book has it."""
@@ -148,7 +150,7 @@ def _reading(db, me, mine, prog, owned, weak):
         or next((x for x in mine if x["track"] != "exam" and x["readable"] and x["owned"] and 0 < x["progress"] < 100), None)
     if not b:
         return None
-    out = {"book_id": b["id"], "chapter": None, "section": None, "left": None, "past_papers": None, "hard": None}
+    out = {"book_id": b["id"], "chapter": None, "section": None, "left": None, "past_papers": None, "hard": None, "untested": None}
     if b["track"] == "exam":
         return out
     bk = db.get(Book, b["id"])
@@ -178,6 +180,16 @@ def _reading(db, me, mine, prog, owned, weak):
         name = f"{hs['number']} {hs.get('title') or ''}".strip() if hs else h["title"]
         out["hard"] = {"chapter": h["chapter"] if hc else None, "section_id": hs["id"] if hs else None, "name": name, "title": h["title"], "open": h["open"], "wrong": h["wrong"]}
     if ch:
+        from sqlalchemy import func
+        from ..models import ChapterQuestion, ChapterAttempt
+        have = dict(db.query(ChapterQuestion.chapter, func.count(ChapterQuestion.id)).filter(
+            ChapterQuestion.book_id == b["id"], ChapterQuestion.status == "approved", ChapterQuestion.chapter <= ch.get("number")).group_by(ChapterQuestion.chapter).all())
+        done = {c for (c,) in db.query(ChapterAttempt.chapter).filter(ChapterAttempt.user_id == me.id, ChapterAttempt.book_id == b["id"],
+                                                                      ChapterAttempt.finished_at.isnot(None), ChapterAttempt.level != "daily").distinct()}
+        titles = {c.get("number"): c.get("title") or "" for c in chs}
+        u = next((c for c in sorted(have) if c not in done and c in titles), None)
+        if u is not None:
+            out["untested"] = {"chapter": u, "title": titles[u], "questions": have[u]}
         from .. import past_topics
         out["past_papers"] = past_topics.unit_papers(db, me, bk, ch.get("number"), owned=owned)
     return out

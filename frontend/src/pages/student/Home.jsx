@@ -118,14 +118,19 @@ function Week({ week, streak }) {
 
 // Worth fixing first: the topic with the most open mistakes (home()'s worst, the same count the Progress page shows) and
 // what fixes it. The topic links to where it is taught (the section in the book, or the pack's practice on it); Quick
-// fix is on Revise's weak topics. The strip may already name a topic: then this card takes the runner-up.
-function WorthFixing({ worst, skip }) {
+// fix is on Revise's weak topics. The strip may already name a topic: then this card takes the runner-up. A second
+// row: the first unit up to the one being read that has a test the student has not taken (reading.untested).
+function WorthFixing({ worst, skip, untested, book }) {
   const w = (worst || []).find(t => t.topic !== skip)
-  if (!w) return null
+  if (!w && !untested) return null
   return <div className="card hc hw-fix"><div className="card-h"><h3>Worth fixing first</h3></div>
-    <div className="card-b"><div className="hw-row"><div className="hw-t">{w.to.startsWith('/student/revise') ? <b>{w.topic}</b> : <Link to={w.to}><b>{w.topic}</b></Link>}
-      <small>{plural(w.count, 'mistake')} still open</small></div>
-      <Link className="btn sm" to="/student/revise?tab=weak">Quick fix</Link></div></div></div>
+    <div className="card-b">
+      {w && <div className="hw-row"><div className="hw-t">{w.to.startsWith('/student/revise') ? <b>{w.topic}</b> : <Link to={w.to}><b>{w.topic}</b></Link>}
+        <small>{plural(w.count, 'mistake')} still open</small></div>
+        <Link className="btn sm" to="/student/revise?tab=weak">Quick fix</Link></div>}
+      {untested && book && <div className="hw-row"><div className="hw-t"><b>Unit {untested.chapter}{untested.title ? ` · ${untested.title}` : ''}</b>
+        <small>Test not taken yet · {plural(untested.questions, 'question')}</small></div>
+        <Link className="btn sm" to={`/student/test/${book.id}/${untested.chapter}`}>Take it</Link></div>}</div></div>
 }
 
 // Eddie's strip: one thing he would say, filled from what Home already has (a template, never a model call on load),
@@ -137,7 +142,8 @@ const readTo = (id, ch, sec) => `/student/read/${id}` + (ch != null ? `?ch=${ch}
 function stripSay(d, b, at) {
   const unit = at?.chapter, hard = at?.hard, rest = at?.left
   if (hard) {
-    const left = unit != null && rest ? (rest.unit_sections ? ` Unit ${unit} has ${plural(rest.unit_sections, 'section')} left, about ${plural(rest.unit_minutes, 'minute')}.` : ` You have read all of Unit ${unit}.`) : ''
+    // under five minutes the time is not worth quoting: the sections alone
+    const left = unit != null && rest ? (rest.unit_sections ? ` Unit ${unit} has ${plural(rest.unit_sections, 'section')} left${rest.unit_minutes >= 5 ? `, about ${rest.unit_minutes} minutes` : ''}.` : ` You have read all of Unit ${unit}.`) : ''
     const name = <Link to={readTo(b.id, hard.chapter, hard.section_id)}>{hard.name}</Link>
     return hard.chapter === unit ? <>In Unit {unit} you found {name} hard last time. Start there?{left}</>
       : <>You found {name} hard {hard.chapter != null ? `in Unit ${hard.chapter} ` : ''}last time.{left}</>
@@ -282,7 +288,7 @@ export default function Home() {
           </div>
           <div className="hg-r">
             <ExamCard date={d.exam_date} onSet={() => setGoalOpen(true)} book={reading} rest={at?.left} goal={d.goal_minutes} />
-            <WorthFixing worst={d.worst} skip={say && at?.hard ? at.hard.title : undefined} />
+            <WorthFixing worst={d.worst} skip={say && at?.hard ? at.hard.title : undefined} untested={at?.untested} book={reading} />
             <Week week={d.week} streak={d.streak} />
             <MyBooks d={d} />
           </div>

@@ -576,6 +576,7 @@ body{
 .home .hw-t b{display:block;font-size:14px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .home .hw-t small{font-size:12.5px;color:var(--ink-3)}
 .home .hw-fix .btn{flex:none}
+.home .hw-row+.hw-row{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .home .hw-streak{margin-top:12px;font-size:13px;color:var(--ink-2)}
 
 /* Today's plan, under Due today and compact */
