@@ -58,7 +58,7 @@ mark.uhl{color:inherit;border-radius:3px;padding:0 1px;cursor:pointer;animation:
 .nb-search input::placeholder{color:var(--ink-3)}
 .nb-search input:focus{box-shadow:var(--card-elev),0 0 0 2px var(--ink)}
 .nb-body{display:grid;grid-template-columns:236px minmax(0,1fr);gap:22px;align-items:start}
-.nb-rail{display:grid;gap:12px}
+.nb-rail{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}   /* an explicit column: the implicit one is auto, never narrower than its widest name (nowrap), so a long book title widened every panel under the wall */
 .nb-pan{background:var(--bg);border-radius:var(--card-r,14px);box-shadow:var(--card-elev);padding:12px 10px}
 .nb-cap{font:700 10.5px/1.2 'Inter',-apple-system,'Segoe UI',sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);margin:2px 6px 8px}
 .nb-row{display:flex;align-items:center;gap:9px;width:100%;border:0;background:none;padding:7px 8px;border-radius:9px;font:inherit;font-size:13.5px;color:var(--ink);cursor:pointer;text-align:left;min-width:0}
