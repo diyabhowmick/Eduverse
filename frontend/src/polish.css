@@ -423,42 +423,43 @@ body{
 
 /* ---- Sign in, glass edition --------------------------------------
    Pages are frosted glass rather than paper: translucent, with a fine
-   light edge and a soft inner glow. Text is white, accents stay brand red. */
-.bk-sheet,.bk-sheet.l{color:#E9EBF0;border:1px solid rgba(255,255,255,.13);
+   light edge and a soft inner glow. Text is white, accents stay brand red. Every rule is under .book-scene: unscoped,
+   they reached any .bk-formula or .ex-card outside the sign-in story. */
+.book-scene .bk-sheet,.book-scene .bk-sheet.l{color:#E9EBF0;border:1px solid rgba(255,255,255,.13);
   background-image:linear-gradient(160deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.05) 38%,rgba(255,255,255,.035) 100%);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 40px rgba(255,255,255,.03);backdrop-filter:blur(10px) saturate(130%);-webkit-backdrop-filter:blur(10px) saturate(130%)}
-.bk-sheet.l{background-image:linear-gradient(200deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.05) 38%,rgba(255,255,255,.035) 100%),linear-gradient(270deg,rgba(0,0,0,.28) 0%,transparent 9%)}
-.bk-sheet.r{background-image:linear-gradient(160deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.05) 38%,rgba(255,255,255,.035) 100%),linear-gradient(90deg,rgba(0,0,0,.28) 0%,transparent 9%)}
-.bk-right .bk-sheet{box-shadow:inset 0 1px 0 rgba(255,255,255,.18),3px 2px 0 -1px rgba(255,255,255,.07),6px 4px 0 -2px rgba(255,255,255,.05)}
-.bk-stack{box-shadow:-3px 2px 0 -1px rgba(255,255,255,.07),-6px 4px 0 -2px rgba(255,255,255,.05)}
-.book:before{content:"";position:absolute;left:50%;top:6px;bottom:6px;width:1px;transform:translateZ(1px);background:linear-gradient(transparent,rgba(255,255,255,.35),transparent)}
-.bk-copy small{color:#FF7A82}
-.bk-copy h4{color:#FFFFFF}
-.bk-copy p{color:rgba(233,235,240,.78)}
-.bk-copy mark{color:#fff;background:linear-gradient(rgba(var(--red-rgb,224,33,47),0.42),rgba(var(--red-rgb,224,33,47),0.42)) no-repeat 0 0/100% 100%;background:linear-gradient(color-mix(in srgb,var(--red) 42%,transparent),color-mix(in srgb,var(--red) 42%,transparent)) no-repeat 0 0/100% 100%;box-shadow:0 0 18px -4px rgba(var(--red-rgb,224,33,47),0.7);box-shadow:0 0 18px -4px color-mix(in srgb,var(--red) 70%,transparent)}
-.bk-copy mark .tap{border-color:rgba(255,122,130,.8)}
-.bk-formula{color:#fff}
-.bk-fig-box{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.12)}
-.bk-fig-box svg{stroke:rgba(255,255,255,.85)}
-.bk-fig-box svg rect,.bk-fig-box svg .area{fill:rgba(var(--red-rgb,224,33,47),0.35);fill:color-mix(in srgb,var(--red) 35%,transparent)}
-.bk-fig-box svg .ground{stroke:rgba(255,255,255,.3)}
-.bk-fig-box svg text{fill:#FF8A91}
-.bk-lines{background:repeating-linear-gradient(#0000 0 9px,rgba(255,255,255,.12) 9px 10px)}
-.bk-cover .front{background:linear-gradient(135deg,rgba(255,255,255,.12),transparent 45%),linear-gradient(160deg,rgba(46,50,60,.92),rgba(18,20,25,.95));
+.book-scene .bk-sheet.l{background-image:linear-gradient(200deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.05) 38%,rgba(255,255,255,.035) 100%),linear-gradient(270deg,rgba(0,0,0,.28) 0%,transparent 9%)}
+.book-scene .bk-sheet.r{background-image:linear-gradient(160deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.05) 38%,rgba(255,255,255,.035) 100%),linear-gradient(90deg,rgba(0,0,0,.28) 0%,transparent 9%)}
+.book-scene .bk-right .bk-sheet{box-shadow:inset 0 1px 0 rgba(255,255,255,.18),3px 2px 0 -1px rgba(255,255,255,.07),6px 4px 0 -2px rgba(255,255,255,.05)}
+.book-scene .bk-stack{box-shadow:-3px 2px 0 -1px rgba(255,255,255,.07),-6px 4px 0 -2px rgba(255,255,255,.05)}
+.book-scene .book:before{content:"";position:absolute;left:50%;top:6px;bottom:6px;width:1px;transform:translateZ(1px);background:linear-gradient(transparent,rgba(255,255,255,.35),transparent)}
+.book-scene .bk-copy small{color:#FF7A82}
+.book-scene .bk-copy h4{color:#FFFFFF}
+.book-scene .bk-copy p{color:rgba(233,235,240,.78)}
+.book-scene .bk-copy mark{color:#fff;background:linear-gradient(rgba(var(--red-rgb,224,33,47),0.42),rgba(var(--red-rgb,224,33,47),0.42)) no-repeat 0 0/100% 100%;background:linear-gradient(color-mix(in srgb,var(--red) 42%,transparent),color-mix(in srgb,var(--red) 42%,transparent)) no-repeat 0 0/100% 100%;box-shadow:0 0 18px -4px rgba(var(--red-rgb,224,33,47),0.7);box-shadow:0 0 18px -4px color-mix(in srgb,var(--red) 70%,transparent)}
+.book-scene .bk-copy mark .tap{border-color:rgba(255,122,130,.8)}
+.book-scene .bk-formula{color:#fff}
+.book-scene .bk-fig-box{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.12)}
+.book-scene .bk-fig-box svg{stroke:rgba(255,255,255,.85)}
+.book-scene .bk-fig-box svg rect,.book-scene .bk-fig-box svg .area{fill:rgba(var(--red-rgb,224,33,47),0.35);fill:color-mix(in srgb,var(--red) 35%,transparent)}
+.book-scene .bk-fig-box svg .ground{stroke:rgba(255,255,255,.3)}
+.book-scene .bk-fig-box svg text{fill:#FF8A91}
+.book-scene .bk-lines{background:repeating-linear-gradient(#0000 0 9px,rgba(255,255,255,.12) 9px 10px)}
+.book-scene .bk-cover .front{background:linear-gradient(135deg,rgba(255,255,255,.12),transparent 45%),linear-gradient(160deg,rgba(46,50,60,.92),rgba(18,20,25,.95));
   border:1px solid rgba(255,255,255,.14);box-shadow:inset 4px 0 0 #C9353F,inset 0 1px 0 rgba(255,255,255,.18)}
-.bk-shadow{opacity:.55}
+.book-scene .bk-shadow{opacity:.55}
 
-.ex-card{color:#F2F3F6;border:1px solid rgba(255,255,255,.14);
+.book-scene .ex-card{color:#F2F3F6;border:1px solid rgba(255,255,255,.14);
   background:linear-gradient(160deg,rgba(40,44,54,.86),rgba(18,20,26,.9));backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);
   box-shadow:0 30px 70px -20px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.12),0 0 50px -12px rgba(var(--red-rgb,224,33,47),0.35);box-shadow:0 30px 70px -20px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.12),0 0 50px -12px color-mix(in srgb,var(--red) 35%,transparent)}
-.ex-card:before{background:#23262E;border-left:1px solid rgba(255,255,255,.14);border-bottom:1px solid rgba(255,255,255,.14)}
-.ex-top{color:#8D93A1}
-.ex-pill{background:rgba(var(--red-rgb,224,33,47),0.16);background:color-mix(in srgb,var(--red) 16%,transparent);color:#FF8A91;border:1px solid rgba(var(--red-rgb,224,33,47),0.3);border:1px solid color-mix(in srgb,var(--red) 30%,transparent)}
-.ex-card b{color:#fff}
-.ex-text{color:rgba(233,235,240,.82)}
-.ex-foot{color:#7D8494;border-top-color:rgba(255,255,255,.08)}
-.ex-think i{background:linear-gradient(90deg,rgba(255,255,255,.06) 0%,rgba(255,255,255,.16) 40%,rgba(255,255,255,.06) 80%);background-size:200% 100%}
-.bk-float{opacity:.07}.bk-float:nth-child(odd){opacity:.045}
+.book-scene .ex-card:before{background:#23262E;border-left:1px solid rgba(255,255,255,.14);border-bottom:1px solid rgba(255,255,255,.14)}
+.book-scene .ex-top{color:#8D93A1}
+.book-scene .ex-pill{background:rgba(var(--red-rgb,224,33,47),0.16);background:color-mix(in srgb,var(--red) 16%,transparent);color:#FF8A91;border:1px solid rgba(var(--red-rgb,224,33,47),0.3);border:1px solid color-mix(in srgb,var(--red) 30%,transparent)}
+.book-scene .ex-card b{color:#fff}
+.book-scene .ex-text{color:rgba(233,235,240,.82)}
+.book-scene .ex-foot{color:#7D8494;border-top-color:rgba(255,255,255,.08)}
+.book-scene .ex-think i{background:linear-gradient(90deg,rgba(255,255,255,.06) 0%,rgba(255,255,255,.16) 40%,rgba(255,255,255,.06) 80%);background-size:200% 100%}
+.book-scene .bk-float{opacity:.07}.book-scene .bk-float:nth-child(odd){opacity:.045}
 
 /* ---- Sign in, lower half ------------------------------------------ */
 .login-copy{display:grid;gap:16px;max-width:560px}

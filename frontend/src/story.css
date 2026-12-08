@@ -145,25 +145,26 @@
 .cl-toast{position:absolute;left:50%;bottom:-48px;transform:translateX(-50%);background:#fff;color:#111;font-size:12px;font-weight:650;padding:8px 14px;border-radius:9px;opacity:0;animation:toast .5s ease 3.4s forwards}
 @keyframes toast{to{opacity:1;bottom:-40px}}
 
-/* review */
+/* review: every rule under .sc-review. The scene borrows the reviewer workspace's class names (.rv-eq, .rv-orig), and this
+   file stays loaded after sign-in, so unscoped it turned the workspace's equations white and padded its original page */
 .sc-review{left:46px;right:46px;top:20px;bottom:20px;display:grid;grid-template-columns:230px 1fr;gap:16px}
-.rv-orig{background:#E9E4D7;border-color:#D6CFBE;color:#3A3E46;padding:14px;display:grid;gap:8px;align-content:start}
-.rv-orig i{display:block;height:7px;border-radius:3px;background:rgba(40,44,52,.22)}.rv-orig i.s{width:65%}
-.rv-fig{height:70px;border-radius:6px;border:1.5px dashed rgba(40,44,52,.3);margin:4px 0}
-.rv-k{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:#8D93A1}
-.rv-orig .rv-k{color:#7A6F59}
-.rv-digi{padding:14px 16px;display:grid;gap:8px;align-content:start}
-.rv-digi b{font-size:14px}
-.rv-digi>i{display:block;height:7px;border-radius:3px;background:rgba(255,255,255,.14)}.rv-digi>i.s{width:60%}
-.rv-eq{font-size:15px;color:#fff;padding:4px 0}
-.rv-checks{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:5px;font-size:12px;color:#C9CDD6}
-.rv-checks li{display:flex;align-items:center;gap:8px;opacity:0;animation:fade-up .4s ease forwards}
-.rv-checks li:before{content:"";width:14px;height:14px;border-radius:50%;background:#2E9E6B url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12l5 5L19 7' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E") center/10px no-repeat}
-.rv-checks li:nth-child(1){animation-delay:1s}.rv-checks li:nth-child(2){animation-delay:1.7s}.rv-checks li:nth-child(3){animation-delay:2.4s}
-.rv-act{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
-.rv-count{font-size:12px;color:#8D93A1}
-.rv-count b{color:#fff}
-.rv-btn{background:#E0212F;color:#fff;font-weight:700;font-size:12.5px;padding:9px 16px;border-radius:9px;animation:press .3s ease 3.3s both}
+.sc-review .rv-orig{background:#E9E4D7;border-color:#D6CFBE;color:#3A3E46;padding:14px;display:grid;gap:8px;align-content:start}
+.sc-review .rv-orig i{display:block;height:7px;border-radius:3px;background:rgba(40,44,52,.22)}.sc-review .rv-orig i.s{width:65%}
+.sc-review .rv-fig{height:70px;border-radius:6px;border:1.5px dashed rgba(40,44,52,.3);margin:4px 0}
+.sc-review .rv-k{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:#8D93A1}
+.sc-review .rv-orig .rv-k{color:#7A6F59}
+.sc-review .rv-digi{padding:14px 16px;display:grid;gap:8px;align-content:start}
+.sc-review .rv-digi b{font-size:14px}
+.sc-review .rv-digi>i{display:block;height:7px;border-radius:3px;background:rgba(255,255,255,.14)}.sc-review .rv-digi>i.s{width:60%}
+.sc-review .rv-eq{font-size:15px;color:#fff;padding:4px 0}
+.sc-review .rv-checks{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:5px;font-size:12px;color:#C9CDD6}
+.sc-review .rv-checks li{display:flex;align-items:center;gap:8px;opacity:0;animation:fade-up .4s ease forwards}
+.sc-review .rv-checks li:before{content:"";width:14px;height:14px;border-radius:50%;background:#2E9E6B url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12l5 5L19 7' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E") center/10px no-repeat}
+.sc-review .rv-checks li:nth-child(1){animation-delay:1s}.sc-review .rv-checks li:nth-child(2){animation-delay:1.7s}.sc-review .rv-checks li:nth-child(3){animation-delay:2.4s}
+.sc-review .rv-act{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.sc-review .rv-count{font-size:12px;color:#8D93A1}
+.sc-review .rv-count b{color:#fff}
+.sc-review .rv-btn{background:#E0212F;color:#fff;font-weight:700;font-size:12.5px;padding:9px 16px;border-radius:9px;animation:press .3s ease 3.3s both}
 
 /* ---- phone: a compact strip above the form ---- */
 .login-strip{display:none}
@@ -189,7 +190,7 @@
 .tour-cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 .tour .tour-sec{background:transparent;color:#fff;border-color:rgba(255,255,255,.3)}
 @media (max-width:640px){.tour{padding:14px 14px calc(16px + env(safe-area-inset-bottom))}.tour-cta .btn{width:100%}}
-@media (prefers-reduced-motion:reduce){.story-scene,.gq-sol,.sc-track .gcard,.rv-checks li,.gq-plus,.tk-done{animation:none;opacity:1}.gt-score{transition:none}.cl-toast{display:none}}
+@media (prefers-reduced-motion:reduce){.story-scene,.gq-sol,.sc-track .gcard,.sc-review .rv-checks li,.gq-plus,.tk-done{animation:none;opacity:1}.gt-score{transition:none}.cl-toast{display:none}}
 .tour-cta a{text-decoration:none}
 
 /* No closed cover: the page itself turns open, so no dark box is ever shown */
