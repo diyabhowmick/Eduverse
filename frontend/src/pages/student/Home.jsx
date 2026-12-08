@@ -10,6 +10,8 @@ import { EddieBot } from '../../Eddie'
 import { callName } from '../../callname'
 
 const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }
+// the reader saves a section's number ("5.3") or, for a unit's opening, an id ("c5-intro"): only a number is shown
+const secNo = s => /^\d+(\.\d+)+$/.test(String(s || '')) ? String(s) : ''
 const daysTo = d => d ? Math.ceil((new Date(d + 'T00:00:00') - new Date(new Date().toDateString())) / 86400000) : null
 
 // A test left running on this device, so Home can offer to resume it.
@@ -24,18 +26,22 @@ function openTest() {
 const ago = t => { if (!t) return ''; const n = Math.floor((new Date(new Date().toDateString()) - new Date(new Date(t + (String(t).endsWith('Z') ? '' : 'Z')).toDateString())) / 86400000)
   return n <= 0 ? 'Last read today' : n === 1 ? 'Last read yesterday' : `Last read ${n} days ago` }
 
-// Continue: one row. The ring and the button sit together, two halves of one fact; the line under the title says when,
-// not the percent again.
+// Continue: one row, and the lead of the page: the deepest surface and its one red button. The eyebrow names the unit
+// and the line under the title the section the student stopped in (the reader's saved position) and when. The
+// section's title is not in what Home is sent, so the book's title stays the headline.
 function ContinueCard({ b }) {
+  const at = b.position || {}
   return <Link className="card home-cont" to={openPath(b)}>
     <Book3D b={b} size="sm" />
-    <div className="hc-t"><div className="k">Continue reading</div><h2>{b.title}</h2><div className="muted">{ago(b.last_read) || 'Pick up where you stopped'}</div></div>
+    <div className="hc-t"><div className="k">Continue reading{at.chapter != null ? ` · Unit ${at.chapter}` : ''}</div><h2>{b.title}</h2>
+      <div className="muted">{[secNo(at.section) && `Stopped in ${secNo(at.section)}`, ago(b.last_read) || 'Pick up where you stopped'].filter(Boolean).join(' · ')}</div></div>
     <Ring value={b.progress} max={100} size={52} stroke={5}><span>{b.progress}%</span></Ring>
     <span className="btn primary">Continue</span></Link>
 }
 
 // Due today names what is due, from the cards' own topics (study.due_groups): a mistake "4 wrong", a saved explanation
 // "not sure", a word to recall, notes.
+const revMin = due => Math.max(2, Math.round(Math.min(due, 20) * 1.3))   // a session is at most 20 cards
 const DUE = { mistake: ['mistake', n => `${n} wrong`], saved: ['saved', n => n === 1 ? 'not sure' : `${n} not sure`],
   word: ['word', n => n === 1 ? 'to recall' : `${n} to recall`], note: ['note', n => n === 1 ? '1 note' : `${n} notes`] }
 function DueToday({ r }) {
@@ -45,15 +51,23 @@ function DueToday({ r }) {
       {groups.length > 0 ? <ul className="due-list">{groups.map(g => <li key={g.kind + g.where}><i className={'due-dot ' + (DUE[g.kind] || DUE.note)[0]} />
         <span className="due-w">{g.where}</span><span className="due-n">{(DUE[g.kind] || DUE.note)[1](g.count)}</span></li>)}</ul>
         : <div className="muted">{plural(due, 'card')} to revise</div>}
-      <Link className="btn primary sm" to="/student/revise">Revise now · about {Math.max(2, Math.round(Math.min(due, 20) * 1.3))} min</Link></>}</div></div>
+      <Link className="btn sm" to="/student/revise">Revise now · about {revMin(due)} min</Link></>}</div></div>
 }
 
-// The exam date, as its own card under Today's plan: a countdown once it is set, an invitation until then. It used to be
-// a small button on the greeting line, beside the day's numbers.
-function ExamCard({ date, onSet }) {
+// The exam date, its own card at the top of the right column: a plan once a future date is set (the days left, large,
+// the date, and how far through the book being read the student is), an invitation until then, and the passed date
+// as it was. No sentence of arithmetic: Home is not sent how many units are left, and a guessed one would be invented.
+function ExamCard({ date, onSet, book }) {
   const left = daysTo(date)
   const when = date ? new Date(date + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : ''
   const ahead = left != null && left >= 0
+  if (ahead) return <div className="card home-exam hx-plan">
+    <div className="hx-top"><div className="k">Your exam</div><button type="button" className="btn sm" onClick={onSet}>Change</button></div>
+    <div className="hx-days">{left === 0 ? 'It is today. Good luck!' : <><b>{left}</b> {left === 1 ? 'day' : 'days'} to go</>}</div>
+    <div className="muted">{when}</div>
+    {book && <div className="hx-read"><div className="hx-bar" role="progressbar" aria-valuenow={book.progress} aria-valuemin={0} aria-valuemax={100} aria-label={book.title + ' read'}>
+      <i style={{ width: book.progress + '%' }} /></div><small>{book.progress}% of {book.title} read</small></div>}
+  </div>
   return <div className="card home-exam">
     <span className="hx-ic" aria-hidden="true"><Icon n="clock" s={20} /></span>
     <div className="hx-t"><div className="k">Your exam</div>
@@ -67,15 +81,57 @@ function ExamCard({ date, onSet }) {
 // This week, a bar a day in its own colour (red is kept for what to do next; the time studied is a record, not a task).
 // A day with study grows its bar on first paint; a day with none is a flat line and a muted dot, quiet rather than an
 // empty gap that reads as missing data.
-function Week({ week }) {
+// The streak line shows only when the streak is at risk: studied yesterday, nothing yet today. Home's streak counts
+// back from today and stops at a day without a second of study, so it is 0 exactly when today has none; yesterday's
+// bar then says whether there was a streak to keep.
+function Week({ week, streak }) {
   const total = week.reduce((a, w) => a + w.minutes, 0), max = Math.max(10, ...week.map(w => w.minutes))
+  const atRisk = !streak && week.length === 7 && week[5].minutes > 0
   return <div className="card hc"><div className="card-h"><h3>This week</h3><span className="sub">{total} minutes</span></div>
     <div className="card-b">{total > 0 ? <div className="weekbars wk">{week.map((w, i) => {
       const day = new Date(w.day + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short' })
       return <div key={w.day} title={w.minutes ? `${day}: ${w.minutes} min` : `${day}: no study`}>
         {w.minutes ? <i style={{ height: (w.minutes / max * 70 + 4) + 'px', '--i': i }} /> : <i className="none" />}<span>{day}</span></div>
     })}</div>
-      : <div className="muted">Nothing yet this week. A few minutes today starts the chart.</div>}</div></div>
+      : <div className="muted">Nothing yet this week. A few minutes today starts the chart.</div>}
+      {atRisk && <div className="hw-streak">10 minutes today keeps your streak alive.</div>}</div></div>
+}
+
+// Worth fixing first: the one thing furthest behind and what fixes it. The weakest topic from the student's tests
+// (memory.summary's weak list, which Home already gets for Eddie); Quick fix is on Revise's weak topics, so the button
+// goes there. A second row, the oldest test not yet taken, needs a figure Home is not sent, so there is none.
+function WorthFixing({ weak }) {
+  const w = weak?.[0]
+  if (!w) return null
+  return <div className="card hc hw-fix"><div className="card-h"><h3>Worth fixing first</h3></div>
+    <div className="card-b"><div className="hw-row"><div className="hw-t"><b>{[w.section, w.title].filter(Boolean).join(' ')}</b>
+      <small>{w.wrong ? `You have got this wrong ${plural(w.wrong, 'time')}` : `${plural(w.open, 'mistake')} still open`}</small></div>
+      <Link className="btn sm" to="/student/revise?tab=weak">Quick fix</Link></div></div></div>
+}
+
+// Eddie's strip: one thing he would say, filled from what Home already has (a template, never a model call on load),
+// and a way into his chat box. The first that can be filled: the section of the unit being read that the student found
+// hard in tests; the cards due today; the section they stopped in. None: no strip. The Eddie is EddieBot, the same
+// drawing the old Eddie card used, small; his blink and bob here are the strip's own (polish.css).
+function stripSay(d, b) {
+  const unit = b?.position?.chapter
+  const hard = b && unit != null && (d.memory?.weak || []).find(w => w.book_id === b.id && String(w.chapter) === String(unit))
+  if (hard) {
+    const name = hard.title === `Unit ${hard.chapter}` ? hard.section || hard.title : [hard.section, hard.title].filter(Boolean).join(' ')
+    return <>In Unit {unit}, you found <Link to={`/student/read/${b.id}?ch=${unit}${hard.section ? '&sec=' + encodeURIComponent(hard.section) : ''}`}>{name}</Link> hard last time. Start there?</>
+  }
+  const due = d.revise?.due || 0
+  if (due) return <>{plural(due, 'card')} due today, about {revMin(due)} minutes.</>
+  const sec = secNo(b?.position?.section)
+  if (sec) return <>You stopped in <Link to={`/student/read/${b.id}?ch=${unit}&sec=${encodeURIComponent(sec)}`}>{sec}</Link> of {b.title}. Pick up from there?</>
+  return null
+}
+function EddieStrip({ say, onAsk }) {
+  return <div className="card eh-strip">
+    <span className="eh-bot" aria-hidden="true"><EddieBot size={44} jet={false} /></span>
+    <div className="eh-t"><div className="k">Eddie · your EduVerse guide</div><p>{say}</p></div>
+    <button type="button" className="btn sm" onClick={onAsk}>Ask Eddie</button>
+  </div>
 }
 
 // My books, as a shelf: the books the student has, then the ones on the way for their class marked Coming soon (as the
@@ -157,6 +213,8 @@ export default function Home() {
   const reading = c || d.books.find(b => b.track !== 'exam' && b.readable && b.owned && b.progress > 0 && b.progress < 100)
   const startBook = !reading && d.books.find(b => b.track !== 'exam' && b.readable && b.owned)   // given a book, not started yet
   const plan = planFor(d, running)
+  const say = stripSay(d, reading)
+  const ask = () => setChat(chat === 'max' ? 'max' : 'open')    // the same as tapping the walking Eddie
   return (
     <div className="page home">
       <div className="hello">
@@ -173,31 +231,34 @@ export default function Home() {
         {d.nudge && <div className="note" role="status"><b>{d.nudge.from}</b> is checking in on your reading. Pick up where you left off today{c ? <> with <Link to={`/student/read/${c.id}`}>{c.title}</Link></> : ''}.</div>}
         {d.rules.exam_mode && <div className="note" style={{ borderLeft: '3px solid var(--red)' }}><b>{d.rules.exam_mode}</b> is on for your class. Explanations are short and exam focused until it ends.</div>}
 
-        {running ? <Link className="hero" to={`/student/exam/${running.bid}?tab=tests`}><div className="hero-body"><div className="k">Test in progress</div><h2>{running.title}</h2>
-            <div className="muted">{Object.keys(running.answers || {}).length} of {running.questions.length} answered. Your answers are saved on this device.</div></div>
-            <span className="btn primary lg inline"><Icon n="play" s={16} />Resume test</span></Link>
-          : reading ? <ContinueCard b={reading} />
-          : x ? <Link className="hero" to={`/student/exam/${x.id}?tab=practice`}><div className="hero-body"><div className="k">Keep practising</div><h2>{x.title}</h2>
-            <div className="muted">{x.practised ? `${plural(x.practised, 'question')} practised so far. Pick up where you left off.` : 'Start with a few questions. Every answer shows you the solution.'}</div></div>
-            <span className="btn primary lg inline">{x.practised ? 'Continue' : 'Start practising'}</span></Link>
-          : startBook ? <Link className="hero" to={'/student/read/' + startBook.id}><Book3D b={startBook} size="sm" /><div className="hero-body"><div className="k">{startBook.owned === 'school' ? 'From your school' : 'Your book'}</div><h2>{startBook.title}</h2>
-            <div className="muted">Start with Unit 1. Tap any highlighted word and Eddie explains it.</div></div>
-            <span className="btn primary lg inline">Start reading</span></Link>
-          : <Link className="hero" to={d.store_on ? '/student/store' : '/student/books'}><div className="hero-body"><div className="k">Start here</div><h2>Find your textbooks and exam packs</h2>
-            <div className="muted">Pick your board and class, or the exam you are preparing for.</div></div><span className="btn primary lg inline">Browse</span></Link>}
-        {/* the rest of today's plan, under the card that is its first step (it was in Eddie's card, which has gone: the
-            walking Eddie opens his chat box instead) */}
-        {/* without the steps the cards around it already show: the hero's own step, and the exam date (its card is next) */}
-        <PlanList plan={plan} onGoal={() => setGoalOpen(true)} skip={['exam', ...(running ? ['test'] : reading && reading === c ? ['read'] : [])]} />
-
-        <ExamCard date={d.exam_date} onSet={() => setGoalOpen(true)} />
-
-        {/* two columns of their own heights in a row of fixed height; on a phone, in this order, one under another */}
-        <div className="home-cols">
-          <DueToday r={d.revise} />
-          <Week week={d.week} />
+        {/* two columns: what to do now on the left, the longer view on the right; one column below 1100px, in this order */}
+        <div className="home-grid">
+          <div className="hg-l">
+            {running ? <Link className="hero" to={`/student/exam/${running.bid}?tab=tests`}><div className="hero-body"><div className="k">Test in progress</div><h2>{running.title}</h2>
+                <div className="muted">{Object.keys(running.answers || {}).length} of {running.questions.length} answered. Your answers are saved on this device.</div></div>
+                <span className="btn primary lg inline"><Icon n="play" s={16} />Resume test</span></Link>
+              : reading ? <ContinueCard b={reading} />
+              : x ? <Link className="hero" to={`/student/exam/${x.id}?tab=practice`}><div className="hero-body"><div className="k">Keep practising</div><h2>{x.title}</h2>
+                <div className="muted">{x.practised ? `${plural(x.practised, 'question')} practised so far. Pick up where you left off.` : 'Start with a few questions. Every answer shows you the solution.'}</div></div>
+                <span className="btn primary lg inline">{x.practised ? 'Continue' : 'Start practising'}</span></Link>
+              : startBook ? <Link className="hero" to={'/student/read/' + startBook.id}><Book3D b={startBook} size="sm" /><div className="hero-body"><div className="k">{startBook.owned === 'school' ? 'From your school' : 'Your book'}</div><h2>{startBook.title}</h2>
+                <div className="muted">Start with Unit 1. Tap any highlighted word and Eddie explains it.</div></div>
+                <span className="btn primary lg inline">Start reading</span></Link>
+              : <Link className="hero" to={d.store_on ? '/student/store' : '/student/books'}><div className="hero-body"><div className="k">Start here</div><h2>Find your textbooks and exam packs</h2>
+                <div className="muted">Pick your board and class, or the exam you are preparing for.</div></div><span className="btn primary lg inline">Browse</span></Link>}
+            {say && <EddieStrip say={say} onAsk={ask} />}
+            <DueToday r={d.revise} />
+            {/* the rest of today's plan (the old Eddie card's checklist), without what the page already shows: the hero's
+                own step, the exam date (its card) and the minutes goal (the greeting line's ring) */}
+            <PlanList plan={plan} onGoal={() => setGoalOpen(true)} skip={['exam', 'goal', ...(running ? ['test'] : reading && reading === c ? ['read'] : [])]} />
+          </div>
+          <div className="hg-r">
+            <ExamCard date={d.exam_date} onSet={() => setGoalOpen(true)} book={reading} />
+            <WorthFixing weak={d.memory?.weak} />
+            <Week week={d.week} streak={d.streak} />
+            <MyBooks d={d} />
+          </div>
         </div>
-        <MyBooks d={d} />
 
 
         {d.practice.length > 0 && <div><div className="section-h"><h3>Practise next</h3><span className="muted" style={{ fontSize: 13 }}>Chapters where you are losing marks</span></div>
