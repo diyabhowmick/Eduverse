@@ -9,12 +9,15 @@
 
 /* ---- light ---- */
 :root:not(#_){
-  /* the ground is white and the warmth is in the cards (--bg, the card surface). The chrome (inset panels, the top bar,
-     the phone's tab bar) is a step below the cards, so an inset still shows inside a card and navigation still sits
-     behind content; the sidebar is the dark frame around it all (--rail-top, below). Controls (buttons, inputs, chips,
+  /* the ground is white and the warmth is in the cards (--bg, the card surface). Two fills below that, one per ground:
+     --panel is drawn on a card (table heads, insets, meters, chips, hover fills): #EAE4D8, 1.105:1 on the #F4EFE6 card
+     (it was #F3EFE7, 1.001:1 once the cards became #F4EFE6). --chrome is the page-level surface drawn on the white
+     ground (the reader's rails, the review workspace's page list, column heads and notice band, a chapter's end):
+     #F3EFE7, 1.147:1 on white, where #EAE4D8 (1.266:1) would sit a step too dark. The top and tab bars are that
+     colour too (--topbar-bg, --tabbar-bg). The sidebar is the dark frame around it all (--rail-top, below). Controls (buttons, inputs, chips,
      segmented controls) are --control, white, so they stand off a tinted card. Was: page #F0EADF, cards #FFFFFF,
      chrome #E8E0D0, lines #DCD3C1/#CEC4B0. */
-  --page:#FFFFFF; --bg:#F4EFE6; --panel:#F3EFE7; --control:#FFFFFF;
+  --page:#FFFFFF; --bg:#F4EFE6; --panel:#EAE4D8; --chrome:#F3EFE7; --control:#FFFFFF;
   --line:#EFEBE3; --line-2:#E4DFD5;
   --topbar-bg:rgba(243,239,231,.9); --tabbar-bg:rgba(243,239,231,.96);
   --ink:#1A1714; --ink-2:#55504A;
@@ -69,7 +72,7 @@
 
 /* ---- dark: warm blacks to match, elevation carried by a faint light edge (as student.css does) ---- */
 :root:not(#_)[data-theme="dark"]{
-  --page:#17140F; --bg:#221E18; --panel:#2B261F; --control:#221E18;   /* dark: controls stay the card colour, as before */
+  --page:#17140F; --bg:#221E18; --panel:#2B261F; --chrome:#2B261F; --control:#221E18;   /* dark: controls stay the card colour, as before */
   --ink:#F5F1EA; --ink-2:#C6BDAF; --ink-3:#A79E92;          /* --ink-3 is 6.27:1 on --bg */
   --line:rgba(255,255,255,.07); --line-2:rgba(255,255,255,.12);
   --red:#E0605A; --red-ink:#F2A09B; --red-soft:#3A1C19;     /* 4.73:1 as text on --bg; #C3403A was 3.25:1 */

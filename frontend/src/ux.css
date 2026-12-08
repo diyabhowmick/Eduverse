@@ -226,7 +226,7 @@ body[data-immersive] .main{padding-bottom:0}
 .rtools{display:flex;gap:6px;align-items:center;margin-left:auto}
 .rset{display:grid;gap:14px}
 .rset .seg{width:100%}.rset .seg button{flex:1}
-.chap-end{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:34px 0 10px;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.chap-end{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:34px 0 10px;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--chrome,var(--panel))}
 @media (max-width:1000px){.rbar{display:flex}.spage{padding:16px 18px 90px}.chap-head .muted{display:none}}
 
 /* ---- progress ------------------------------------------------------ */
