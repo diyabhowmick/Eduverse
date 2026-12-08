@@ -38,6 +38,7 @@
   --heat-0:#EFE9DE; --heat-1:#E3C3AE; --heat-2:#CD8A77; --heat-3:#B54C45; --heat-4:#9E1B20;
   --red-rgb:158,27,32;           /* --red again, as numbers: the flat rgba() tint a browser without color-mix falls back to.
                                     Keep the two together */
+  --red-top:#E0212F;            /* the primary button's light end: the logo's red, white on it 4.74:1 (the old #EC2B38 was 4.23:1) */
   --accent:#E0212F;              /* small live accents only, never a surface: white on it is 4.74:1 */
   --teal:#0F4C4A; --teal-soft:#E7F0EF;
   /* the sidebar and the dark bars: the old blue-blacks turned warm at the same luminance, so only the hue moves
@@ -81,6 +82,7 @@
   --heat-0:#2E2922; --heat-1:#4D2D26; --heat-2:#7A3731; --heat-3:#AE4842; --heat-4:#E0605A;   /* in dark the ramp runs dark to bright */
   --red-rgb:224,96,90;
   --on-red:#1A1410;              /* dark ink on the red, never white: 5.20:1 (on #C3403A it was 3.57:1) */
+  --red-top:#EA8580;             /* the primary button's light end: --on-red on it 7.09:1, 5.20:1 at the --red end */
   --card-elev:0 0 0 1px rgba(255,255,255,.06),0 1px 2px rgba(0,0,0,.35),0 6px 16px -8px rgba(0,0,0,.5);
   --teal-soft:#16302E;
   --elev-1:0 0 0 1px rgba(255,255,255,.06),0 1px 2px rgba(0,0,0,.3);
