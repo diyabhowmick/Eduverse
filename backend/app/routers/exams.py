@@ -555,23 +555,148 @@ def paper_action(pid: int, action: str, body: dict | None = None, db: Session = 
         p.reviewed_by, p.review_note = me.name, note
     if action == "approve":
         _pack_live(db, p)
+    pack_note = _pack_emptied(db, p.book_id) if action == "reopen" else ""
     PT.refresh_paper(db, p)
-    log(db, me, "paper." + action, "paper", pid, note=note)
+    log(db, me, "paper." + action, "paper", pid, note=note, **({"pack": pack_note} if pack_note else {}))
     db.commit()
-    return paper_out(p)
+    return {**paper_out(p), **({"pack": pack_note} if pack_note else {})}
+
+
+def _pack_emptied(db, pack_id: int) -> str:
+    """A live pack with no approved paper left goes back to upcoming (Coming soon in the store), never live and empty.
+    It goes live again by itself when a paper is next approved (_pack_live). A retired pack stays retired."""
+    pack = db.get(Book, pack_id)
+    if not pack or pack.status != "live":
+        return ""
+    if db.query(QuestionPaper).filter(QuestionPaper.book_id == pack_id, QuestionPaper.status == "approved").count():
+        return ""
+    pack.status = "upcoming"
+    return (f"{pack.title} has no approved paper left, so it is off the marketplace: it shows as coming soon "
+            "and goes live again when a paper is approved.")
+
+
+def paper_title(p) -> str:
+    """The name a paper is shown and remembered by (a mock test's title is this, copied when it is started)."""
+    return p.title or f"{p.year} {p.session}".strip()
+
+
+def _students_on(db, pid: int, qids: list[int]) -> dict:
+    from ..models import Mistake, QuestionProgress, Explanation, ExplanationVote, SavedExplanation
+    found = {}
+    if qids:
+        for label, q in (("answers", db.query(QuestionProgress).filter(QuestionProgress.question_id.in_(qids))),
+                         ("mistakes", db.query(Mistake).filter(Mistake.qsource == "exam", Mistake.question_id.in_(qids)))):
+            n = q.count()
+            if n:
+                found[label] = n
+        ex = [i for (i,) in db.query(Explanation.id).filter(Explanation.question_id.in_(qids))]
+        if ex:
+            n = db.query(ExplanationVote).filter(ExplanationVote.explanation_id.in_(ex)).count() + \
+                db.query(SavedExplanation).filter(SavedExplanation.explanation_id.in_(ex)).count()
+            if n:
+                found["saved or rated explanations"] = n
+    n = db.query(MockAttempt).filter(MockAttempt.paper_id == pid).count()
+    if n:
+        found["mock tests"] = n
+    return found
+
+
+class PaperPatch(BaseModel):
+    year: int | None = None
+    session: str | None = None
+    title: str | None = None
+
+
+@router.patch("/papers/{pid}")
+def edit_paper(pid: int, body: PaperPatch, db: Session = Depends(get_db), me=Depends(sa)):
+    """A paper's details, after upload: year, session or shift, title. Not the file: a wrong PDF is a delete and a new upload.
+    The exam and subject belong to the pack (Catalogue, Edit exam pack), not to one paper.
+
+    Nothing stores a copy of the year except the title of a mock test already started from this paper, which is put
+    right here. Ordering, the year window (approved_qs), the last papers window (past_topics.unit_papers) and the
+    student's year list read the year when they run, and section matching does not use it, so they follow at once."""
+    p = db.get(QuestionPaper, pid)
+    if not p:
+        raise HTTPException(404, "Paper not found")
+    ch = body.model_dump(exclude_none=True)
+    if "year" in ch and not 1950 <= ch["year"] <= datetime.utcnow().year + 1:
+        raise HTTPException(422, "Year looks wrong")
+    ch = {k: (v.strip() if isinstance(v, str) else v) for k, v in ch.items()}
+    before = {k: getattr(p, k) for k in ch}
+    ch = {k: v for k, v in ch.items() if before[k] != v}
+    if not ch:
+        return {**paper_out(p), "changed": {}}
+    old_name = paper_title(p)
+    for k, v in ch.items():
+        setattr(p, k, v)
+    renamed = 0
+    if paper_title(p) != old_name:
+        renamed = db.query(MockAttempt).filter(MockAttempt.paper_id == pid, MockAttempt.title == old_name) \
+            .update({MockAttempt.title: paper_title(p)}, synchronize_session=False)
+    log(db, me, "paper.edit", "paper", pid, before={k: before[k] for k in ch}, after=ch, mock_titles=renamed)
+    db.commit()
+    return {**paper_out(p), "changed": ch, "mock_titles": renamed}
+
+
+@router.get("/papers/{pid}/delete-check")
+def paper_delete_check(pid: int, db: Session = Depends(get_db), _=Depends(sa)):
+    p = db.get(QuestionPaper, pid)
+    if not p:
+        raise HTTPException(404, "Paper not found")
+    qids = [i for (i,) in db.query(Question.id).filter(Question.paper_id == pid)]
+    students = _students_on(db, pid, qids)
+    pack = db.get(Book, p.book_id)
+    last = p.status == "approved" and pack and pack.status == "live" and \
+        not db.query(QuestionPaper).filter(QuestionPaper.book_id == p.book_id, QuestionPaper.status == "approved", QuestionPaper.id != pid).count()
+    return {"id": pid, "name": paper_title(p), "questions": len(qids), "students": students, "deletable": not students,
+            "last_approved": bool(last), "pack": pack.title if pack else ""}
 
 
 @router.delete("/papers/{pid}")
 def delete_paper(pid: int, db: Session = Depends(get_db), me=Depends(sa)):
+    """Delete one paper: its questions, their section matches and explanations, and its file and figures in storage.
+    Refused once a student has worked on it: their answers, mistakes and mock tests point at its questions. Reopen it
+    instead, which takes it off the store and keeps their work."""
+    from ..models import Explanation, ExplainLink, ExplainVec, Drawing
     p = db.get(QuestionPaper, pid)
     if not p:
         raise HTTPException(404, "Paper not found")
-    PT.forget_questions(db, [q.id for q in db.query(Question.id).filter(Question.paper_id == pid)])
-    db.query(Question).filter(Question.paper_id == pid).delete()
+    if p.ai_status in ("queued", "running"):
+        raise HTTPException(409, "The AI is still working on this paper")
+    qs = db.query(Question).filter(Question.paper_id == pid).all()
+    qids = [q.id for q in qs]
+    students = _students_on(db, pid, qids)
+    if students:
+        raise HTTPException(409, "Students have already worked on this paper (" + ", ".join(f"{n} {k}" for k, n in students.items())
+                            + "), so it cannot be deleted. Reopen it to take it off the store; their work is kept.")
+    files = [k for k in [p.source_key] + [x for q in qs for x in [q.figure_key, *(q.figures or []),
+                                                                     *[(o or {}).get("figure", "") for o in (q.options or [])]]] if k]
+    others = {k for (k,) in db.query(QuestionPaper.source_key).filter(QuestionPaper.id != pid)} |         {k for (k,) in db.query(Question.figure_key).filter(Question.paper_id != pid)}
+    files = [k for k in dict.fromkeys(files) if k not in others]      # a file another paper also uses stays
+    pack_id, name, year = p.book_id, paper_title(p), p.year
+    PT.forget_questions(db, qids)
+    if qids:
+        ex = [i for (i,) in db.query(Explanation.id).filter(Explanation.question_id.in_(qids))]
+        if ex:
+            db.query(Drawing).filter(Drawing.explanation_id.in_(ex)).delete(synchronize_session=False)
+            db.query(ExplainLink).filter(ExplainLink.parent_id.in_(ex)).delete(synchronize_session=False)
+            db.query(ExplainVec).filter(ExplainVec.explanation_id.in_(ex)).delete(synchronize_session=False)
+            db.query(Explanation).filter(Explanation.id.in_(ex)).update({Explanation.parent_id: None}, synchronize_session=False)
+            db.query(Explanation).filter(Explanation.id.in_(ex)).delete(synchronize_session=False)
+    db.query(Question).filter(Question.paper_id == pid).delete(synchronize_session=False)
     db.delete(p)
-    log(db, me, "paper.delete", "paper", pid)
+    pack_note = _pack_emptied(db, pack_id)
+    store, removed, failed = get_storage(), 0, []
+    for k in files:
+        try:
+            if store.exists(k):
+                store.delete(k); removed += 1
+        except Exception as e:
+            failed.append(f"{k}: {str(e)[:120]}")
+    log(db, me, "paper.delete", "paper", pid, pack=pack_id, name=name, year=year, questions=len(qids),
+        files_removed=removed, storage_failed=failed, pack_status=db.get(Book, pack_id).status if db.get(Book, pack_id) else "")
     db.commit()
-    return {"ok": True}
+    return {"ok": True, "questions": len(qids), "files_removed": removed, "pack": pack_note}
 
 
 @router.get("/review/queue")

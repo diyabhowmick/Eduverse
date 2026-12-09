@@ -35,8 +35,27 @@ class LocalStorage:
         if p.exists():
             p.unlink()
 
+    def exists(self, key: str) -> bool:
+        return self.path(key).is_file()
+
     def path(self, key: str) -> Path:
         return self.root / key
+
+    def delete_prefix(self, prefix: str) -> int:
+        """Every file under a folder ("books/7/"), then the empty folders. Returns how many files went."""
+        if not prefix.endswith("/") or prefix.strip("/") == "":
+            raise ValueError("delete_prefix needs a folder, ending in /")
+        top = self.root / prefix
+        if not top.is_dir():
+            return 0
+        n = 0
+        for f in sorted(top.rglob("*"), key=lambda x: len(x.parts), reverse=True):
+            if f.is_file():
+                f.unlink(); n += 1
+            elif f.is_dir():
+                f.rmdir()
+        top.rmdir()
+        return n
 
 
 class S3Storage:
@@ -58,6 +77,27 @@ class S3Storage:
 
     def delete(self, key: str):
         self.s3.delete_object(Bucket=self.bucket, Key=key)
+
+    def exists(self, key: str) -> bool:
+        try:
+            self.s3.head_object(Bucket=self.bucket, Key=key)
+            return True
+        except Exception:
+            return False
+
+    def delete_prefix(self, prefix: str) -> int:
+        """Every object under a folder ("books/7/"), a thousand at a time. Returns how many went."""
+        if not prefix.endswith("/") or prefix.strip("/") == "":
+            raise ValueError("delete_prefix needs a folder, ending in /")
+        n = 0
+        for page in self.s3.get_paginator("list_objects_v2").paginate(Bucket=self.bucket, Prefix=prefix):
+            keys = [{"Key": o["Key"]} for o in page.get("Contents", [])]
+            for i in range(0, len(keys), 1000):
+                r = self.s3.delete_objects(Bucket=self.bucket, Delete={"Objects": keys[i:i + 1000], "Quiet": True})
+                if r.get("Errors"):
+                    raise OSError(f"{len(r['Errors'])} objects under {prefix} could not be deleted: {r['Errors'][0].get('Message', '')}")
+                n += len(keys[i:i + 1000])
+        return n
 
     def signed_url(self, key: str, seconds: int = 900) -> str | None:
         """A short-lived link straight to S3 (or the CDN in front of it), so images do not pass through the API."""

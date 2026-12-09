@@ -55,6 +55,19 @@ export default function Catalogue() {
   const assign = async (b, rid) => { try { await api('/api/reviewers/books/' + b.id, { method: 'PUT', body: { reviewer_id: rid ? +rid : null } }); toast('Reviewer updated'); reload() } catch (e) { toast(e.message, true) } }
   const [edit, setEdit] = useState(null)
   const toast = useToast()
+  // One book at a time, checked on the server first: a book that was ever published is never deleted, and the confirm
+  // says how much review work goes with it.
+  const remove = async b => {
+    try {
+      const c = await api(`/api/books/${b.id}/delete-check`)
+      if (!c.deletable) { toast(c.why, true); return }
+      const work = c.approved_pages ? ` A reviewer has already approved ${c.approved_pages} of its ${c.pages} pages; that work is lost too.` : c.pages ? ` None of its ${c.pages} pages has been approved yet.` : ''
+      if (!(await ask(`Delete ${b.title} for good? It has never been published. Its uploaded file, every converted version and its review are removed from storage and cannot be brought back.${work}`, { title: 'Delete this book', yes: 'Delete book', danger: true }))) return
+      const r = await api('/api/books/' + b.id, { method: 'DELETE' })
+      toast(r.storage_failed?.length ? `Deleted, but ${r.storage_failed.length} storage location${r.storage_failed.length === 1 ? '' : 's'} could not be cleared. See the audit log.` : `Deleted. ${r.files_removed} file${r.files_removed === 1 ? '' : 's'} removed from storage.${r.shared_kept?.length ? ` ${r.shared_kept.length} shared with another book, kept.` : ''}`, !!r.storage_failed?.length)
+      reload()
+    } catch (e) { toast(e.message, true) }
+  }
   const move = async (b, action, msg) => { try { await api(`/api/books/${b.id}/${action}`, { method: 'POST' }); toast(msg); reload() } catch (e) { toast(e.message, true) } }
   return (
     <Page title="Catalogue" sub="Textbooks are published when a reviewer approves every page. Exam packs go live once a past paper is approved."
@@ -84,6 +97,7 @@ export default function Catalogue() {
                 {b.status === 'live' && <button className="btn ghost sm" onClick={() => ask(`Retire ${b.title}? Students and schools stop seeing it straight away. You can restore it later.`, { yes: 'Retire', danger: true }).then(ok => ok && move(b, 'retire', 'Book retired'))}>Retire</button>}
                 {b.status === 'retired' && <button className="btn ghost sm" onClick={() => move(b, 'restore', 'Book is live again')}>Restore</button>}
                 <button className="btn ghost sm" onClick={() => setEdit(b)}>Edit</button>
+                {!['live', 'retired'].includes(b.status) && !b.live_at && !b.live_for_students && <button className="btn ghost sm" style={{ color: 'var(--red)' }} onClick={() => remove(b)}>Delete</button>}
               </td>
             </tr>))}</tbody></table>
         {data && !data.length && <div className="empty">Nothing in this stage</div>}

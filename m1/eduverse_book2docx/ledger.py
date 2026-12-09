@@ -6,7 +6,12 @@ That is neither a new drop nor a lost one: the drop entry stays as it was, a
 restore entry is written after it, and the item counts as emitted instead of
 dropped, so the sum is unchanged. "Remove again" writes an unrestore entry and
 moves it back. Both are replayed from the file, so the summary line can always
-be checked against the entries below it."""
+be checked against the entries below it.
+
+A super admin can delete a book that was never published (backend/app/routers/
+books.py). That writes a deleted entry, the last one, and changes no count: the
+items M1 found were neither emitted nor dropped by the delete, the whole book
+went. The ledger is kept, with that entry, when the book's files are removed."""
 
 from __future__ import annotations
 
@@ -36,7 +41,7 @@ class Ledger:
     detected: int = 0
     emitted: int = 0
     entries: List[Dict[str, Any]] = field(default_factory=list)
-    events: List[Dict[str, Any]] = field(default_factory=list)   # restore / unrestore, in order
+    events: List[Dict[str, Any]] = field(default_factory=list)   # restore / unrestore / deleted, in order
     _started: float = field(default_factory=time.time)
     _elapsed: Optional[float] = None
 
@@ -63,7 +68,7 @@ class Ledger:
         for e in self.events:
             if "restore" in e:
                 out[e["restore"]] = e
-            else:
+            elif "unrestore" in e:
                 out.pop(e["unrestore"], None)
         return out
 
@@ -87,6 +92,13 @@ class Ledger:
         e = {"unrestore": index, "id": was["id"], "page": was["page"], "block": was["block"], "by": by, "at": at}
         self.events.append(e)
         self.emitted -= 1
+        return e
+
+    def delete_book(self, book_id: int, title: str, by: str, at: str, removed: int = 0) -> Dict[str, Any]:
+        """The whole book was deleted. Recorded, never counted: detected, emitted and dropped stay as they were."""
+        e = {"deleted": book_id, "title": title, "by": by, "at": at, "files_removed": removed,
+             "detected": self.detected, "emitted": self.emitted, "dropped": self.dropped}
+        self.events.append(e)
         return e
 
     @property
@@ -117,6 +129,9 @@ class Ledger:
         }
         if self.events:
             summary["restored"] = len(self.restored())
+        deleted = [e for e in self.events if "deleted" in e]
+        if deleted:
+            summary["deleted"] = {k: deleted[-1][k] for k in ("deleted", "by", "at")}
         return "".join(json.dumps(x, ensure_ascii=False) + "\n"
                        for x in [{"_summary": summary}, *self.entries, *self.events])
 
@@ -136,7 +151,7 @@ class Ledger:
             if "_summary" in x:
                 led.detected, led.emitted = x["_summary"]["detected"], x["_summary"]["emitted"]
                 led._elapsed = x["_summary"].get("elapsed_s")   # how long M1 took, not how long ago
-            elif "restore" in x or "unrestore" in x:
+            elif "restore" in x or "unrestore" in x or "deleted" in x:
                 led.events.append(x)
             else:
                 led.entries.append(x)

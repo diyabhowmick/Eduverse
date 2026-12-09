@@ -142,15 +142,40 @@ export function Dropzone({ file, onFile, accept, label, hint, small }) {
   </div>
 }
 
+/* One stack for every sheet, dialog and confirm, so whatever opens last is drawn on top of whatever opened it,
+   however deep. Each takes a z-index two above the highest one already open, from LAYER_BASE. They are all
+   portalled to <body>: a dialog left inside a sheet sat in the sheet's own stacking context, and inside its
+   transform, so it could neither rise above it nor centre on the screen.
+   Confirms start at CONFIRM_FLOOR, above the full-screen panels that are not on the stack (the book opening at 70,
+   the tour at 70, the reading focus window at 61). Toasts (900) stay above every layer, so a result or an error is
+   never hidden by the dialog that caused it; the launch veil, the intro and Eddie's flight stay above that.
+   Escape closes only the top layer, so dismissing a confirm no longer also closes the sheet under it. */
+const LAYER_BASE = 60, CONFIRM_FLOOR = 80
+const layers = []
+const topLayer = () => layers.reduce((a, l) => (!a || l.z >= a.z ? l : a), null)
+// Captured on the window, so it runs before any other Escape handler and the layers under it never see the key.
+if (typeof window !== 'undefined') addEventListener('keydown', e => { if (e.key === 'Escape') { const t = topLayer(); if (t) { e.stopPropagation(); t.close.current() } } }, true)
+export function useLayer(onClose, floor = LAYER_BASE) {
+  const [z] = useState(() => Math.max(floor, ...layers.map(l => l.z + 2)))
+  // Read while rendering, before an autoFocus inside the layer takes the focus: this is what opened it.
+  const [back] = useState(() => document.activeElement)
+  const close = useRef(onClose); close.current = onClose
+  useEffect(() => {
+    const me = { z, close }; layers.push(me)
+    return () => { layers.splice(layers.indexOf(me), 1); if (back?.isConnected && back.focus) back.focus() }
+  }, [z])
+  return z
+}
+
 // A panel that slides up from the bottom on phones and sits in the middle on larger screens. className sizes one
 // sheet of its own; label names it for a screen reader when it has no title bar.
 export function Sheet({ title, onClose, children, footer, className = '', label }) {
+  const z = useLayer(onClose)
   useEffect(() => {
-    const k = e => e.key === 'Escape' && onClose()
-    addEventListener('keydown', k); const prev = document.body.style.overflow; document.body.style.overflow = 'hidden'
-    return () => { removeEventListener('keydown', k); document.body.style.overflow = prev }
+    const prev = document.body.style.overflow; document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = prev }
   }, [])
-  return createPortal(<div className="sheet-wrap" onMouseDown={e => e.target === e.currentTarget && onClose()}>
+  return createPortal(<div className="sheet-wrap" style={{ zIndex: z }} onMouseDown={e => e.target === e.currentTarget && onClose()}>
     <div className={'sheet' + (className ? ' ' + className : '')} role="dialog" aria-modal="true" aria-label={label || title}><div className="grab" />
       {title && <div className="sheet-h"><h2>{title}</h2><button className="btn ghost" style={{ marginLeft: 'auto' }} onClick={onClose} aria-label="Close"><Icon n="x" /></button></div>}
       {children}{footer && <div className="sheet-f">{footer}</div>}</div></div>, document.body)
@@ -160,12 +185,14 @@ export function Sheet({ title, onClose, children, footer, className = '', label 
 let askHandler = null
 export const ask = (text, opts = {}) => askHandler ? askHandler(text, opts) : Promise.resolve(window.confirm(text))
 export function ConfirmHost() {
-  const [q, setQ] = useState(null)
-  useEffect(() => { askHandler = (text, opts) => new Promise(res => setQ({ text, opts, res })); return () => { askHandler = null } }, [])
+  // A queue, not one slot: a second ask() while one is open used to replace it, and the first promise never settled.
+  const [qs, setQs] = useState([])
+  useEffect(() => { askHandler = (text, opts) => new Promise(res => setQs(x => [...x, { text, opts, res, id: Math.random() }])); return () => { askHandler = null } }, [])
+  const q = qs[0]
   if (!q) return null
-  const done = v => { q.res(v); setQ(null) }
-  return <Modal title={q.opts.title || 'Please confirm'} onClose={() => done(false)} footer={<><button className="btn" onClick={() => done(false)}>{q.opts.no || 'Cancel'}</button>
-    <button className="btn primary" autoFocus onClick={() => done(true)}>{q.opts.yes || 'Confirm'}</button></>}><p style={{ margin: 0, lineHeight: 1.6 }}>{q.text}</p></Modal>
+  const done = v => { q.res(v); setQs(x => x.slice(1)) }
+  return <Modal key={q.id} floor={CONFIRM_FLOOR} title={q.opts.title || 'Please confirm'} onClose={() => done(false)} footer={<><button className="btn" autoFocus={!!q.opts.danger} onClick={() => done(false)}>{q.opts.no || 'Cancel'}</button>
+    <button className={'btn ' + (q.opts.danger ? 'danger' : 'primary')} autoFocus={!q.opts.danger} onClick={() => done(true)}>{q.opts.yes || 'Confirm'}</button></>}><p style={{ margin: 0, lineHeight: 1.6 }}>{q.text}</p></Modal>
 }
 
 export function Ring({ value, max, size = 72, stroke = 7, children }) {
@@ -204,16 +231,16 @@ export function useLoad(path, deps = []) {
   return { data, error, reload, setData }
 }
 
-export function Modal({ title, onClose, children, footer }) {
-  useEffect(() => { const k = e => e.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [onClose])
-  return (
-    <div className="overlay" onMouseDown={e => e.target === e.currentTarget && onClose()}>
+export function Modal({ title, onClose, children, footer, floor }) {
+  const z = useLayer(onClose, floor)
+  return createPortal(
+    <div className="overlay" style={{ zIndex: z }} onMouseDown={e => e.target === e.currentTarget && onClose()}>
       <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-h"><h2>{title}</h2><button className="btn ghost" style={{ marginLeft: 'auto' }} onClick={onClose} aria-label="Close"><Icon n="x" /></button></div>
         <div className="modal-b">{children}</div>
         {footer && <div className="modal-f">{footer}</div>}
       </div>
-    </div>
+    </div>, document.body
   )
 }
 
