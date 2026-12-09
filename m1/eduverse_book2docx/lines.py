@@ -610,8 +610,9 @@ def group_lines(lines: List[Line], lay: Layout, page_width: float,
         l.box = lay.line_box[i] if i < len(lay.line_box) else -1
         l.is_title = i in titles
 
-    ordered = sorted(lines, key=lambda l: (l.band, l.box, l.column,
-                                           round(l.y0, 1), round(l.x0, 1)))
+    ordered = sorted(_reseat_numbers(lines), key=lambda l: (l.band, l.box, l.column,
+                                                            round(l.y0, 1), round(l.x0, 1)))
+    ordered = _merge_rows(ordered, cfg)
     # The full width of a line in each column or box: the widest line there.
     measure: Dict[tuple, float] = {}
     for l in ordered:
@@ -629,6 +630,191 @@ def group_lines(lines: List[Line], lay: Layout, page_width: float,
     return groups
 
 
+# ---------------------------------------------------------------------------
+# One printed row, read as one row
+# ---------------------------------------------------------------------------
+# A justified line can reach us as several lines on one baseline: the extractor cuts a row at a wide word gap, so
+# "are termed as 'natural motion' (Force" on page 10 of the Class 10 Science book arrived as "are", "termed", "as"
+# and "'natural motion' (Force", the last a tenth of a point higher than the rest. Sorted by y first, the right-hand
+# piece came before the row it ends, and the grouping rules, which are written for whole lines, then cut the row
+# apart (a bold quoted term after plain text reads as a run-in heading): "Such motions 'natural motion' (Force are
+# termed as independent)". The pieces of such a row are now put in order left to right and made one line. Nothing
+# else is reordered: figure labels, table cells and the columns of a worked equation also share baselines, and the
+# steps after grouping (captions, fractions) depend on the order they have always had.
+
+ROW_OVERLAP = 0.7      # share of the shorter piece's height two pieces must share to be one printed row. A heading
+                       # line that carries a tall number badge overlaps its own second line by about half (2.3
+                       # Distance and / Displacement: 7 of 14 pt), so half is not enough; pieces of one row share
+                       # nearly all of it (11.9 of 12 pt).
+SECTION_NUMBER = re.compile(r"^\s*\d{1,2}(?:\.\d{1,2}){1,3}\s*$")
+NUMBERED_TITLE = re.compile(r"^\s*(\d{1,2}(?:\.\d{1,2}){1,3})\s+\S")
+
+
+def _same_row(a: Line, b: Line) -> bool:
+    over = min(a.y1, b.y1) - max(a.y0, b.y0)
+    return over >= ROW_OVERLAP * max(0.1, min(a.height, b.height))
+
+
+def _row_piece(prev: Line, l: Line) -> bool:
+    """l carries on prev's printed row: on the same baseline, to its right, with no more than a wide word gap between."""
+    return (_same_row(prev, l) and l.x0 >= prev.x1 - 1.0
+            and l.x0 - prev.x1 <= max(24.0, 2.5 * min(prev.height, l.height)))
+
+
+ROW_FILL = 0.97        # a justified row spans its column: the pieces together must reach this share of the widest
+                       # line there (page 10's row: 229.4 of 229.5 pt). Figure labels, a caption beside a figure,
+                       # table cells and the columns of a worked equation also share a baseline; two labels under a
+                       # figure on page 13 of the same book reach 92%.
+ROW_GAP = 1.5          # and the cuts are word gaps: at most this many times the type height. The extractor cut
+                       # page 10's row at 9.8 pt gaps in 12 pt type.
+
+
+def _merge_rows(ordered: List[Line], cfg: Config) -> List[Line]:
+    """Pieces of one justified printed row become one line, so every rule after this sees whole lines: whether the
+    line is bold, where it starts, whether it ends a sentence. A row is merged whole or not at all, and only when it
+    is prose cut at its word gaps: pieces of one size, never a box title or a caption, side by side with gaps no
+    wider than a stretched word space, together spanning the column."""
+    measure: Dict[tuple, float] = {}
+    for l in ordered:
+        k = (l.band, l.box, l.column)
+        measure[k] = max(measure.get(k, 0.0), l.width)
+    out: List[Line] = []
+    i = 0
+    while i < len(ordered):
+        # the run of lines that share the first one's row, as they come: a tenth of a point can put a row's last
+        # piece first, so the run is put left to right before it is judged
+        run = [ordered[i]]
+        while i + len(run) < len(ordered):
+            nxt = ordered[i + len(run)]
+            if (nxt.band, nxt.box, nxt.column) != (run[0].band, run[0].box, run[0].column) or not _same_row(run[0], nxt):
+                break
+            run.append(nxt)
+        i += len(run)
+        row = sorted(run, key=lambda l: l.x0)
+        if len(row) == 1 or not all(_row_piece(a, b) for a, b in zip(row, row[1:]))                 or not _prose_row(row, measure.get((row[0].band, row[0].box, row[0].column), 0.0), cfg):
+            out.extend(run)                # as they came: nothing that is not a cut prose row is reordered
+            continue
+        spans: List[dict] = []
+        for l in row:
+            piece = [dict(s) for s in l.spans]
+            if spans and piece and not spans[-1]["text"].endswith(" ") and not piece[0]["text"].startswith(" "):
+                spans[-1] = {**spans[-1], "text": spans[-1]["text"] + " "}    # the word gap the extractor cut at
+            spans.extend(piece)
+        first = row[0]
+        merged = _line_from_spans(spans, first)
+        merged.idx, merged.band, merged.column, merged.box = first.idx, first.band, first.column, first.box
+        out.append(merged)
+    return out
+
+
+def _prose_row(row: List[Line], measure: float, cfg: Config) -> bool:
+    if any(l.is_title or l.is_fraction or CAPTION_START.match(l.text or "") for l in row):
+        return False
+    if any(_BULLET_ONLY.match((l.text or "").strip()) for l in row):
+        return False                       # a list mark printed apart from its item: _reseat_bullets' business
+    lead = (row[0].text or "").strip()
+    if len(lead) == 1 and lead not in ("a", "A", "I"):
+        return False                       # so is a one character piece that is not a word: the QR steps on page 3
+                                           # of the Class 9 book are marked with a Tahoma "o"
+    if max(l.max_size for l in row) - min(l.max_size for l in row) > cfg.body_size_tolerance * 2:
+        return False
+    h = min(l.height for l in row)
+    if any(b.x0 - a.x1 > ROW_GAP * h for a, b in zip(row, row[1:])):
+        return False
+    return measure > 0 and (row[-1].x1 - row[0].x0) >= ROW_FILL * measure
+
+
+def _inked(l: Line) -> List[dict]:
+    return [s for s in l.spans if (s.get("text") or "").strip()]
+
+
+def _starts_bold(l: Line) -> bool:
+    """The line's first printed word is bold. A line without spans is judged by its bold share, as before."""
+    s = _inked(l)
+    return bool(s[0].get("bold")) if s else l.bold_frac > 0.6
+
+
+def _ink_x(chars: List[dict], skip: int = 0) -> Optional[float]:
+    """Where the printed text starts: the first character that is not a space, after the first skip of them."""
+    seen = 0
+    for c in chars:
+        if (c.get("c") or "").isspace():
+            continue
+        if seen >= skip:
+            return float(c["bbox"][0])
+        seen += 1
+    return None
+
+
+def _line_chars(l: Line) -> List[dict]:
+    return [c for s in l.spans for c in (s.get("chars") or [])]
+
+
+def _title_x(l: Line) -> Optional[float]:
+    """For a numbered heading ("2.3   Distance and"), where the title's words start, past the number."""
+    m = NUMBERED_TITLE.match(l.text or "")
+    if not m:
+        return None
+    return _ink_x(_line_chars(l), skip=len(m.group(1)))
+
+
+def _hangs_under(g: Group, l: Line) -> bool:
+    """l is the next line of a numbered heading whose title wraps under its own words, not under the number:
+    "2.3 Distance and / Displacement", "1.6 Vernier Caliper and / Screw Gauge". At most three lines; the group's
+    first line must be the numbered one and every line printed at its size."""
+    if len(g.lines) > 2:
+        return False
+    tx = _title_x(g.lines[0])
+    lx = _ink_x(_line_chars(l))
+    if tx is None or lx is None:
+        return False
+    if l.y0 - g.lines[-1].y1 > 0.8 * l.height:
+        return False                       # a gap: the next thing under the heading, not its second line
+    return abs(lx - tx) <= 4.0 and all(abs(x.max_size - l.max_size) <= 0.6 for x in g.lines)
+
+
+def _reseat_numbers(lines: List[Line]) -> List[Line]:
+    """Give a heading's badge number back to the first line of its title.
+
+    The number is centred on the title, so on a three line heading ("1.5 | Rules and Conventions / for writing SI
+    Units / and their Symbols") it sits on the second line's baseline and was read after the first: "Rules and
+    Conventions" became a heading of its own and "1.5 for writing SI Units ..." another. A line that is only a
+    section number goes in front of the top line of the stack of lines printed just right of it, in the same band,
+    box and column, provided its middle falls within that stack.
+    """
+    nums = [i for i, l in enumerate(lines) if SECTION_NUMBER.match(l.text or "") and l.spans]
+    if not nums:
+        return lines
+    out = list(lines)
+    dropped = set()
+    for i in nums:
+        n = lines[i]
+        beside = sorted((l for j, l in enumerate(lines) if j != i and j not in nums
+                         and (l.band, l.box, l.column) == (n.band, n.box, n.column)
+                         and 0 <= (_ink_x(_line_chars(l)) or l.x0) - n.x1 <= 40.0),
+                        key=lambda l: l.y0)
+        mid = (n.y0 + n.y1) / 2.0
+        at = next((k for k, l in enumerate(beside) if l.y0 - 1.0 <= mid <= l.y1 + 1.0), None)
+        if at is None:
+            continue
+        top = at
+        while top > 0 and 0 <= beside[top].y0 - beside[top - 1].y1 <= 0.8 * beside[top].height \
+                and abs((_ink_x(_line_chars(beside[top])) or 0) - (_ink_x(_line_chars(beside[top - 1])) or 0)) <= 4.0 \
+                and beside[top - 1].y0 >= n.y0 - 2.5 * n.height:
+            top -= 1
+        host = beside[top]
+        if host.y1 < n.y0 - 2.5 * n.height:
+            continue
+        k = out.index(host)
+        merged = _line_from_spans([dict(s) for s in n.spans] + list(host.spans), host)
+        merged.idx, merged.band, merged.column, merged.box, merged.is_title = \
+            host.idx, host.band, host.column, host.box, host.is_title
+        merged.bbox = (min(n.x0, host.x0), host.y0, max(n.x1, host.x1), host.y1)
+        out[k] = merged
+        dropped.add(i)
+    return [l for j, l in enumerate(out) if j not in dropped]
+
+
 def _joins(g: Group, l: Line, lay: Layout, page_width: float,
            cfg: Config, measure: float = 0.0) -> bool:
     prev = g.lines[-1]
@@ -638,11 +824,16 @@ def _joins(g: Group, l: Line, lay: Layout, page_width: float,
         return False                       # rules 15 and 19
     if abs(l.max_size - prev.max_size) > cfg.body_size_tolerance * 2:
         return False                       # rule 19: size change
+    if _hangs_under(g, l):
+        return True                        # a numbered heading's wrapped title
     # Rule 24 in spirit: a bold label followed by ordinary text is a run-in
-    # heading, not the first line of that paragraph.
-    if prev.bold_frac > 0.6 and l.bold_frac < 0.4:
+    # heading, not the first line of that paragraph. A label starts its line in
+    # bold; a line that starts in plain text and turns bold for a term that
+    # runs on over the break ("are termed as 'natural motion' (Force /
+    # independent). He also ...") is not one.
+    if prev.bold_frac > 0.6 and l.bold_frac < 0.4 and _starts_bold(prev):
         return False
-    if l.bold_frac > 0.6 and prev.bold_frac < 0.4:
+    if l.bold_frac > 0.6 and prev.bold_frac < 0.4 and _starts_bold(l):
         return False
     gap = l.y0 - prev.y1
     lh = max(6.0, prev.height)
