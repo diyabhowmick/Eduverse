@@ -180,6 +180,11 @@ export default function Workspace() {
   const remove = async b => (await ask('Remove this block from the digital book? The original stays in the source.', { yes: 'Remove' })) && act(() => api(`/api/review/books/${id}/blocks/${b.id}`, { method: 'DELETE' }), 'Block removed')
   const restore = r => act(() => api(`/api/review/books/${id}/removed/${r.index}/restore`, { method: 'POST' }), `Put back on page ${r.page}, as a picture where it was printed`)
   const decide = (d, c = '', extra = {}) => act(() => api(`/api/review/books/${id}/pages/${page}/${d}`, { method: 'POST', body: { comment: c, ...extra } }), d === 'approve' ? `Page ${page} approved` : d === 'reject' ? `Page ${page} rejected` : 'Page reopened', () => d === 'approve' && next())
+  // Keep the printed picture wherever no choice is made yet. A choice already made stays; any picture can still be
+  // switched to the new one afterwards. There is no bulk "use new pictures", on purpose.
+  const keepOriginals = async (n, on) => (await ask(`Keep the original for the ${n} picture${n === 1 ? '' : 's'} still to choose${on ? ` on page ${on}` : ' in this book'}? Pictures you have already chosen stay as they are, and each one can still be switched to the new picture later.`, { yes: 'Keep originals' })) &&
+    act(() => api(`/api/review/books/${id}/figures/keep-originals`, { method: 'POST', body: { page: on ?? null } }), null,
+      r => toast(`Original kept for ${r.applied} picture${r.applied === 1 ? '' : 's'}${r.left ? `. ${r.left} already chosen, left alone` : ''}`))
   const p = book.progress; const allOk = p.total && p.approved === p.total
   const canCrop = book.status === 'in_review' && !!pg?.original?.pdf
   const pageBlocks = pg ? pg.chapters.flatMap(c => c.blocks) : []
@@ -194,6 +199,7 @@ export default function Workspace() {
         <div className="rv-prog"><div className="bar-track" style={{ width: 180 }}><i style={{ width: (p.approved / Math.max(1, p.total) * 100) + '%' }} /></div><span className="muted">{p.approved} of {p.total} pages approved{p.rejected ? `, ${p.rejected} rejected` : ''}{book.to_choose ? `, ${book.to_choose} pictures to choose` : ''}</span></div>
         {book.status === 'in_review' ? <div className="rv-acts">
           <button className="btn sm" onClick={() => setFinal('back')}>Send back</button>
+          <button className="btn sm" disabled={!book.to_choose} title={book.to_choose ? 'Keep the printed picture wherever no choice is made yet' : 'No pictures left to choose'} onClick={() => keepOriginals(book.to_choose)}>Keep all originals</button>
           <button className="btn sm" disabled={!p.pending} onClick={async () => (await ask(`Approve the ${p.pending} pages still pending?`, { yes: 'Approve' })) && act(() => api(`/api/review/books/${id}/approve-all-remaining`, { method: 'POST' }), null, r => toast(r.held.length ? `${r.approved} pages approved. Still to choose a picture on page ${r.held.join(', ')}` : `${r.approved} pages approved`, !!r.held.length))}>Approve remaining</button>
           <button className="btn primary sm" disabled={!allOk || book.missing_pages?.length > 0 || book.pending_drawings > 0 || book.pending_recaps > 0} title={book.missing_pages?.length ? 'Some pages are missing from the digital book' : book.pending_drawings ? 'Some drawings are waiting for a reviewer' : book.pending_recaps ? 'Some recaps are waiting for a reviewer' : allOk ? '' : 'Approve every page first'} onClick={() => setFinal('publish')}>Approve and publish</button>
         </div> : <div style={{ marginLeft: 'auto' }} className="muted">Read only: this book is not in review</div>}
@@ -225,6 +231,7 @@ export default function Workspace() {
             {book.status === 'in_review' && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {cur?.status !== 'approved' && <button className="btn primary sm" onClick={() => decide('approve')}>Approve page</button>}
               {cur?.status !== 'rejected' && <button className="btn sm" onClick={() => { setReject(page); setComment(''); setCat(''); setFix('') }}>Flag a problem</button>}
+              {cur?.choose > 0 && <button className="btn sm" onClick={() => keepOriginals(cur.choose, page)}>Keep originals on this page</button>}
               {cur?.status !== 'pending' && <button className="btn ghost sm" onClick={() => decide('reopen')}>Reopen</button>}
               <button className="btn ghost sm" onClick={next}>Next page</button></div>}</div>
           {pg?.flags.length > 0 && <div className="rv-card flag"><div className="h">Flagged by the converter ({pg.flags.length})</div>{pg.flags.map((f, i) => <div key={i} className="rv-flag"><b>{f.what}</b>{f.text && <div className="muted">{f.text}</div>}</div>)}</div>}

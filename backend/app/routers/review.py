@@ -303,6 +303,39 @@ def choose_figure(bid: int, block_id: str, body: FigureChoice, db: Session = Dep
     return {"id": block_id, "image": blk["image"], "m2": rec}
 
 
+class KeepOriginals(BaseModel):
+    page: int | None = None   # one page; none: the whole book
+
+
+@router.post("/books/{bid}/figures/keep-originals")
+def keep_originals(bid: int, body: KeepOriginals, db: Session = Depends(get_db), me=Depends(reviewer)):
+    """Keep the printed picture for every figure still waiting for a choice, on one page or the whole book.
+
+    Only "pending" choices change. A figure a reviewer already chose, either way, is left as it is, and every
+    figure this touches can still be switched to the new picture one at a time, exactly as before.
+    There is deliberately no bulk "use the new pictures": that is a judgement made per picture."""
+    from .. import m2
+    b = get_book(db, bid, me); editable(b)
+    data = C.load(b)
+    applied, left = [], 0
+    for blk in m2.figures(data):
+        rec = blk.get("m2") or {}
+        if body.page is not None and blk.get("page") != body.page:
+            continue
+        if rec.get("status") != "generated":
+            continue                     # no new picture, so nothing to choose
+        if rec.get("choice") != "pending":
+            left += 1; continue          # a reviewer's own choice stands
+        rec["choice"] = "original"
+        blk["image"] = rec.get("original", blk["image"])
+        applied.append(blk["id"])
+    if applied:
+        C.save(b, data)
+    log(db, me, "review.keep_originals", "book", bid, page=body.page, applied=len(applied), left=left, blocks=applied[:500])
+    db.commit()
+    return {"applied": len(applied), "left": left, "page": body.page}
+
+
 @router.post("/books/{bid}/figures/{block_id}/enhance")
 def enhance_figure(bid: int, block_id: str, db: Session = Depends(get_db), me=Depends(reviewer)):
     """Clean up the printed picture itself, with no AI: colour, contrast, sharpness and size. Offered for every figure."""
