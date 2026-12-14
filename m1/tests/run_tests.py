@@ -1859,6 +1859,32 @@ def test_line_joining_rules():
 
 
 @group
+def test_reseat_numbers_shared_host():
+    from eduverse_book2docx import lines as LN
+
+    def ln(text, bbox):
+        sp = {"text": text, "bold": True, "italic": False, "superscript": False,
+              "color": None, "font": "F", "size": 12.0, "bbox": bbox}
+        return LN.Line(bbox=bbox, text=text, max_size=12.0, spans=[sp])
+
+    # two section numbers beside one two-line stack: the first sits on the top line, the second on the
+    # line under it, so both climb to the same host
+    n1 = ln("1.5", (56, 100, 80, 112))
+    n2 = ln("1.6", (56, 113, 80, 125))
+    host = ln("Rules and Conventions", (90, 100, 300, 112))
+    under = ln("for writing SI Units", (90, 113, 300, 125))
+    try:
+        out = LN._reseat_numbers([n1, host, n2, under])
+        err = ""
+    except Exception as e:                     # noqa: BLE001
+        out, err = None, repr(e)
+    check("two numbers on one host do not crash reseating", out is not None, err)
+    texts = [l.text for l in out or []]
+    check("only the first number is reseated", texts == ["1.5Rules and Conventions", "1.6", "for writing SI Units"],
+          str(texts))
+
+
+@group
 def test_subject_detection():
     from eduverse_book2docx.sources.pdf_source import _find_subject
     check("a state name is never the subject",

@@ -805,7 +805,10 @@ def _reseat_numbers(lines: List[Line]) -> List[Line]:
         host = beside[top]
         if host.y1 < n.y0 - 2.5 * n.height:
             continue
-        k = out.index(host)
+        try:
+            k = out.index(host)
+        except ValueError:
+            continue                       # an earlier number already took this host: leave this one where it is
         merged = _line_from_spans([dict(s) for s in n.spans] + list(host.spans), host)
         merged.idx, merged.band, merged.column, merged.box, merged.is_title = \
             host.idx, host.band, host.column, host.box, host.is_title
