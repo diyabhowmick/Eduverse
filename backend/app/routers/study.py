@@ -481,7 +481,8 @@ def chapter_view(book_id: int, chapter: int, db: Session = Depends(get_db), me=D
 def due(db: Session = Depends(get_db), me=Depends(student)):
     """Asked by the student shell on every page change: the menu's count of cards due, and the topbar's status."""
     from .student import topbar_status
-    return {**summary(db, me.id), **topbar_status(db, me)}
+    from ..videos import school_rule
+    return {**summary(db, me.id), **topbar_status(db, me), "videos": bool(school_rule(db, me).get("enabled", True))}
 
 
 def summary(db, uid, groups=False, *, first=0) -> dict:

@@ -605,3 +605,52 @@ def content_file(bid: int, path: str, request: Request, t: str = "", db: Session
             pass
     return Response(data, media_type={"png": "image/png", "jpg": "image/jpeg", "gif": "image/gif", "webp": "image/webp", "svg": "image/svg+xml"}.get(kind, "application/octet-stream"),
                     headers={"Cache-Control": "private, max-age=3600"})
+
+
+
+@public.get("/api/sketch/{bid}/{path:path}")
+def content_sketch(bid: int, path: str, request: Request, t: str = "", db: Session = Depends(get_db)):
+    """A book picture as pencil strokes, for the screen to sketch it before showing it (sketch.py, no AI). The same
+    rules as the picture itself: signed in and allowed to see this book. Worked out once per picture and kept."""
+    import hashlib
+    import json as _json
+    from .. import hardening as H
+    from ..security import user_from_token, COOKIE
+    if not path.startswith("images/") or ".." in path:
+        raise HTTPException(404, "Not found")
+    b = db.get(Book, bid)
+    if not b or not b.content_key:
+        raise HTTPException(404, "Not found")
+    if not (t and H.content_ok(bid, t)):
+        auth = request.headers.get("authorization", "")
+        tok = auth[7:] if auth.lower().startswith("bearer ") else request.cookies.get(COOKIE, "")
+        if not tok:
+            raise HTTPException(401, "Sign in required")
+        if not may_see_content(db, user_from_token(tok, db), b):
+            raise HTTPException(403, "Get this book first")
+    store = C._store()
+    name = "v2-" + hashlib.sha1(path.encode()).hexdigest()[:16]       # v2: with the pencil picture and the grid
+    for key in dict.fromkeys(k for k in (b.content_key, b.live_key) if k):
+        try:
+            return Response(store.get(f"{key}/sketch/{name}.json"), media_type="application/json", headers={"Cache-Control": "private, max-age=86400"})
+        except Exception:
+            pass
+    data, home = None, None
+    for key in dict.fromkeys(k for k in (b.content_key, b.live_key) if k):
+        try:
+            data = store.get(f"{key}/{path}"); home = key; break
+        except Exception:
+            continue
+    if data is None:
+        raise HTTPException(404, "Not found")
+    from ..sketch import sketch
+    try:
+        out = sketch(data)
+    except Exception:
+        out = {"v": 2, "w": 0, "h": 0, "strokes": [], "points": 0}       # a picture that will not open: the screen just shows it
+    body = _json.dumps(out, separators=(",", ":")).encode()
+    try:
+        store.put(f"{home}/sketch/{name}.json", body)
+    except Exception:
+        pass
+    return Response(body, media_type="application/json", headers={"Cache-Control": "private, max-age=86400"})

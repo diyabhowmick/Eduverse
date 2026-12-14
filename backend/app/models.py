@@ -738,3 +738,8 @@ def _scrub_question(mapper, connection, q):
         clean_v = _no_nul(v)
         if clean_v != v:
             setattr(q, f, clean_v)
+
+
+# Knowledge Universe tables live in their own module; imported here so create_all sees them.
+from .models_universe import *  # noqa: E402,F401,F403
+from .models_board import *  # noqa: E402,F401,F403

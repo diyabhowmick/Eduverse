@@ -15,16 +15,16 @@
 
 .fold .face{position:absolute;inset:0;border:4px solid var(--ink);background:#fff;overflow:hidden;backface-visibility:hidden}
 .fold .page{position:absolute;inset:0;padding:12px;display:flex;flex-direction:column;gap:7px;
-  background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(0,0,0,.012) 3px 4px),linear-gradient(180deg,#fff 0%,#F4F3EE 100%)}
+  background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(0,0,0,.012) 3px 4px),linear-gradient(180deg,#fff 0%,#F2F3F5 100%)}
 .fold .page .g{font-weight:900;font-size:32px;line-height:1;color:var(--ink)}
 .fold .page .g.red{font-style:italic;font-size:34px;color:var(--accent)}
-.fold .page i{display:block;height:5px;border-radius:3px;background:#D4D4D0}
-.fold .slot{position:absolute;background:linear-gradient(180deg,#D6D6D2,#C4C4C0);border:3px solid var(--ink)}
+.fold .page i{display:block;height:5px;border-radius:3px;background:#D3D4D6}
+.fold .slot{position:absolute;background:linear-gradient(180deg,#D5D6D8,#C3C4C6);border:3px solid var(--ink)}
 .fold .shade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
 .fold .sheen{position:absolute;inset:-30%;pointer-events:none;background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.6) 50%,transparent 58%);transform:translateX(-140%)}
 .fold .lid{position:absolute;inset:0;background:linear-gradient(135deg,#FF3E4B 0%,#E0212F 45%,#B9121E 100%)}
 .fold .lid:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.35),transparent 55%)}
-.fold .rface{background:linear-gradient(180deg,#EDEDE9,#D9D9D5)}
+.fold .rface{background:linear-gradient(180deg,#ECEDEF,#D8D9DB)}
 
 .fold .h{position:absolute;width:110px;height:110px}
 .fold .h-top{left:0;top:-110px;transform-origin:50% 100%}
@@ -52,7 +52,7 @@
 .fold .tg{font-weight:700;font-size:26px;letter-spacing:9px;fill:#C9CDD6}
 
 /* drifting paper chips */
-.fold .pt{position:absolute;width:56px;height:38px;margin:-19px 0 0 -28px;border:3px solid var(--ink);border-radius:6px;background:linear-gradient(180deg,#fff,#EDEDE8);
+.fold .pt{position:absolute;width:56px;height:38px;margin:-19px 0 0 -28px;border:3px solid var(--ink);border-radius:6px;background:linear-gradient(180deg,#fff,#ECEDEF);
   display:grid;place-items:center;font-weight:800;font-size:19px;color:var(--ink);box-shadow:0 8px 18px rgba(0,0,0,.35);opacity:0;
   animation-timing-function:cubic-bezier(.45,.05,.3,1)}
 .fold .pt.r{color:var(--accent);font-style:italic}
@@ -104,7 +104,7 @@
 /* burst: symbols fly out of the box the moment it closes (about 43% into the loop) */
 .fold .fl-burst{position:absolute;left:480px;top:168px;width:0;height:0;pointer-events:none}
 .fold .bp{position:absolute;left:0;top:0;display:grid;place-items:center;min-width:34px;height:30px;margin:-15px 0 0 -17px;padding:0 6px;
-  border:2.5px solid var(--ink);border-radius:6px;background:linear-gradient(180deg,#fff,#EDEDE8);color:var(--ink);font:700 16px/1 Georgia,'Times New Roman',serif;
+  border:2.5px solid var(--ink);border-radius:6px;background:linear-gradient(180deg,#fff,#ECEDEF);color:var(--ink);font:700 16px/1 Georgia,'Times New Roman',serif;
   box-shadow:0 6px 14px rgba(0,0,0,.35);opacity:0;animation-name:fl-burst;animation-timing-function:linear;animation-delay:calc(var(--off,0s) + var(--bd,0s))}
 .fold .bp.r{color:#E0212F}
 .fold .bp.spark{min-width:0;height:auto;margin:-9px 0 0 -9px;padding:0;border:0;background:none;box-shadow:none;color:#FFD37A;font:400 18px/1 Arial,sans-serif;

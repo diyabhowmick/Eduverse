@@ -10,6 +10,7 @@ import { useEddieChat, AskBar, Talk, Tools } from '../../EddieBuddy'
 import { mayTalkNow } from '../../voice'
 import '../../buddy.css'
 import '../../tests.css'
+import '../../universe.css'
 
 const me = () => { try { return JSON.parse(localStorage.getItem('ev_user') || '{}') } catch { return {} } }
 const mmss = s => `${Math.floor(s / 60)} min ${s % 60} s`
@@ -181,6 +182,11 @@ export default function TestResult() {
         </div>
       </section>
 
+      {r.stars?.length > 0 && <div className="card tr-stars"><div className="card-h"><h3>New stars in your universe</h3>
+        <Link className="sub" to="/student/universe">See them</Link></div>
+        <ul>{r.stars.map(s => <li key={s.id}><i style={{ background: s.colour, boxShadow: `0 0 12px 2px ${s.colour}` }} />
+          <div><b>{s.name} lit up.</b> {s.links.length ? <>It connects to {s.links.map((l, i) => <span key={l.id}>{i ? (i === s.links.length - 1 ? ' and ' : ', ') : ''}<b>{l.name}</b>{l.cross ? `, which you learned in ${l.subject}` : ''}</span>)}.</>
+            : <>Your first star in {s.subject} here.</>}</div></li>)}</ul></div>}
       <div className="card"><div className="card-h"><h3>All questions</h3><span className="sub">{plural(r.score, 'right answer')}{r.total > r.score ? `, ${r.total - r.score} to learn` : ''}</span></div>
         <div className="card-b rq-list">{r.questions.map(x => <QReview key={x.id} q={x} bid={r.book_id} open={false} />)}</div></div>
     </div>

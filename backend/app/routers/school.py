@@ -236,7 +236,12 @@ def student_out(u: User, prog=None):
             "class_id": u.class_id, "class": (f"{u.klass.grade}{(' ' + u.klass.section) if u.klass.section else ''}" if u.klass else ""),
             "last_login": u.last_login, "created_at": u.created_at,
             "progress": round(prog["percent"]) if prog else 0, "minutes": prog["minutes"] if prog else 0,
-            "last_read": prog["last_read"] if prog else None}
+            "last_read": prog["last_read"] if prog else None, "photo_avatar": _photo(u)}
+
+
+def _photo(u: User) -> dict:
+    from ..portrait import admin_view
+    return admin_view(u)
 
 
 def progress_map(db, ids):
@@ -318,7 +323,7 @@ def patch_student(uid: int, body: StudentPatch, db: Session = Depends(get_db), m
 
 class BulkIds(BaseModel):
     ids: list[int]
-    action: str  # activate | suspend | move
+    action: str  # activate | suspend | move | consent_on | consent_off (parent consent for avatars from photos)
     class_id: int | None = None
 
 
@@ -332,6 +337,11 @@ def bulk_action(body: BulkIds, db: Session = Depends(get_db), me=Depends(school_
         if body.action == "activate": u.status = "active"
         elif body.action == "suspend": u.status = "suspended"
         elif body.action == "move": u.class_id = body.class_id
+        elif body.action in ("consent_on", "consent_off"):
+            from .. import portrait as P
+            P.set_consent(u, body.action == "consent_on", me.email)
+            if body.action == "consent_off" and P.state(u)["token"]:
+                P.remove(db, u)          # the parent said no: the drawing goes too
         else: raise HTTPException(422, "Unknown action")
         n += 1
     log(db, me, f"student.bulk_{body.action}", "user", "", count=n)
@@ -497,10 +507,21 @@ class Window(BaseModel):
     class_ids: list[int] = []
 
 
+class PhotoAvatars(BaseModel):
+    enabled: bool = False      # students may turn a photo into their avatar, once, with a parent's consent on file
+
+
+class YouTubeRule(BaseModel):
+    enabled: bool = True       # students may play YouTube videos inside EduVerse (the videos stay on YouTube)
+    off_in_exams: bool = True  # and not during an exam window for their class
+
+
 class RulesIn(BaseModel):
     allowed_depths: list[str]
     daily_explanations: int = Field(ge=0)
     exam_windows: list[Window] = []
+    photo_avatars: PhotoAvatars = PhotoAvatars()
+    youtube: YouTubeRule = YouTubeRule()
 
 
 def platform_cap(db):
@@ -512,7 +533,7 @@ def platform_cap(db):
 def get_rules(db: Session = Depends(get_db), me=Depends(school_admin)):
     s = my_school(db, me)
     cap = platform_cap(db)
-    r = {"allowed_depths": DEPTHS, "daily_explanations": cap, "exam_windows": [], **(s.rules or {})}
+    r = {"allowed_depths": DEPTHS, "daily_explanations": cap, "exam_windows": [], "photo_avatars": {"enabled": False}, "youtube": {"enabled": True, "off_in_exams": True}, **(s.rules or {})}
     return {**r, "platform_cap": cap}
 
 

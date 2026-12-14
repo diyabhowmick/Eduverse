@@ -1473,9 +1473,17 @@ def _emit_figure(pg, page: Page, rect, bid: str, cfg: Config, ledger: Ledger,
             hashes.append((h, sub_id))
             meta_hash = h
 
+        # QR codes and barcodes are not figures for a screen: left out before any model is asked about them.
+        if cfg.drop_machine_codes and figmod.is_machine_code(sub, _named_figure(page, (bx0, by0, bx1, by1), cfg)):
+            ledger.drop(sub_id, page.page, "machine_code", "QR code or barcode", [bx0, by0, bx1, by1])
+            continue
+
         meta = figmod.describe(client, sub, cfg)
         if len(parts) > 1:
             meta.part_of = bid
+        if cfg.drop_machine_codes and figmod._CODE_WORDS.search(f"{meta.label or ''} {meta.desc or ''}"):
+            ledger.drop(sub_id, page.page, "machine_code", "described as a QR code or barcode", [bx0, by0, bx1, by1])
+            continue
 
         bx0 = clip.x0 + fx0 * clip.width
         bx1 = clip.x0 + fx1 * clip.width

@@ -464,7 +464,7 @@ def store_book(bid: int, db: Session = Depends(get_db), me=Depends(student)):
 @router.get("/me/data")
 def my_data(db: Session = Depends(get_db), me=Depends(student)):
     """Everything EduVerse holds about this learner, as one file they can keep."""
-    from ..models import ExplanationVote, StudentDay, Note, SavedExplanation, Mistake
+    from ..models import ExplanationVote, StudentDay, Note, SavedExplanation, Mistake, Board
     log(db, me, "student.data_export", "user", me.id); db.commit()
     return {"account": {"name": me.name, "email": me.email, "phone": me.phone, "created_at": me.created_at, "last_login": me.last_login,
                         "organisation": me.school.name if me.school else "", "profile": me.profile or {}},
@@ -476,7 +476,9 @@ def my_data(db: Session = Depends(get_db), me=Depends(student)):
                        "voice_note": bool(n.audio_key), "at": n.created_at} for n in db.query(Note).filter(Note.user_id == me.id)],
             "saved_explanations": [{"explanation_id": x.explanation_id, "path": x.path, "at": x.created_at} for x in db.query(SavedExplanation).filter(SavedExplanation.user_id == me.id)],
             "mistakes": [{"question": f"{m.qsource}:{m.question_id}", "topic": m.topic, "my_answer": m.my_answer, "wrong": m.wrong_count, "not_sure": m.not_sure,
-                          "status": m.status} for m in db.query(Mistake).filter(Mistake.user_id == me.id)]}
+                          "status": m.status} for m in db.query(Mistake).filter(Mistake.user_id == me.id)],
+            "boards": [{"title": b.title, "book_id": b.book_id, "chapter": b.chapter, "paper": b.paper, "pages": b.pages, "at": b.updated_at}
+                       for b in db.query(Board).filter(Board.user_id == me.id)]}
 
 
 @router.post("/me/delete-request")
@@ -513,7 +515,9 @@ def my_avatars(db: Session = Depends(get_db), me=Depends(student)):
     have = A.earned(db, me, now)
     open_ids = A.unlocked(db, me, have)
     db.commit()                       # a rule met for the first time is kept
-    return {"avatar": A.current(db, me, open_ids), "chosen": (me.profile or {}).get("avatar"), "unlocked": open_ids,
+    from ..portrait import avatar_id
+    own = avatar_id(me)
+    return {"avatar": A.current(db, me, open_ids), "chosen": (me.profile or {}).get("avatar"), "unlocked": open_ids + ([own] if own else []), "own": own,
             "rules": {k: {"words": w, "earned": k in have, **now[k]} for k, w in A.RULES.items()}}
 
 
@@ -530,7 +534,11 @@ def set_profile(body: ProfileIn, db: Session = Depends(get_db), me=Depends(stude
             raise HTTPException(422, "Exam date must look like 2027-01-24")
     if ch.get("nickname") is not None:
         ch["nickname"] = " ".join(ch["nickname"].split())[:30]
-    if "avatar" in ch:
+    if "avatar" in ch and (ch["avatar"] or "").startswith("p-"):
+        from ..portrait import avatar_id
+        if ch["avatar"] != avatar_id(me):
+            raise HTTPException(422, "There is no such avatar")
+    elif "avatar" in ch:
         from .. import avatars as A
         if ch["avatar"] not in A.CATALOGUE:
             raise HTTPException(422, "There is no such avatar")
@@ -803,6 +811,9 @@ def progress(bid: int, body: ProgressIn, db: Session = Depends(get_db), me=Depen
     if body.section and "-s" in body.section:
         seen.add(body.section)
     p.sections = sorted(seen)
+    if body.section and "-s" in body.section:
+        from .. import universe as U
+        U.safe(U.on_read, db, me.id, bid, body.section)   # reading is weak evidence for the stars this section teaches
     p.percent = min(100.0, len(seen) / max(1, total) * 100)
     d = day_row(db, me.id); d.seconds += secs
     total_secs = (p.position or {}).get("seconds", (p.minutes or 0) * 60) + secs

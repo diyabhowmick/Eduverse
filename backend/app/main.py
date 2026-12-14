@@ -4,7 +4,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from .config import settings
 from .db import Base, engine, SessionLocal
-from .routers import auth, admins, schools, pricing, books, jobs, platform, analytics, school, requests, explain, review, reviewers, student, teacher, pipeline, exams, learn, tests, voice, study, issues, reviewtools, drawings, recaps
+from .routers import auth, admins, schools, pricing, books, jobs, platform, analytics, school, requests, explain, review, reviewers, student, teacher, pipeline, exams, learn, tests, voice, study, issues, reviewtools, drawings, recaps, universe as universe_routes, portrait as portrait_routes, boards as board_routes, videos as video_routes
 from .seed import ensure_core
 from .content import ContentMissing
 from fastapi.middleware.gzip import GZipMiddleware
@@ -131,6 +131,12 @@ app.include_router(tests.router)
 app.include_router(tests.srouter)
 app.include_router(voice.router)
 app.include_router(study.router)
+app.include_router(universe_routes.router)
+app.include_router(universe_routes.rv)
+app.include_router(portrait_routes.router)
+app.include_router(board_routes.router)
+app.include_router(board_routes.trouter)
+app.include_router(video_routes.router)
 
 
 @app.get("/api/taxonomy")
@@ -264,12 +270,20 @@ def startup():
     _schema_lock(_schema)
     with SessionLocal() as db:
         ensure_core(db)
+        from .universe_seed import ensure_universe
+        ensure_universe(db)   # the fixed galaxies and constellations of the Knowledge Universe
         # Keys saved before v44 were plain text; writing each setting back stores them encrypted.
         from .models import Setting
         from sqlalchemy.orm.attributes import flag_modified
         for st in db.query(Setting):
             st.value = dict(st.value or {}); flag_modified(st, "value")
         db.commit()
+    if _os.environ.get("EDUVERSE_SKIP_CODE_SWEEP") != "1":
+        from .nocodes import clean_all_later
+        clean_all_later(SessionLocal)   # QR codes and barcodes out of books converted before v60, once each
+    if _os.environ.get("EDUVERSE_SKIP_PICTURE_SWEEP") != "1":
+        from .picturecheck import sweep_later
+        sweep_later(SessionLocal)       # every picture file looked at once, so broken ones are known early (v61)
     jobs.resume_unfinished()
     from . import tasks
     tasks.start_embedded()

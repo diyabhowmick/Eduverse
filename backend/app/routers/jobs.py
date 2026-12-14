@@ -144,7 +144,7 @@ def _run_m1_extract(j: Job, store, job_id: int) -> bytes:
 
         res = m1.run(str(src), str(outdir), values, progress)
         flow = Path(res.files["flow_docx"])
-        for name in ("report.html", "ledger.jsonl", "book.json"):
+        for name in ("report.html", "ledger.jsonl", "book.json", "figure_places.json"):
             f = outdir / name
             if f.exists():
                 store.put(f"{extras}/{name}", f.read_bytes())
@@ -181,6 +181,15 @@ def _page_layer(db, j, store, job_id):
         if rep.get("problems"):
             note = f"Page check: {rep['problems']} problem(s) flagged on the pages for the reviewer."
             j.note = ((j.note or "") + ("\n" if j.note else "") + note)[:1000]
+        try:      # pictures that are missing, broken, cut by the page or in pieces (v61)
+            from ..picturecheck import check
+            items = check(j.book, data)
+            if items:
+                bad = sum(1 for x in items if x["serious"])
+                note = f"Pictures to check: {len(items)}" + (f", {bad} missing or broken" if bad else "") + "."
+                j.note = ((j.note or "") + ("\n" if j.note else "") + note)[:1000]
+        except Exception as e:
+            print(f"[EV PICTURES] book {j.book_id}: {e}", flush=True)
         db.commit()
     except Exception as e:
         db.rollback()

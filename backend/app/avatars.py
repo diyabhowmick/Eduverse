@@ -9,7 +9,7 @@ takes away a picture a student has chosen. Nothing here is a schema change: prof
 """
 from .models import ChapterAttempt, StudentProgress, User
 
-FREE = [f"a{n:02d}" for n in range(1, 23)]                       # 22, always available
+FREE = [f"a{n:02d}" for n in range(1, 31)]                       # 30, always available
 EARNED = {"e01": "unit", "e02": "unit", "e03": "unit", "e04": "unit",
           "e05": "streak7", "e06": "streak7", "e07": "streak7",
           "e08": "stars3", "e09": "stars3", "e10": "stars3"}    # 10, earned
@@ -98,5 +98,8 @@ def unlocked(db, user: User, rules: set | None = None) -> list[str]:
 def current(db, user: User, open_ids=None) -> str:
     """The picture this student shows: their choice if it still exists and is theirs, else their default."""
     chosen = (user.profile or {}).get("avatar")
+    if chosen and chosen.startswith("p-"):           # their own avatar, drawn from their photo (portrait.py)
+        from .portrait import avatar_id
+        return chosen if chosen == avatar_id(user) else default_for(user)
     ok = open_ids if open_ids is not None else unlocked(db, user)
     return chosen if chosen in CATALOGUE and chosen in ok else default_for(user)

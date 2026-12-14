@@ -280,7 +280,7 @@ def _pdf_scan(p: Path) -> bytes:
 
 # ---------------- response headers ----------------
 CSP = ("default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-       "font-src 'self' data: https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'")
+       "font-src 'self' data: https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; frame-src https://www.youtube-nocookie.com https://www.youtube.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'")
 
 
 def add_headers(request, response):
@@ -288,7 +288,7 @@ def add_headers(request, response):
     h.setdefault("X-Content-Type-Options", "nosniff")
     h.setdefault("X-Frame-Options", "DENY")
     h.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-    h.setdefault("Permissions-Policy", "camera=(), geolocation=(), microphone=(self)")
+    h.setdefault("Permissions-Policy", "camera=(self), geolocation=(), microphone=(self)")
     h.setdefault("Cross-Origin-Opener-Policy", "same-origin")
     if not request.url.path.startswith("/api/docs"):
         h.setdefault("Content-Security-Policy", CSP)

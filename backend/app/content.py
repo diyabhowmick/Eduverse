@@ -123,6 +123,15 @@ def ingest_flow(db: Session, book: Book, flow_bytes: bytes, log=lambda *a: None)
             bk["subject"] = book.subject
             bk["title"] = " ".join(x for x in [book.subject, f"Standard {bk.get('class') or book.grade}" if (bk.get('class') or book.grade) else ""] if x)
             (out / "book.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        # No QR codes or barcodes in any book (v60): the figures, and the reviewer's left pane further down.
+        from .nocodes import strip_book, strip_flow_pages
+
+        def _read_out(rel):
+            f = out / rel
+            return f.read_bytes() if rel and f.is_file() else None
+        strip_book(data, _read_out)
+        data.setdefault("book", {})["codes_removed"] = True
+        (out / "book.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
         if not page_numbers(data):
             # Nothing a reviewer could open. Fail the job with a reason rather
             # than hand over a book with no pages.
@@ -150,6 +159,7 @@ def ingest_flow(db: Session, book: Book, flow_bytes: bytes, log=lambda *a: None)
                 p.append({"kind": "table", "rows": e["rows"]})
             elif e["kind"] == "desc":
                 p.append({"kind": "desc", "text": e["desc"]["summary"][:400], "type": e["desc"]["type"]})
+        strip_flow_pages(pages, lambda rel: images[rel.split("/")[-1].split(".")[0]][0] if rel.split("/")[-1].split(".")[0] in images else None)
         store.put(f"{key}/flow_pages.json", json.dumps(pages, ensure_ascii=False).encode())
     b = data["book"]
     book.content_key, book.status, book.review_note = key, "in_review", ""

@@ -11,6 +11,7 @@ import { HOME_CHUNKS } from './homeChunks'
 import { MyAvatar } from './avatars'
 import StatusBar from './pages/student/StatusBar'
 import YouMenu from './pages/student/YouMenu'
+import { VideoDock, stopVideo } from './pages/student/Videos'
 const Dashboard = lazy(HOME_CHUNKS['/sa'])
 const Admins = lazy(() => import('./pages/Admins'))
 const Schools = lazy(() => import('./pages/Schools'))
@@ -55,8 +56,12 @@ const RExplain = lazy(() => import('./pages/reviewer/Explanations'))
 const RDrawings = lazy(() => import('./pages/reviewer/Drawings'))
 const RTestBooks = lazy(() => import('./pages/reviewer/Tests').then(m => ({ default: m.TestBooks })))
 const SMap = lazy(() => import('./pages/student/LearningMap'))
+const SUniverse = lazy(() => import('./pages/student/universe/Universe'))
+const RUniverse = lazy(() => import('./pages/reviewer/Universe'))
 const SPicture = lazy(() => import('./pages/student/Picture'))
 const SAvatarPanel = lazy(() => import('./pages/student/Picture').then(m => ({ default: m.AvatarPanel })))
+const SVideos = lazy(() => import('./pages/student/Videos'))
+const SBoard = lazy(() => import('./pages/student/Whiteboard'))
 const SNotebook = lazy(() => import('./pages/student/Notebook'))
 const SRevise = lazy(() => import('./pages/student/Revise'))
 const STest = lazy(() => import('./pages/student/ChapterTest'))
@@ -109,14 +114,14 @@ function AdminShell() {
   )
 }
 
-const RV_NAV = [['', 'inbox', 'Review queue'], ['explanations', 'book', 'Explanations'], ['drawings', 'image', 'Drawings'], ['recaps', 'note', 'Recaps'], ['tests', 'check', 'Chapter tests'], ['papers', 'job', 'Question papers'], ['history', 'audit', 'Reviewed books']]
+const RV_NAV = [['', 'inbox', 'Review queue'], ['explanations', 'book', 'Explanations'], ['drawings', 'image', 'Drawings'], ['recaps', 'note', 'Recaps'], ['tests', 'check', 'Chapter tests'], ['universe', 'star', 'Knowledge Universe'], ['papers', 'job', 'Question papers'], ['history', 'audit', 'Reviewed books']]
 
 function ReviewerShell() {
   const [n, setN] = useState(0); const loc = useLocation()
   useEffect(() => { api('/api/review/queue').then(q => setN(q.filter(b => b.status === 'in_review' && b.has_content).length)).catch(() => {}) }, [loc.pathname])
   return (
     <Layout nav={RV_NAV} base="/review" role="Reviewer" loginPath="/login/reviewer" counts={{ '': n }}>
-      <Routes><Route index element={<RQueue />} /><Route path="papers" element={<RPapers />} /><Route path="history" element={<RHistory />} /><Route path="books/:id" element={<RWorkspace />} /><Route path="tests" element={<RTestBooks />} /><Route path="tests/:id" element={<RTests />} /><Route path="explanations" element={<RExplain />} /><Route path="drawings" element={<RDrawings />} /><Route path="recaps" element={<RDrawings kind="recaps" />} /></Routes>
+      <Routes><Route index element={<RQueue />} /><Route path="papers" element={<RPapers />} /><Route path="history" element={<RHistory />} /><Route path="books/:id" element={<RWorkspace />} /><Route path="tests" element={<RTestBooks />} /><Route path="tests/:id" element={<RTests />} /><Route path="explanations" element={<RExplain />} /><Route path="drawings" element={<RDrawings />} /><Route path="recaps" element={<RDrawings kind="recaps" />} /><Route path="universe" element={<RUniverse />} /></Routes>
     </Layout>
   )
 }
@@ -132,7 +137,7 @@ function TeacherShell() {
   )
 }
 
-const ST_NAV = [['', 'home', 'Home'], ['map', 'target', 'Learning map'], ['books', 'book', 'My books'], ['notebook', 'note', 'Notebook'], ['revise', 'repeat', 'Revise'], ['progress', 'chart', 'Progress'], ['store', 'price', 'Store']]   // My avatar opens from the avatar in the top bar
+const ST_NAV = [['', 'home', 'Home'], ['universe', 'star', 'My universe'], ['map', 'target', 'Learning map'], ['books', 'book', 'My books'], ['notebook', 'note', 'Notebook'], ['board', 'pen', 'Whiteboard'], ['videos', 'play', 'Videos'], ['revise', 'repeat', 'Revise'], ['progress', 'chart', 'Progress'], ['store', 'price', 'Store']]   // My avatar opens from the avatar in the top bar
 
 function StudentShell() {
   // One request per page change, as the revise count always was: it also carries the topbar's book, streak and stars.
@@ -140,11 +145,15 @@ function StudentShell() {
   useEffect(() => { api('/api/student/study/due').then(setStatus).catch(() => {}) }, [loc.pathname])
   // On Home the status bar would repeat the greeting line and the hero (the book, the streak); everywhere else it is the
   // way back to the book. On Home the bar keeps its place, with the mark a phone shows there when nothing else does.
+  // Videos leave the menu, and any video stops, when the school turns them off or an exam window starts.
+  useEffect(() => { if (status?.videos === false) stopVideo() }, [status?.videos])
+  const nav = status?.videos === false ? ST_NAV.filter(n => n[0] !== 'videos') : ST_NAV
   const home = loc.pathname.replace(/\/+$/, '') === '/student'
   const bar = home ? <div className="st-bar"><img className="topbar-mark" src="/brand/eduverse_mark.png" alt="EduVerse" /></div> : <StatusBar s={status} />
   return (
-    <Layout nav={ST_NAV} base="/student" role={u?.school || 'Learner'} loginPath="/login/student" collapse={loc.pathname.includes('/read/')} counts={{ revise: status?.due || 0 }} topbar={bar} avatar={<MyAvatar />} onAvatar={() => setYouOpen(true)} avatarLabel="You: my avatar and my data">
-      <Routes><Route index element={<SHome />} /><Route path="map" element={<SMap />} /><Route path="map/:id" element={<SMap />} /><Route path="books" element={<SBooks />} /><Route path="store" element={<SStore />} /><Route path="notebook" element={<SNotebook />} /><Route path="revise" element={<SRevise />} /><Route path="progress" element={<SProgress />} /><Route path="picture" element={<><SHome /><SPicture /></>} /><Route path="read/:id" element={<SReader />} /><Route path="exam/:id" element={<SExam />} /><Route path="test/:bid/:ch" element={<STest />} /><Route path="result/:aid" element={<SResult />} /></Routes>
+    <Layout nav={nav} base="/student" role={u?.school || 'Learner'} loginPath="/login/student" collapse={loc.pathname.includes('/read/')} counts={{ revise: status?.due || 0 }} topbar={bar} avatar={<MyAvatar />} onAvatar={() => setYouOpen(true)} avatarLabel="You: my avatar and my data">
+      <Routes><Route index element={<SHome />} /><Route path="universe" element={<SUniverse />} /><Route path="map" element={<SMap />} /><Route path="map/:id" element={<SMap />} /><Route path="books" element={<SBooks />} /><Route path="store" element={<SStore />} /><Route path="notebook" element={<SNotebook />} /><Route path="board" element={<SBoard />} /><Route path="board/:id" element={<SBoard />} /><Route path="videos" element={<SVideos />} /><Route path="revise" element={<SRevise />} /><Route path="progress" element={<SProgress />} /><Route path="picture" element={<><SHome /><SPicture /></>} /><Route path="read/:id" element={<SReader />} /><Route path="exam/:id" element={<SExam />} /><Route path="test/:bid/:ch" element={<STest />} /><Route path="result/:aid" element={<SResult />} /></Routes>
+      <VideoDock />
       {youOpen && <YouMenu onClose={() => setYouOpen(false)} onAvatar={() => setAvatarOpen(true)} onSignOut={() => { auth.clear(); location.href = '/login/student' }} />}
       {avatarOpen && <Suspense fallback={null}><SAvatarPanel onClose={() => setAvatarOpen(false)} /></Suspense>}
     </Layout>

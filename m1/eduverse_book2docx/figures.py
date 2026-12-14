@@ -373,6 +373,61 @@ def is_code_like(img: Image.Image) -> bool:
     return flips > 0.22                    # cell to cell switching, not shapes
 
 
+_CODE_WORDS = re.compile(r"\b(qr[\s-]*codes?|qrcodes?|bar[\s-]*codes?|data\s*matrix)\b", re.I)
+
+
+def found_code(img: Image.Image) -> bool:
+    """OpenCV finds a QR code or a barcode in the picture."""
+    try:
+        import cv2
+        a = np.asarray(img.convert("L"), dtype=np.uint8)
+        long = max(a.shape)
+        if long < 200:
+            a = cv2.resize(a, None, fx=200 / long, fy=200 / long, interpolation=cv2.INTER_NEAREST)
+        a = cv2.copyMakeBorder(a, 16, 16, 16, 16, cv2.BORDER_CONSTANT, value=255)
+        ok, pts = cv2.QRCodeDetector().detect(a)
+        if ok and pts is not None and len(pts):
+            return True
+        r = cv2.barcode.BarcodeDetector().detect(a)
+        return bool(r[0] and r[1] is not None and len(r[1]))
+    except Exception:
+        return False
+
+
+def _strict_code_like(g) -> bool:
+    """A code OpenCV cannot read (a blurred scan, a cut-off corner): almost only black and white, square once the white
+    margin is trimmed, about half dark, and switching between dark and light all over. A photo is not black and white,
+    a diagram is mostly white, so neither passes."""
+    from PIL import Image
+    if max(g.size) > 512:
+        g = g.copy(); g.thumbnail((512, 512))
+    a = np.asarray(g, dtype=np.uint8)
+    ys, xs = np.nonzero(a < 128)
+    if len(xs) < 50:
+        return False
+    a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    h, w = a.shape
+    if w < 20 or h < 20 or not .75 <= w / h <= 1.33:
+        return False
+    if float((np.abs(a.astype(np.int16) - 127) > 80).mean()) < .85:     # greys: a photo or a shaded drawing
+        return False
+    bw = np.asarray(Image.fromarray(a).resize((64, 64), Image.BILINEAR)) >= 128
+    dark = 1 - float(bw.mean())
+    if not .3 <= dark <= .7:
+        return False
+    flips = float((bw[:, 1:] != bw[:, :-1]).mean() + (bw[1:, :] != bw[:-1, :]).mean()) / 2
+    return flips > .12
+
+
+def is_machine_code(img: Image.Image, named: bool = False, meta=None) -> bool:
+    """A QR code or barcode to leave out of the book: found by OpenCV, described as one, or code-like with no caption."""
+    if meta is not None and _CODE_WORDS.search(f"{meta.label or ''} {meta.desc or ''}"):
+        return True
+    if found_code(img):
+        return True
+    return _strict_code_like(img.convert("L")) and not named
+
+
 def drop_repeating(book, ledger, cfg, out_dir: str) -> int:
     """A picture that appears on most pages is a logo, a watermark or a border,
     not content. Same principle as a running head, applied to images.

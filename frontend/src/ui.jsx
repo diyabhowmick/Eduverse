@@ -1,8 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import katex from 'katex'
 import 'katex/dist/katex.min.css'
-import 'katex/contrib/mhchem' // \ce{H2SO4} chemistry formulas
 import { splitMath, parseArray, cellPlain, figureMarks } from './mathParse'
 import { api, auth } from './api'
 
@@ -21,6 +19,21 @@ const P = {
   sun: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4',
   moon: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z', out: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
   upload: 'M12 16V4M7 9l5-5 5 5M4 20h16',
+  shline: 'M5 19L19 5',
+  sharrow: 'M5 19L19 5M10 5h9v9',
+  shrect: 'M4 6h16v12H4z',
+  shcircle: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16',
+  hand: 'M8 13V6a1.5 1.5 0 0 1 3 0v5M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V6a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-7 7c-2.5 0-4-1.2-5.3-3L3 13.6a1.5 1.5 0 0 1 2.4-1.8L8 15',
+  textT: 'M5 6V4h14v2M12 4v16M9 20h6',
+  zoomin: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4M8 11h6M11 8v6',
+  zoomout: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4M8 11h6',
+  share: 'M16 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6M8 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M16 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6M10.6 13.5l2.8 1.7M13.4 6.8l-2.8 1.7',
+  pen: 'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3',
+  marker: 'M5 20h6M8 17l-2-2 8-8 4 4-8 8zM14 7l2-2 4 4-2 2',
+  eraser: 'M8 20h12M4 15l9-9 6 6-7 7H8zM9 10l6 6',
+  undo: 'M9 6L4 11l5 5M4 11h10a5 5 0 0 1 0 10h-4',
+  redo: 'M15 6l5 5-5 5M20 11H10a5 5 0 0 0 0 10h4',
+  camera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8',
   inbox: 'M4 13l2-8h12l2 8v6H4zM4 13h5l1 2h4l1-2h5',
   shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
   download: 'M12 4v12M7 11l5 5 5-5M4 20h16',
@@ -49,7 +62,26 @@ export const Icon = ({ n, s = 18 }) => (
 
 // Text with maths between $ signs, as the AI paper reader writes it. $$...$$ is a block of its own, and a
 // $$\begin{array}...\end{array}$$ table is drawn as a real table so long cells wrap (see mathParse.js).
-const tex = s => ({ __html: katex.renderToString(s, { throwOnError: false }) })
+// KaTeX is half the size of the rest of the app, so it loads only when some maths is on screen (v60). Until it has
+// loaded, the formula shows as its plain source for a moment, then MathText draws it again.
+let katex = null, katexP = null
+const katexWait = new Set()
+export const loadKatex = () => katexP || (katexP = import('katex').then(async m => {
+  await import('katex/contrib/mhchem')                         // \ce{H2SO4} chemistry formulas
+  katex = m.default; katexWait.forEach(f => f()); katexWait.clear(); return katex
+}))
+function useKatex(needed) {
+  const [, redraw] = useState(0)
+  useEffect(() => {
+    if (!needed || katex) return
+    const f = () => redraw(n => n + 1); katexWait.add(f); loadKatex()
+    return () => katexWait.delete(f)
+  }, [needed])
+}
+// For a screen that checks formulas itself (mathError): true once KaTeX is ready, and redraws the caller then.
+export function useKatexReady() { useKatex(true); return !!katex }
+const escapeHtml = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+const tex = s => ({ __html: katex ? katex.renderToString(s, { throwOnError: false }) : escapeHtml(s) })
 // Printed papers set fractions, limits, sums and integrals at full size even inside a sentence; KaTeX shrinks them
 // unless asked, which made options such as 31/11x hard to read.
 const BIG = /\\(?:d?frac|tfrac|lim|sum|int|prod|binom|sqrt\[)/
@@ -77,6 +109,7 @@ function MathBlock({ value, figure }) {
 // figure(n) draws figure n where [[fig:n]] stands in the text. Without it, the marks are simply not shown.
 export function MathText({ text, style, figure }) {
   const parts = useMemo(() => splitMath(text), [text])
+  useKatex(parts.some(p => p.kind === 'inline' || p.kind === 'display'))
   const block = p => p?.kind === 'display' || p?.kind === 'figure'
   return <span className="mt" style={{ whiteSpace: 'pre-wrap', ...style }}>{parts.map((p, i) => p.kind === 'display' ? <MathBlock key={i} value={p.value} figure={figure} />
     : p.kind === 'figure' ? (figure ? <span key={i} className="mt-figure">{figure(p.value)}</span> : null)
@@ -88,6 +121,7 @@ export function MathText({ text, style, figure }) {
 // The first piece of maths in the texts that cannot be drawn (it would show as red code), as {formula, reason}, so a
 // reviewer sees exactly what to fix. null when everything draws.
 export function mathError(...texts) {
+  if (!katex) { loadKatex(); return null }                    // checked again once it has loaded and the page redraws
   for (const t of texts) for (const p of splitMath(t)) {
     if (p.kind !== 'inline' && p.kind !== 'display') continue
     const cells = p.kind === 'display' && parseArray(p.value)
@@ -304,7 +338,7 @@ export function BookImg({ src, alt = '', className, style, ...rest }) {
   useEffect(() => setBad(false), [src])
   if (bad || !src || /\/(undefined|null)$/.test(src)) {
     return <div className={'img-missing' + (className ? ' ' + className : '')} role="img" aria-label={alt || 'Picture not available'}
-      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 120, padding: 16, border: '1px dashed var(--line, #ccc)', borderRadius: 8, color: 'var(--ink-3, #67615A)', fontSize: 13, textAlign: 'center', ...style }}>
+      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 120, padding: 16, border: '1px dashed var(--line, #ccc)', borderRadius: 8, color: 'var(--ink-3, #616264)', fontSize: 13, textAlign: 'center', ...style }}>
       Picture not available</div>
   }
   return <img src={src} alt={alt} className={className} style={style} onError={() => setBad(true)} {...rest} />

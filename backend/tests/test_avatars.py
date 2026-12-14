@@ -170,7 +170,7 @@ def test_frontend_catalogue_matches():
     assert {i: (rule or None) for i, _, _, rule in rows} == A.CATALOGUE
     assert all(svg == i.upper() for i, svg, _, _ in rows)          # one component per id
     assert set(re.findall(r"export function ([AE]\d\d)\(\)", src)) == {i.upper() for i in A.CATALOGUE}
-    assert len(A.FREE) == 22 and len(A.EARNED) == 10 and set(A.EARNED.values()) == set(A.RULES)
+    assert len(A.FREE) == 30 and len(A.EARNED) == 10 and set(A.EARNED.values()) == set(A.RULES)
 
 
 if __name__ == "__main__":

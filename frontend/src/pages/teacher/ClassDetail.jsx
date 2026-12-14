@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { BoardEditor } from '../student/Whiteboard'
 import { api, when } from '../../api'
 import { useLoad, Page, Tag, useToast } from '../../ui'
 
@@ -6,6 +8,8 @@ export default function ClassDetail() {
   const { cid } = useParams()
   const { data, error, reload } = useLoad(`/api/teacher/classes/${cid}`)
   const toast = useToast()
+  const boards = useLoad(`/api/teacher/classes/${cid}/boards`)
+  const [open, setOpen] = useState(null)
   if (error) return <Page title="Class"><div className="empty">{error}</div></Page>
   if (!data) return <Page title="Class"><div className="empty">Loading</div></Page>
   const c = data.class
@@ -58,6 +62,14 @@ export default function ClassDetail() {
           </table>
           {!data.students.length && <div className="empty">No students in this class yet</div>}
         </div>
+        {boards.data?.length > 0 && <div className="card">
+          <div className="card-h"><h3>Shared whiteboards</h3><span className="sub">Boards your students chose to share with you. You can read them, not change them</span></div>
+          <div className="card-b"><div className="wb-grid">{boards.data.map(r => <div key={r.id} className="wb-card">
+            <button className="wb-open" onClick={() => setOpen(r.id)}>
+              {r.thumb ? <img src={r.thumb} alt="" /> : <div className="wb-blank" />}
+              <b>{r.title}</b><span>{r.student} · {r.pages} {r.pages === 1 ? 'page' : 'pages'} · {when(r.updated_at)}</span></button></div>)}</div></div>
+        </div>}
+        {open && <BoardEditor id={open} readOnly source={`/api/teacher/boards/${open}`} onClose={() => setOpen(null)} />}
         <p className="muted" style={{ fontSize: 12.5 }}>
           Adding, removing or suspending a student is done by your school admin.
         </p>

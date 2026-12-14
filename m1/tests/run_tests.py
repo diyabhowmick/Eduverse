@@ -2143,6 +2143,66 @@ def test_b14_captioned_figure_is_not_a_table():
               res.book.counts().get("figure", 0) >= 1)
 
 
+@group
+def test_figures_cut_by_the_page():
+    """v61: a picture cut by a page break, or printed across a spread, becomes one; two different pictures do not."""
+    from PIL import Image, ImageDraw
+    from eduverse_book2docx.figjoin import join_across_pages, edges_match
+    cfg = Config()
+
+    def scene(w=600, h=400):
+        im = Image.new("RGB", (w, h), "white"); d = ImageDraw.Draw(im)
+        for i in range(0, w, 40):
+            d.line((i, 0, i + 200, h), fill=(30 + i % 200, 90, 160), width=9)    # lines that cross any cut
+        d.ellipse((150, 100, 450, 300), fill=(220, 120, 40))
+        return im
+
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, "figures"))
+        whole = scene()
+        top, bottom = whole.crop((0, 0, 600, 200)), whole.crop((0, 200, 600, 400))
+        other = Image.new("RGB", (600, 200), "white"); ImageDraw.Draw(other).rectangle((40, 40, 300, 160), outline="black", width=3)
+        check("the two halves of one picture match at the cut", edges_match(top, bottom, "below"))
+        check("two different pictures do not", not edges_match(top, other, "below"))
+
+        def book_of(second):
+            top.save(os.path.join(d, "figures", "a.png")); second.save(os.path.join(d, "figures", "b.png"))
+            p1 = Page(page=4, width_pt=595, height_pt=842); p2 = Page(page=5, width_pt=595, height_pt=842)
+            p1.blocks = [Block(id="t1", page=4, type="paragraph", bbox_pt=[56, 80, 540, 300], text="Body text."),
+                         Block(id="fa", page=4, type="figure", bbox_pt=[60, 600, 540, 790], image_ref="figures/a.png")]
+            p2.blocks = [Block(id="fb", page=5, type="figure", bbox_pt=[60, 56, 540, 246], image_ref="figures/b.png"),
+                         Block(id="c1", page=5, type="caption", bbox_pt=[60, 252, 540, 266], text="Fig 3.2 A field", caption_of="fb"),
+                         Block(id="t2", page=5, type="paragraph", bbox_pt=[56, 300, 540, 500], text="More text.")]
+            bk = Book(book_id="x", source_file="x.pdf"); bk.pages = [p1, p2]
+            return bk
+
+        bk = book_of(bottom); led = Ledger()
+        n = join_across_pages(bk, d, cfg, led)
+        p1, p2 = bk.pages
+        fa = next(b for b in p1.blocks if b.id == "fa")
+        check("halves across a page break joined", n == 1 and not any(b.id == "fb" for b in p2.blocks), str(n))
+        check("the joined picture is the whole height", fa.px_h == 400 and fa.px_w == 600, f"{fa.px_w}x{fa.px_h}")
+        check("the caption follows the joined picture", next(b for b in p2.blocks if b.id == "c1").caption_of == "fa")
+        check("the join is in the ledger and flagged", "figure_joined_across_pages" in fa.flags
+              and any(e.get("reason") == "joined_into_figure" for e in led.entries))
+
+        bk = book_of(other)
+        check("a different picture on the next page stays apart", join_across_pages(bk, d, cfg, Ledger()) == 0)
+
+        # a spread: left half to the inner edge, right half from the inner edge
+        left, right = whole.crop((0, 0, 300, 400)), whole.crop((300, 0, 600, 400))
+        left.save(os.path.join(d, "figures", "a.png")); right.save(os.path.join(d, "figures", "b.png"))
+        p1 = Page(page=10, width_pt=595, height_pt=842); p2 = Page(page=11, width_pt=595, height_pt=842)
+        p1.blocks = [Block(id="t1", page=10, type="paragraph", bbox_pt=[56, 600, 300, 700], text="Text under it."),
+                     Block(id="fa", page=10, type="figure", bbox_pt=[300, 120, 595, 520], image_ref="figures/a.png")]
+        p2.blocks = [Block(id="t0", page=11, type="paragraph", bbox_pt=[300, 40, 540, 100], text="Text above."),
+                     Block(id="fb", page=11, type="figure", bbox_pt=[0, 120, 295, 520], image_ref="figures/b.png")]
+        bk = Book(book_id="x", source_file="x.pdf"); bk.pages = [p1, p2]
+        n = join_across_pages(bk, d, cfg, Ledger())
+        fa = next(b for b in bk.pages[0].blocks if b.id == "fa")
+        check("halves of a spread joined side by side", n == 1 and fa.px_w == 600 and fa.px_h == 400, f"{n} {fa.px_w}x{fa.px_h}")
+
+
 # ---------------------------------------------------------------------------
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]

@@ -67,7 +67,7 @@ def world(fn):
 @world
 def test_nothing_read_yet(w):
     s = w.status()
-    assert s == {"due": 0, "reading": None, "streak": 0, "stars": 0}, s
+    assert s == {"due": 0, "reading": None, "streak": 0, "stars": 0, "videos": True}, s
 
 
 @world

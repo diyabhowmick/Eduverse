@@ -285,7 +285,16 @@ def result(db, a: ChapterAttempt) -> dict:
         r["why"] = (a.reasons or {}).get(str(r["id"]), "")
     return {"id": a.id, "book_id": a.book_id, "book_title": b.title if b else "", "chapter": a.chapter, "chapter_title": title, "level": a.level,
             "score": a.score, "total": a.total, "seconds": a.seconds, "finished": bool(a.finished_at), "taught": a.taught or [], "fixed": a.fixed or [],
-            "questions": rows, "by_section": list(secs.values())}
+            "questions": rows, "by_section": list(secs.values()), "stars": _stars_lit(db, a)}
+
+
+def _stars_lit(db, a: ChapterAttempt) -> list:
+    """Stars this attempt lit in the learner's universe, with the lit stars each one connects to."""
+    if not a.finished_at:
+        return []
+    from datetime import timedelta
+    from .. import universe as U
+    return U.safe(U.lit_between, db, a.user_id, a.started_at - timedelta(seconds=1), a.finished_at + timedelta(seconds=30)) or []
 
 
 def _as_qid(k):

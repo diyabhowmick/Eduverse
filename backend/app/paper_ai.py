@@ -295,7 +295,9 @@ def _render(doc, page_no, box) -> bytes | None:
     clip = pymupdf.Rect(box[0] * r.width, box[1] * r.height, box[2] * r.width, box[3] * r.height) & r
     if clip.is_empty or clip.width <= 8 or clip.height <= 8:
         return None
-    return pg.get_pixmap(dpi=200, clip=clip).tobytes("png")
+    png = pg.get_pixmap(dpi=200, clip=clip).tobytes("png")
+    from .nocodes import is_code_image
+    return None if is_code_image(png) else png        # a QR code or barcode is never a question's figure (v60)
 
 
 def snap(box, images, drawn=(), lines=()):
