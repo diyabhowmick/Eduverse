@@ -2114,6 +2114,30 @@ def test_b14_glossary_rows():
 
 
 @group
+def test_glossary_term_beside_two_rows():
+    from eduverse_book2docx.lines import Group, Line, pair_label_rows
+    # three terms whose baselines match two definition stacks, both within reach: each term qualifies
+    # for both rows, plus a value-equal copy of one term (Group compares by value)
+    terms, d1, d2 = [], [], []
+    for i, t in enumerate(["Calibration", "Plane angle", "Solid angle"]):
+        y = 132 + 20 * i
+        terms.append(Group(lines=[Line(bbox=(91, y, 150, y + 15), text=t, bold_frac=1.0)]))
+        d1.append(Line(bbox=(201, y, 300, y + 15), text=f"def A{i}"))
+        d2.append(Line(bbox=(230, y, 450, y + 15), text=f"def B{i}"))
+    terms.append(Group(lines=[Line(bbox=(91, 132, 150, 147), text="Calibration", bold_frac=1.0)]))
+    try:
+        out = pair_label_rows(terms + [Group(lines=d1, column=1), Group(lines=d2, column=2)])
+        err = ""
+    except Exception as e:                     # noqa: BLE001
+        out, err = None, repr(e)
+    check("a term beside two rows does not crash row splitting", out is not None, err)
+    texts = [" ".join(l.text for l in g.lines) for g in out or []]
+    check("the first row takes the terms, the second stays whole",
+          texts[1:] == ["Calibration def A0", "Plane angle def A1", "Solid angle def A2", "def B0 def B1 def B2"],
+          str(texts))
+
+
+@group
 def test_b14_positional_furniture():
     from eduverse_book2docx.config import Config
     from eduverse_book2docx.ledger import Ledger
