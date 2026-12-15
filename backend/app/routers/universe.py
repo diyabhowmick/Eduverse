@@ -2,12 +2,13 @@
 
 Learner:  GET /api/universe/graph, /graph/diff, /me, /concepts/{id}, /me/review/today; POST /evidence (reading only:
           assessment evidence is recorded on the server where the answer is checked, never sent by the client).
+          POST /concepts/{id}/teachback: an explanation in the learner's own words, judged on the server (app/teachback.py).
 Reviewer: /api/universe/review/... run the content pipeline on a book, approve, edit, merge or reject stars, moons and
           links, and publish a graph version.
 """
 import re
 import threading
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
@@ -122,6 +123,61 @@ def add_star_note(cid: int, body: StarNoteIn, db: Session = Depends(get_db), me=
                   title=body.title.strip(), transcript=body.transcript.strip() if kind == "video" else "")
     db.add(n); db.commit()
     return _note_out(n)
+
+
+class TeachbackIn(BaseModel):
+    text: str = Field("", max_length=4000)
+
+
+TEACHBACK_MIN_WORDS = 15
+TEACHBACK_COOLDOWN = timedelta(minutes=10)
+TEACHBACK_FLOOR = 0.2      # below this an answer is judged and shown, but not recorded as evidence
+
+
+@router.post("/concepts/{cid}/teachback")
+def teachback(cid: int, body: TeachbackIn, db: Session = Depends(get_db), me=Depends(learner)):
+    """The student explains the star in their own words; it is judged against the star's reviewed content, no model.
+    One judged attempt per star per 10 minutes, so the key words cannot be found by guessing. Kept in the profile JSON."""
+    from .. import teachback as T
+    c = U.published(db, cid)
+    if not c:
+        raise HTTPException(404, "This star is not on the map")
+    text = body.text.strip()
+    words = len(re.findall(r"[A-Za-z0-9]+", text))
+    if words < TEACHBACK_MIN_WORDS:
+        raise HTTPException(422, f"Tell me a little more: explain it in at least {TEACHBACK_MIN_WORDS} words, as if to a friend who missed the class")
+    if not T.reference(db, c):
+        raise HTTPException(409, "There is nothing to compare against yet: this star has no reviewed explanation. Try another star for now")
+    nowt = datetime.utcnow()
+    prof = dict(me.profile or {})
+    tries = {k: v for k, v in (prof.get("teachback") or {}).items() if _since(v, nowt) < TEACHBACK_COOLDOWN}
+    last = tries.get(str(c.id))
+    if last:
+        mins = max(1, -(-int((TEACHBACK_COOLDOWN - _since(last, nowt)).total_seconds()) // 60))
+        raise HTTPException(429, f"Give it a little while before you try this star again: about {mins} minute{'s' if mins != 1 else ''}. Read it once more meanwhile")
+    r = T.judge(db, c, text)
+    tries[str(c.id)] = nowt.isoformat()
+    prof["teachback"] = tries
+    me.profile = prof
+    moved = None
+    if not r["copied"] and r["score"] > TEACHBACK_FLOOR:
+        moved = U.apply_evidence(db, me.id, c.id, "teachback", score=r["score"], context={"words": words})
+    note = None
+    if db.query(UStarNote).filter_by(user_id=me.id).count() < 2000:
+        note = UStarNote(user_id=me.id, concept_id=c.id, kind="text", body=text, title="In my own words")
+        db.add(note)
+    db.commit()
+    return {**r, "recorded": moved is not None, "eddie": T.feedback(r), "words": words,
+            "star": moved["concept"] if moved else None, "lit": bool(moved and moved["lit"]),
+            "new_links": moved["new_links"] if moved else [], "note": _note_out(note) if note else None,
+            "retry_at": (nowt + TEACHBACK_COOLDOWN).isoformat() + "Z"}
+
+
+def _since(iso: str, nowt: datetime) -> timedelta:
+    try:
+        return nowt - datetime.fromisoformat(iso)
+    except (TypeError, ValueError):
+        return TEACHBACK_COOLDOWN
 
 
 @router.delete("/notes/{nid}")
