@@ -5,6 +5,12 @@ set -euo pipefail
 cd /opt/eduverse
 source .env
 TAG="${1:-latest}"
+DEMO="${2:-keep}"                       # on | off | keep: the demo switch (EDUVERSE_DEMO) in .env
+if [ "$DEMO" = "on" ] || [ "$DEMO" = "off" ]; then
+  V=$([ "$DEMO" = "on" ] && echo 1 || echo 0)
+  if grep -q '^EDUVERSE_DEMO=' .env; then sed -i "s#^EDUVERSE_DEMO=.*#EDUVERSE_DEMO=$V#" .env; else echo "EDUVERSE_DEMO=$V" >> .env; fi
+  echo "Demo mode: $DEMO"
+fi
 REGISTRY="${IMAGE%%/*}"
 aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$REGISTRY" >/dev/null
 PREV="$(docker inspect --format '{{.Config.Image}}' "$(docker compose ps -q api 2>/dev/null | head -1)" 2>/dev/null || true)"

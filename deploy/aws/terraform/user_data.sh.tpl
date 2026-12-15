@@ -24,6 +24,7 @@ DOMAIN=${domain}
 ACME_EMAIL=${acme_email}
 SUPERADMIN_EMAIL=${admin}
 EDUVERSE_ENV=${env}
+EDUVERSE_DEMO=${demo}
 ENV
 chmod 600 .env
 

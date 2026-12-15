@@ -51,3 +51,9 @@ variable "alarm_email" {
   type        = string
   default     = ""
 }
+
+variable "demo_mode" {
+  description = "Turn on demo mode (EDUVERSE_DEMO=1): a demo school, its accounts, showcase content and Reset demo. Keep it off in production."
+  type        = bool
+  default     = false
+}

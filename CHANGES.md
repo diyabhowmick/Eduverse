@@ -16,6 +16,8 @@ Turn it on with `EDUVERSE_DEMO=1`. Real books and the live AI are not touched; d
 
 Check pass (15 Dec): every page for every role crawled at desktop and phone size, no crashes and no server errors. Fixed: Home's Explore strip said "2 books" for exams that are only Coming soon; the demo reviewer now gets the waiting sample book to review (it was held by the other sample reviewer, so their queue was empty).
 
+Deploy (AWS, Terraform): new variable `demo_mode` (staging true, production false) writes EDUVERSE_DEMO into the server's .env, and the compose file passes EDUVERSE_DEMO and DEMO_AI_TIMEOUT to the app. `deploy.ps1` now sends the current compose file and deploy script with every deploy (they were only written at the server's first boot, so changes to them never reached a running server), and takes `-Demo on|off` to switch demo mode on a running server. No new AWS resources: board pictures go to the same S3 bucket under boards/, and new tables and columns are added on startup.
+
 Tests: 227 passed (6 new).
 
 # v68 (14 Dec): A tab says so when another tab signs in as someone else

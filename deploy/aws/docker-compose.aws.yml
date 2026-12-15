@@ -36,6 +36,8 @@ services:
       S3_REGION: ${AWS_REGION}
       REDIS_URL: redis://redis:6379/0
       SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL}
+      EDUVERSE_DEMO: ${EDUVERSE_DEMO:-0}         # 1: the demo school, its accounts, showcase and Reset demo (v69)
+      DEMO_AI_TIMEOUT: ${DEMO_AI_TIMEOUT:-20}    # seconds before "Ask Eddy about this" says the AI did not answer
     expose: ["8000"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=4)"]

@@ -7,3 +7,4 @@ instance_type     = "t3.large"
 db_instance_class = "db.t4g.small"
 db_backup_days    = 7
 alarm_email       = ""                  # TBD
+demo_mode         = false

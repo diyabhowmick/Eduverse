@@ -7,3 +7,4 @@ instance_type     = "t3.medium"
 db_instance_class = "db.t4g.micro"
 db_backup_days    = 3
 alarm_email       = "diya.proitbridge@gmail.com"
+demo_mode         = true    # the demo school and Reset demo; deploy.ps1 -Demo on|off changes it on a running server

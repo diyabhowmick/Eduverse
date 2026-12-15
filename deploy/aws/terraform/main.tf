@@ -273,6 +273,7 @@ resource "aws_instance" "app" {
     bucket     = aws_s3_bucket.files.bucket
     log_group  = aws_cloudwatch_log_group.app.name
     admin      = var.superadmin_email
+    demo       = var.demo_mode ? "1" : "0"
     compose_b64 = filebase64("${path.module}/../docker-compose.aws.yml")
     caddy_b64   = filebase64("${path.module}/../Caddyfile")
     deploy_b64  = filebase64("${path.module}/../server-deploy.sh")
