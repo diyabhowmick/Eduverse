@@ -28,7 +28,8 @@ def walk(blocks):
 
 
 def section_titles(ch) -> dict:
-    return {s["id"]: ((s.get("number") or "") + " " + (s.get("title") or "")).strip() for s in ch.get("sections", [])}
+    # capped to fit ChapterQuestion.section_title (String(200)); Postgres rejects anything longer
+    return {s["id"]: ((s.get("number") or "") + " " + (s.get("title") or "")).strip()[:200] for s in ch.get("sections", [])}
 
 
 NOT_FACTS = {"exercises", "learning_objectives", "activity", "problem", "keywords", "concept_map", "references", "internet", "ict"}
