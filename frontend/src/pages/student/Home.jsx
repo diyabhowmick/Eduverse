@@ -234,7 +234,7 @@ function Explore() {
   const chip = (to, label, n, soon) => <Link key={label} className="ex-chip" to={to}><b>{label}</b><small>{soon && soon === n ? 'Coming soon' : plural(n, 'book')}</small></Link>
   return <div className="explore"><div className="section-h"><h3>Explore</h3><Link className="muted" style={{ fontSize: 13 }} to="/student/store">Open the store</Link></div>
     {seg.boards.length > 0 && <div className="ex-row"><span className="ex-k">School boards</span>{seg.boards.map(b => chip(`/student/store?board=${encodeURIComponent(b.board)}`, b.board, b.books, b.upcoming))}</div>}
-    {seg.exams.length > 0 && <div className="ex-row"><span className="ex-k">Competitive exams</span>{seg.exams.map(x => chip(`/student/store?exam=${encodeURIComponent(x.exam)}`, x.exam, x.packs))}</div>}
+    {seg.exams.length > 0 && <div className="ex-row"><span className="ex-k">Competitive exams</span>{seg.exams.map(x => chip(`/student/store?exam=${encodeURIComponent(x.exam)}`, x.exam, x.packs, x.upcoming))}</div>}
   </div>
 }
 

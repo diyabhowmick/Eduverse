@@ -14,6 +14,8 @@ Turn it on with `EDUVERSE_DEMO=1`. Real books and the live AI are not touched; d
 
 9. **Whiteboard: friendlier, with pictures and speech.** Soft stage with dots, floating white toolbars, bigger colour pebbles, brighter inks. **Pictures:** paste with Ctrl+V, drop a file, or use the picture button. The browser shrinks it, the server checks the bytes and keeps it with the board, and only the owner (or the class teacher of a shared board) can load it. The Select tool (V) moves and resizes pictures; Delete removes one. Up to 40 per board. **Speak to type:** tap the mic and speak; each sentence is written on the page where you last tapped, one under another (Chrome and Edge). Pasting plain text puts it on the page as well.
 
+Check pass (15 Dec): every page for every role crawled at desktop and phone size, no crashes and no server errors. Fixed: Home's Explore strip said "2 books" for exams that are only Coming soon; the demo reviewer now gets the waiting sample book to review (it was held by the other sample reviewer, so their queue was empty).
+
 Tests: 227 passed (6 new).
 
 # v68 (14 Dec): A tab says so when another tab signs in as someone else

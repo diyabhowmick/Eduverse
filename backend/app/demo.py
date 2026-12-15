@@ -311,6 +311,12 @@ def seed_demo(db: Session) -> dict:
     mates = [(_user(db, e, n, "student", s.id, cls.id, f"8A0{i + 2}"), score) for i, (e, n, score) in enumerate(CLASSMATES)]
     db.flush()
     _profile(stu)
+    # the demo reviewer needs a book to review: books in review that are free, or held by a sample account, go to them
+    rv = db.query(User).filter(User.email == REVIEWER).first()
+    sample = {i for (i,) in db.query(User.id).filter(User.email.like("%@eduverse.local"))}
+    for bk in db.query(Book).filter(Book.status == "in_review", Book.content_key != ""):
+        if rv and (bk.assigned_reviewer_id is None or bk.assigned_reviewer_id in sample):
+            bk.assigned_reviewer_id = rv.id
     out = {"school": s.id, "book": book.id if book else None, "explanations": 0, "test": 0, "catalogue": seed_catalogue(db)}
     if book:
         if not db.query(ClassBook).filter(ClassBook.class_id == cls.id, ClassBook.book_id == book.id).first():

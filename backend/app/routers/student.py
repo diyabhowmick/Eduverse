@@ -419,12 +419,12 @@ def store_segments(db: Session = Depends(get_db), me=Depends(student)):
     from sqlalchemy import or_
     from collections import defaultdict
     rows = db.query(Book).filter(or_(C.serving_filter(), Book.status == "upcoming")).all()
-    boards, exams, unis = defaultdict(lambda: {"books": 0, "grades": set(), "subjects": set(), "upcoming": 0}), defaultdict(lambda: {"packs": 0, "level": ""}), defaultdict(int)
+    boards, exams, unis = defaultdict(lambda: {"books": 0, "grades": set(), "subjects": set(), "upcoming": 0}), defaultdict(lambda: {"packs": 0, "level": "", "upcoming": 0}), defaultdict(int)
     for b in rows:
         track, level = b.track or "textbook", b.level or "school"
         if track == "exam":
             if feature(db, "exam_track") and b.exam:
-                exams[b.exam]["packs"] += 1; exams[b.exam]["level"] = level
+                exams[b.exam]["packs"] += 1; exams[b.exam]["level"] = level; exams[b.exam]["upcoming"] += b.status == "upcoming"
         elif level == "degree" and b.university:
             unis[b.university] += 1
         elif b.board:
