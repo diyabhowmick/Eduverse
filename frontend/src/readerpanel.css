@@ -48,7 +48,7 @@
   .rtop{position:sticky;top:-26px;z-index:5;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;
     margin:-26px -40px 20px;padding:10px max(40px,calc((100% - 660px) / 2)) 11px;background:var(--page,var(--bg));border-bottom:1px solid var(--line)}
   /* sticky offsets count from inside the page's 26px top padding, so -26px is the top edge */
-  .spage.warm .rtop{background:#FBF6EC}
+  .spage.warm .rtop{background:#F5F6F8}
   .spage.night .rtop{background:#121417}
 }
 .rt-where{min-width:0}

@@ -150,6 +150,8 @@ class Config:
     # hash puts them on top of each other. They are content and are never
     # deduplicated or called a watermark.
     skip_code_like_dedupe: bool = True
+    join_figures_across_pages: bool = True   # a picture cut by a page break or printed across a spread becomes one
+    drop_machine_codes: bool = True        # QR codes and barcodes are left out of the book
     repeat_image_page_frac: float = 0.30
     figure_merge_gap_px: int = 10
     figure_bleed_px: int = 4

@@ -1,0 +1,72 @@
+{
+ "kind": "geometry",
+ "width": 420,
+ "height": 300,
+ "points": {
+  "A": {
+   "x": 0,
+   "y": 0
+  },
+  "B": {
+   "x": 4,
+   "y": 0
+  },
+  "C": {
+   "x": 4,
+   "y": 3
+  }
+ },
+ "segments": [
+  {
+   "from": "A",
+   "to": "B",
+   "length": {
+    "value": 4,
+    "unit": "m"
+   },
+   "label": "4 m east"
+  },
+  {
+   "from": "B",
+   "to": "C",
+   "length": {
+    "value": 3,
+    "unit": "m"
+   },
+   "label": "3 m north"
+  },
+  {
+   "from": "A",
+   "to": "C",
+   "length": {
+    "value": 5,
+    "unit": "m"
+   },
+   "label": "5 m displacement"
+  }
+ ],
+ "angles": [
+  {
+   "points": [
+    "A",
+    "B",
+    "C"
+   ],
+   "right": true
+  }
+ ],
+ "labels": [
+  {
+   "text": "A",
+   "point": "A"
+  },
+  {
+   "text": "B",
+   "point": "B"
+  },
+  {
+   "text": "C",
+   "point": "C"
+  }
+ ]
+}

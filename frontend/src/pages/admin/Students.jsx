@@ -85,15 +85,21 @@ export default function Students() {
         <button className="btn sm" onClick={() => bulkAct('activate')}>Activate</button><button className="btn sm" onClick={() => bulkAct('suspend')}>Suspend</button>
         <select value={moveTo} onChange={e => setMoveTo(e.target.value)}><option value="">Move to class</option>{classes.data?.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select>
         <button className="btn sm" disabled={!moveTo} onClick={() => bulkAct('move', { class_id: +moveTo })}>Move</button>
+        <button className="btn sm" onClick={() => bulkAct('consent_on')} title="For avatars from photos">Parent consent received</button>
+        <button className="btn sm" onClick={() => bulkAct('consent_off')} title="Also deletes any avatar drawn from their photo">Withdraw consent</button>
         <button className="btn sm" style={{ marginLeft: 'auto' }} onClick={() => setSel([])}>Clear</button></div>}
       <div className="card">
         <table className="t"><thead><tr><th style={{ width: 36 }}><input type="checkbox" checked={!!all} onChange={() => setSel(all ? [] : data.map(s => s.id))} aria-label="Select all" style={{ accentColor: 'var(--red)' }} /></th>
           <th>Student</th><th>Roll no</th><th>Class</th><th>Reading progress</th><th>Last read</th><th>Status</th><th /></tr></thead>
           <tbody>{data?.slice(0, 300).map(s => (
             <tr key={s.id}><td><input type="checkbox" checked={sel.includes(s.id)} onChange={() => setSel(x => x.includes(s.id) ? x.filter(i => i !== s.id) : [...x, s.id])} aria-label={'Select ' + s.name} style={{ accentColor: 'var(--red)' }} /></td>
-              <td><b>{s.name}</b><div className="muted">{s.email}</div></td><td>{s.roll_no}</td><td>{s.class || <span className="tag warn">No class</span>}</td>
+              <td><b>{s.name}</b><div className="muted">{s.email}</div>
+                <div className="muted" style={{ fontSize: 12 }} title="Avatar from a photo">Photo avatar: {s.photo_avatar.made ? 'made' : s.photo_avatar.used ? 'made, then deleted' : s.photo_avatar.consent ? 'parent consent on file' : 'no parent consent yet'}
+                  {s.photo_avatar.used && <> · <button type="button" className="linkbtn" style={{ font: 'inherit', fontSize: 12, padding: 0, border: 0, background: 'none', color: 'var(--red)', cursor: 'pointer', textDecoration: 'underline' }}
+                    onClick={() => act(() => api(`/api/school/students/${s.id}/portrait/again`, { method: 'POST' }), `${s.name} can make one more avatar from a photo`)}>allow another photo</button></>}</div></td><td>{s.roll_no}</td><td>{s.class || <span className="tag warn">No class</span>}</td>
               <td style={{ minWidth: 130 }}><div className="bar-track"><i style={{ width: s.progress + '%' }} /></div><div className="muted">{s.progress}% of assigned books</div></td>
-              <td className="muted">{when(s.last_read) || 'Not yet'}</td><td><Tag s={s.status} /></td>
+              <td className="muted">{when(s.last_read) || 'Not yet'}</td>
+              <td><Tag s={s.status} /></td>
               <td className="acts"><button className="btn ghost sm" onClick={() => setEdit(s)}>Edit</button>
                 <button className="btn ghost sm" onClick={() => act(async () => setPw(await api(`/api/school/students/${s.id}/reset-password`, { method: 'POST' })), 'Password reset')}>Reset password</button>
                 <button className="btn ghost sm" onClick={() => act(() => api('/api/school/students/' + s.id, { method: 'PATCH', body: { status: s.status === 'active' ? 'suspended' : 'active' } }), s.status === 'active' ? 'Student suspended' : 'Student activated')}>{s.status === 'active' ? 'Suspend' : 'Activate'}</button>

@@ -189,6 +189,8 @@ def demo(db: Session):
         db.add(Job(book_id=b.id, filename=sample.name, storage_key=key, status="done", pages=b.pages, pages_done=b.pages,
                    cost_credits=0, triggered_by=settings.superadmin_email, finished_at=datetime.utcnow()))
         db.commit()
+    from . import universe_demo
+    universe_demo.run(db)   # the Knowledge Universe: starter registry, the demo book's stars, and the demo learner's map
     print("Demo data loaded")
 
 

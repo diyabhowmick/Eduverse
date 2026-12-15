@@ -93,7 +93,7 @@ export default function FoldLogo({ width = 440, offset = 0, dur = 12, tilt = fal
             <div className="p3" style={{ position: 'absolute', left: -55, top: -55, width: 110, height: 110, transform: 'translateZ(55px)' }}>
               <div className="face">
                 {pg('E', '85%', '62%', '74%', true)}
-                <div className="anim lg" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,#fff,#EEEEEA)' }}>
+                <div className="anim lg" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,#fff,#EDEEF0)' }}>
                   <div className="slot" style={{ left: '30%', right: -4, top: '25%', height: '15%' }} />
                   <div className="slot" style={{ left: '30%', right: -4, top: '60%', height: '15%' }} />
                   <i className="sheen anim" /><i className="spec dim" />

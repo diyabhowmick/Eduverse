@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
-import { useLoad, Tag, useToast, Modal, Field, MathText, AuthImg, ask, QuestionText, mathError } from '../ui'
+import { useLoad, Tag, useToast, Modal, Field, MathText, AuthImg, ask, QuestionText, mathError, useKatexReady } from '../ui'
 
 const SOURCE = { paper: ['Printed on the paper', 'ok'], key: ['From the answer key', 'ok'], human: ['Set by a person', 'ok'], ai: ['AI answer', 'info'] }
 const TYPES = [['mcq', 'One correct option'], ['multi', 'More than one correct'], ['numeric', 'Typed number'], ['written', 'Written']]
@@ -48,6 +48,7 @@ function Explanations({ q, onClose }) {
 }
 
 function QEdit({ q, chapters, onSave, onDelete, locked, onPage, onCrop, onNoFigure, onExplanations }) {
+  useKatexReady()
   const [v, setV] = useState({ ...q, options: q.options || [] }); const [open, setOpen] = useState(false)
   const set = k => e => setV(x => ({ ...x, [k]: e.target.value }))
   const opt = (i, t) => setV(x => ({ ...x, options: x.options.map((o, j) => j === i ? { ...o, text: t } : o) }))

@@ -22,6 +22,20 @@ export default function Rules() {
           <div className="card"><div className="card-h"><h3>Daily limit</h3></div>
             <div className="card-b"><Field label="Explanations per student per day" hint={`EduVerse allows up to ${v.platform_cap}`}><input className="input" type="number" min="0" max={v.platform_cap} value={v.daily_explanations} onChange={e => setV({ ...v, daily_explanations: +e.target.value })} /></Field></div></div>
         </div>
+        <div className="card"><div className="card-h"><h3>Avatars from photos</h3></div>
+          <div className="card-b"><label style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+            <Switch checked={!!v.photo_avatars?.enabled} onChange={on => setV({ ...v, photo_avatars: { ...(v.photo_avatars || {}), enabled: on } })} label="Avatars from photos" />
+            <span><b>Let students turn a photo into their avatar, once</b>
+              <div className="muted" style={{ fontSize: 13, lineHeight: 1.55, marginTop: 2 }}>A student takes a selfie or uploads a photo, and an AI image service draws it in the EduVerse avatar style. The photo is sent to that service and is not kept; only the drawing is.
+                Each student also needs a parent's consent recorded on the Students page (select students, then Parent consent received), as the law asks for a child's photo.</div></span></label></div></div>
+        <div className="card"><div className="card-h"><h3>YouTube videos</h3></div>
+          <div className="card-b"><label style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+            <Switch checked={v.youtube?.enabled !== false} onChange={on => setV({ ...v, youtube: { ...(v.youtube || {}), enabled: on } })} label="YouTube videos" />
+            <span><b>Let students play YouTube videos inside EduVerse</b>
+              <div className="muted" style={{ fontSize: 13, lineHeight: 1.55, marginTop: 2 }}>Students paste a YouTube link and it plays in the Videos page or in a small player while they read. The video comes from YouTube; EduVerse does not keep or check it. Turn this off to hide Videos for your students.</div></span></label>
+            {v.youtube?.enabled !== false && <label style={{ display: 'flex', gap: 12, alignItems: 'center', marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--line)' }}>
+              <Switch checked={v.youtube?.off_in_exams !== false} onChange={on => setV({ ...v, youtube: { enabled: true, ...(v.youtube || {}), off_in_exams: on } })} label="Off during exam windows" />
+              <span><b>Turn videos off during exam windows</b><div className="muted" style={{ fontSize: 13 }}>For the classes each window covers, from its start date to its end date</div></span></label>}</div></div>
         <div className="card"><div className="card-h"><h3>Exam mode windows</h3><span className="sub">During a window, chosen classes only get exam depth answers</span>
           <button className="btn sm right" onClick={() => setV(x => ({ ...x, exam_windows: [...x.exam_windows, { name: '', start: '', end: '', class_ids: [] }] }))}><Icon n="plus" s={14} />Add window</button></div>
           <div className="card-b stack">

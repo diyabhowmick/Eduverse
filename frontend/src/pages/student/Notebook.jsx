@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { api } from '../../api'
 import { Icon, Sheet, MathText, useToast, ask } from '../../ui'
 import { Composer, Player, Tags } from '../../Study'
+import { playVideo } from './Videos'
 
 // Every note, highlight, voice note and saved explanation from every book, private to the learner. A quiet rail of
 // filters on the left, the notes on the right.
@@ -43,6 +44,9 @@ function WallCard({ it, onOpen, onCard, onDelete, onUnsave, onSaved }) {
     : [['Remove', () => onUnsave(s)]]
   return <article className={'nb-card k-' + kind}>
     <div className="nb-top"><i className={'nb-dot k-' + kind} /><b>{LABEL[kind]}</b><span title={where}>{where}</span></div>
+    {n?.video?.title !== undefined && (n.video.id || n.video.list) && <div className="nb-vid"><span className="tag"><Icon n="play" s={12} />From video</span>
+      <span className="nb-vid-t" title={n.video.title}>{n.video.title || 'YouTube video'}</span>
+      <button type="button" className="nb-act" onClick={() => playVideo(n.video)}>Replay</button></div>}
     {n?.quote && <blockquote className="nb-quote">{n.quote}</blockquote>}
     {n?.kind === 'voice' && <Player id={n.id} secs={n.audio_secs} />}
     {n?.transcript && <p className="nb-trans">{n.transcript}</p>}

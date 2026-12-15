@@ -3,13 +3,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../../api'
-import { Ring, Icon, plural, BookImg } from '../../ui'
+import { Ring, Icon, plural, BookImg, MathText } from '../../ui'
 import { callName } from '../../callname'
 import { EddieBot } from '../../Eddie'
 import { useEddieChat, AskBar, Talk, Tools } from '../../EddieBuddy'
 import { mayTalkNow } from '../../voice'
 import '../../buddy.css'
 import '../../tests.css'
+import '../../universe.css'
 
 const me = () => { try { return JSON.parse(localStorage.getItem('ev_user') || '{}') } catch { return {} } }
 const mmss = s => `${Math.floor(s / 60)} min ${s % 60} s`
@@ -27,6 +28,42 @@ function summary(r, first) {
   return s
 }
 
+// "Ask Eddy about this": a short chat about one wrong answer, answered by the live AI with the question, both answers
+// and the teacher's reason in view. No made-up answer when the AI is slow or off: the learner is told so.
+function AskAbout({ aid, q }) {
+  const [log, setLog] = useState([]); const [text, setText] = useState(''); const [busy, setBusy] = useState(false)
+  async function send(e) {
+    e?.preventDefault(); const m = text.trim(); if (!m || busy) return
+    const history = log.map(x => ({ who: x.who, text: x.text }))
+    setLog(l => [...l, { who: 'me', text: m }]); setText(''); setBusy(true)
+    try { const x = await api(`/api/student/tests/${aid}/ask`, { method: 'POST', body: { question_id: q.id, message: m, history } }); setLog(l => [...l, { who: 'eddy', text: x.text }]) }
+    catch (err) { setLog(l => [...l, { who: 'eddy', text: err.message, err: true }]) } finally { setBusy(false) }
+  }
+  return <div className="ww-chat">
+    {log.map((x, i) => <div key={i} className={'ww-msg ' + x.who + (x.err ? ' err' : '')}>{x.who === 'eddy' ? <MathText text={x.text} /> : x.text}</div>)}
+    {busy && <div className="ww-msg eddy muted">Eddy is thinking…</div>}
+    <form className="bd-ask" onSubmit={send}><input className="input" value={text} onChange={e => setText(e.target.value)} placeholder="Ask Eddy anything about this question" maxLength={500} aria-label="Ask Eddy about this question" />
+      <button className="btn primary" disabled={busy || !text.trim()}><Icon n="right" s={16} /></button></form>
+    {!log.length && <div className="bd-chips" style={{ paddingLeft: 0 }}>{['Why is my answer wrong?', 'Explain the right answer with an example', 'How do I remember this?'].map(t =>
+      <button key={t} type="button" className="chip" onClick={() => setText(t)}>{t}</button>)}</div>}
+  </div>
+}
+
+function WhyWrong({ r, aid }) {
+  const rows = r.questions.filter(q => !q.correct)
+  const [open, setOpen] = useState(null)
+  if (!rows.some(q => q.why_wrong)) return null
+  return <div className="card ww"><div className="card-h"><h3><Icon n="ai" s={18} /> Eddy: why this went wrong</h3><span className="sub">{plural(rows.length, 'question')}</span></div>
+    <div className="card-b">{rows.map(q => <div key={q.id} className="ww-q">
+      {q.figure?.image && <BookImg className="tq-fig" src={`/api/content/${r.book_id}/${q.figure.image}`} alt={q.figure.caption || ''} />}
+      <div className="tr-qt">{q.text}</div>
+      <div className="ww-ans"><span className="bad">You: {q.your_text || 'left blank'}</span><span className="good">Answer: {q.right_text}</span></div>
+      {q.why_wrong ? <p className="ww-why">{q.why_wrong}</p> : q.explanation ? <p className="ww-why">{q.explanation}</p> : null}
+      {q.source && <div className="tq-src"><b>Your book says:</b> {q.source}</div>}
+      {open === q.id ? <AskAbout aid={aid} q={q} /> : <button type="button" className="btn sm" onClick={() => setOpen(q.id)}><Icon n="ai" s={15} />Ask Eddy about this</button>}
+    </div>)}</div></div>
+}
+
 function QReview({ q, bid, open }) {
   const [o, setO] = useState(open)
   return <div className={'rq ' + (q.correct ? 'ok' : 'no')}>
@@ -36,6 +73,7 @@ function QReview({ q, bid, open }) {
       {q.figure?.image && <BookImg className="tq-fig" src={`/api/content/${bid}/${q.figure.image}`} alt="" />}
       {!q.correct && <div>Your answer: <b className="bad">{q.your_text || 'left blank'}</b></div>}
       <div>Right answer: <b className="good">{q.right_text}</b></div>
+      {!q.correct && q.why_wrong && <div className="ww-why">{q.why_wrong}</div>}
       {q.source && <div className="tq-src"><b>Your book says:</b> {q.source}</div>}
     </div>}
   </div>
@@ -117,7 +155,7 @@ export default function TestResult() {
       <div className="tr-head card">
         <Ring value={r.score} max={r.total} size={92} stroke={9}><span className="tr-score">{r.score}<small>/{r.total}</small></span></Ring>
         <div className="tr-h">
-          <div className="k">{{ retry: 'Try again', quick: 'Quick check', daily: "Eddie's Daily 5", chapter: 'Chapter test' }[r.level] || 'Test'} result</div>
+          <div className="k">{{ retry: 'Try again', quick: 'Quick check', daily: "Eddie's Daily 5", chapter: 'Chapter test', demo: 'Unit test' }[r.level] || 'Test'} result</div>
           <h1>{r.chapter > 0 ? `Unit ${r.chapter}: ` : ''}{r.chapter_title}</h1>
           <div className="muted">{pct}% right · {mmss(r.seconds)} · {r.book_title}</div>
           <div className="tr-secs">{r.by_section.map(s => <span key={s.title} className={s.right === s.total ? 'ok' : s.right ? 'mid' : 'no'}>{s.title} <b>{s.right}/{s.total}</b></span>)}</div>
@@ -181,6 +219,12 @@ export default function TestResult() {
         </div>
       </section>
 
+      {r.stars?.length > 0 && <div className="card tr-stars"><div className="card-h"><h3>New stars in your universe</h3>
+        <Link className="sub" to="/student/universe">See them</Link></div>
+        <ul>{r.stars.map(s => <li key={s.id}><i style={{ background: s.colour, boxShadow: `0 0 12px 2px ${s.colour}` }} />
+          <div><b>{s.name} lit up.</b> {s.links.length ? <>It connects to {s.links.map((l, i) => <span key={l.id}>{i ? (i === s.links.length - 1 ? ' and ' : ', ') : ''}<b>{l.name}</b>{l.cross ? `, which you learned in ${l.subject}` : ''}</span>)}.</>
+            : <>Your first star in {s.subject} here.</>}</div></li>)}</ul></div>}
+      <WhyWrong r={r} aid={aid} />
       <div className="card"><div className="card-h"><h3>All questions</h3><span className="sub">{plural(r.score, 'right answer')}{r.total > r.score ? `, ${r.total - r.score} to learn` : ''}</span></div>
         <div className="card-b rq-list">{r.questions.map(x => <QReview key={x.id} q={x} bid={r.book_id} open={false} />)}</div></div>
     </div>

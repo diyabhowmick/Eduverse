@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import CropTool from './CropTool'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import katex from 'katex'
+import 'katex/contrib/mhchem'
 import 'katex/dist/katex.min.css'
 import { api, auth } from '../../api'
 import { Modal, Field, useToast, Icon, ask, BookImg } from '../../ui'
@@ -70,7 +71,9 @@ function Block({ b, kws, bookId, onChange, onRemove, act, onMove, onCrop }) {
       {onCrop && <div className="m2-bar"><button className="btn sm" onClick={() => onCrop(b)} title="Cut off, too tight, in pieces or the wrong part: draw the right box on the printed page">Crop again on the original page</button></div>}
       <Editable value={b.caption || ''} multiline={false} onSave={t => save({ caption: t })}><div className="rv-cap">{b.number ? <b>Figure {b.number} </b> : null}{b.caption || <i className="muted">No caption</i>}</div></Editable>
       {b.desc ? <details className="rv-desc"><summary>Image description for the AI</summary>{b.desc.summary}</details> : <div className="tag warn">No description</div>}
-      {b.restored && <div className="rv-back muted">Put back from what the converter removed, by {b.restored.by}</div>}</>)
+      {b.restored && <div className="rv-back muted">Put back from what the converter removed, by {b.restored.by}</div>}
+      {b.joined && <div className="rv-back muted">Joined from two pictures ({b.joined.method}) by {b.joined.by}.
+        {onMove && <button className="btn ghost sm" style={{ marginLeft: 8 }} onClick={() => act(() => api(`/api/review/books/${bookId}/figures/${b.id}/unjoin`, { method: 'POST' }), 'Join undone: both pictures are back')}>Undo join</button>}</div>}</>)
     case 'table': return wrap(<>
       <Editable value={b.caption || ''} multiline={false} onSave={t => save({ caption: t })}><div className="rv-cap">{b.number ? <b>{b.label || 'Table'} {b.number} </b> : null}{b.caption || <i className="muted">No caption</i>}</div></Editable>
       <div style={{ overflowX: 'auto' }}><table className="rv-table"><tbody>{b.rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} title="Click to edit" onClick={() => { const v = prompt('Cell text', c); if (v !== null) save({ cell: [i, j], text: v }) }}>{c}</td>)}</tr>)}</tbody></table></div></>)
@@ -148,6 +151,44 @@ function Removed({ items, bookId, status, spot, onSpot, onRestore, onRemove }) {
    "super_admin")), so the only difference here is where "back" goes and
    whether the finishing actions are offered. Those appear only while a book
    is in review, so a published book is read-only for everybody. */
+// Pictures to check (v61): split, cut off or broken pictures, with the fixes next to each.
+function PictureItem({ it, bookId, editable, onGo, act, compact }) {
+  const [how, setHow] = useState(null)
+  const other = it.partner || it.next
+  const join = h => act(() => api(`/api/review/books/${bookId}/figures/join`, { method: 'POST', body: { a: it.id, b: other.id, how: h } }), null, r => { setHow(null); onGo && onGo(it.page, `Joined: ${r.method}`) })
+  return <div className={'pc-item' + (it.serious ? ' bad' : '')}>
+    <div className="pc-pics">
+      <BookImg src={`/api/content/${bookId}/${it.image}`} alt="The picture to check" />
+      {other && (it.partner || it.kinds.includes('edge')) && <><span className="pc-plus">+</span><BookImg src={`/api/content/${bookId}/${other.image}`} alt="The picture next to it" /></>}
+    </div>
+    <div className="pc-txt">
+      {!compact && <b>Page {it.page}{it.chapter ? ` · Unit ${it.chapter}` : ''}</b>}
+      {it.caption && <div className="muted pc-cap">{it.caption}</div>}
+      <ul>{it.why.map((w, i) => <li key={i}>{w}</li>)}</ul>
+      <div className="pc-acts">
+        {!compact && onGo && <button className="btn sm" onClick={() => onGo(it.page)}>Go to page {it.page}</button>}
+        {editable && other && !it.serious && (how === null
+          ? <button className="btn sm" onClick={() => setHow('choose')} title={`Make this picture and the next one (page ${other.page}) one picture`}>Join with the next picture</button>
+          : <span className="pc-how">
+            <button className="btn primary sm" onClick={() => join('auto')} title="On one page: cut again from the page as one box. On two pages: one under the other, or side by side for a spread">Join</button>
+            <button className="btn sm" onClick={() => join('below')}>One under the other</button>
+            <button className="btn sm" onClick={() => join('beside')}>Side by side</button>
+            <button className="btn ghost sm" onClick={() => setHow(null)}>Cancel</button></span>)}
+        {editable && !it.serious && <button className="btn ghost sm" onClick={() => act(() => api(`/api/review/books/${bookId}/pictures/${it.id}/ok`, { method: 'POST' }), 'Marked as right')}>Looks right</button>}
+      </div>
+      {it.serious && <div className="muted pc-fix">Fix: crop it again on the original page, or remove it.</div>}
+    </div>
+  </div>
+}
+
+function PictureCheck({ bookId, items, editable, onGo, act, onClose }) {
+  return <Modal title={`Pictures to check (${items.length})`} onClose={onClose} footer={<button className="btn" onClick={onClose}>Close</button>}>
+    <p className="muted" style={{ marginTop: 0 }}>Pictures that may be missing, damaged, cut by the page or in pieces. Join two pieces, crop again on the page, or mark one as right.</p>
+    {!items.length && <div className="empty">Nothing to check. Every picture looks whole.</div>}
+    <div className="pc-list">{items.map(it => <PictureItem key={it.id} it={it} bookId={bookId} editable={editable} onGo={onGo} act={act} />)}</div>
+  </Modal>
+}
+
 export default function Workspace() {
   const { id } = useParams(); const nav = useNavigate(); const toast = useToast()
   const [qs] = useSearchParams()
@@ -161,11 +202,15 @@ export default function Workspace() {
   const [bookErr, setBookErr] = useState(''); const [pageErr, setPageErr] = useState('')
   const [crop, setCrop] = useState(null)   // {mode: 'replace' | 'add', figure}
   const [spot, setSpot] = useState(null)   // {ref, box}: a removed item, shown on the original page
+  const [pics, setPics] = useState(null)   // pictures to check, for the whole book
+  const [picsOpen, setPicsOpen] = useState(false)
   useEffect(() => setSpot(null), [page])
   const loadBook = useCallback(() => api('/api/review/books/' + id).then(b => { setBook(b); setPage(p => p ?? wanted ?? (b.pages.find(x => x.status !== 'approved') || b.pages[0])?.page) }), [id, wanted])
   const loadPage = useCallback(() => page != null && api(`/api/review/books/${id}/pages/${page}`).then(r => { setPageErr(''); setPg(r) }).catch(e => setPageErr(e.message || 'This page could not be loaded')), [id, page])
   useEffect(() => { loadBook().catch(e => { setBookErr(e.message || 'This book could not be loaded'); toast(e.message, true) }) }, [loadBook])
   useEffect(() => { setPg(null); loadPage() }, [loadPage])
+  const loadPics = useCallback(() => api(`/api/review/books/${id}/pictures`).then(setPics).catch(() => {}), [id])
+  useEffect(() => { loadPics() }, [loadPics])
   if (bookErr && !book) return <div className="page"><div className="empty"><b>This book could not be opened.</b><div className="muted" style={{ margin: '6px 0 12px' }}>{bookErr}</div><button className="btn sm" onClick={() => nav(home)}>{sa ? 'Back to the catalogue' : 'Back to the queue'}</button></div></div>
   if (!book) return <div className="page"><div className="empty">Loading book</div></div>
   if (!book.pages?.length) return <div className="page"><div className="empty"><b>This book has no pages to review.</b><div className="muted" style={{ margin: '6px 0 12px' }}>The conversion produced no content. Ask the super admin to check the job on the Processing screen and run it again.</div><button className="btn sm" onClick={() => nav(home)}>{sa ? 'Back to the catalogue' : 'Back to the queue'}</button></div></div>
@@ -174,7 +219,7 @@ export default function Workspace() {
   const chapterNo = pg?.chapters[0]?.number
   const idx = book.pages.findIndex(p => p.page === page)
   const next = () => { const n = book.pages.slice(idx + 1).find(p => p.status !== 'approved') || book.pages[idx + 1]; if (n) setPage(n.page) }
-  const act = async (fn, msg, after = () => {}) => { try { const r = await fn(); msg && toast(msg); await loadBook(); await loadPage(); after(r); return true } catch (e) { toast(e.message, true); return false } }
+  const act = async (fn, msg, after = () => {}) => { try { const r = await fn(); msg && toast(msg); await loadBook(); await loadPage(); loadPics(); after(r); return true } catch (e) { toast(e.message, true); return false } }
   const change = (bid, body) => act(() => api(`/api/review/books/${id}/blocks/${bid}`, { method: 'PATCH', body }), 'Saved')
   const move = (b, dir) => act(() => api(`/api/review/books/${id}/blocks/${b.id}/move`, { method: 'POST', body: { dir } }), null)
   const remove = async b => (await ask('Remove this block from the digital book? The original stays in the source.', { yes: 'Remove' })) && act(() => api(`/api/review/books/${id}/blocks/${b.id}`, { method: 'DELETE' }), 'Block removed')
@@ -196,6 +241,8 @@ export default function Workspace() {
         <Link to={home} className="btn ghost sm">{sa ? 'Catalogue' : 'Queue'}</Link>
         <div><b>{book.title}</b><div className="muted" style={{ fontSize: 12 }}>{book.board}, Class {book.grade}. Detected from the file: {book.detected.title}</div></div>
         {!sa && <Link to={'/review/tests/' + book.id} className="btn sm">Chapter tests</Link>}
+        {pics && <button className={'btn sm' + (pics.serious ? ' danger' : '')} onClick={() => setPicsOpen(true)} title="Pictures that may be missing, damaged, cut by the page or in pieces">
+          Pictures to check{pics.count ? ` (${pics.count})` : ': none'}</button>}
         <div className="rv-prog"><div className="bar-track" style={{ width: 180 }}><i style={{ width: (p.approved / Math.max(1, p.total) * 100) + '%' }} /></div><span className="muted">{p.approved} of {p.total} pages approved{p.rejected ? `, ${p.rejected} rejected` : ''}{book.to_choose ? `, ${book.to_choose} pictures to choose` : ''}</span></div>
         {book.status === 'in_review' ? <div className="rv-acts">
           <button className="btn sm" onClick={() => setFinal('back')}>Send back</button>
@@ -234,6 +281,9 @@ export default function Workspace() {
               {cur?.choose > 0 && <button className="btn sm" onClick={() => keepOriginals(cur.choose, page)}>Keep originals on this page</button>}
               {cur?.status !== 'pending' && <button className="btn ghost sm" onClick={() => decide('reopen')}>Reopen</button>}
               <button className="btn ghost sm" onClick={next}>Next page</button></div>}</div>
+          {pics?.items.filter(x => x.page === page).length > 0 && <div className="rv-card flag"><div className="h">Pictures to check on this page</div>
+            {pics.items.filter(x => x.page === page).map(it => <PictureItem key={it.id} it={it} bookId={id} editable={book.status === 'in_review'} act={act} compact
+              onGo={(p, msg) => { msg && toast(msg) }} />)}</div>}
           {pg?.flags.length > 0 && <div className="rv-card flag"><div className="h">Flagged by the converter ({pg.flags.length})</div>{pg.flags.map((f, i) => <div key={i} className="rv-flag"><b>{f.what}</b>{f.text && <div className="muted">{f.text}</div>}</div>)}</div>}
           <div className="rv-card"><div className="h">Important words on this page</div>
             <div className="chips">{onPageKws.map(k => <span key={k.id} className="chip on">{k.term}<button className="rv-chipx" title="Stop highlighting" onClick={() => act(() => api(`/api/review/books/${id}/keywords/${k.id}`, { method: 'DELETE' }), `${k.term} no longer highlighted`)}>×</button></span>)}
@@ -243,6 +293,8 @@ export default function Workspace() {
           {pg?.removed.length > 0 && <Removed key={page} items={pg.removed.map(r => ({ ...r, page }))} bookId={id} status={book.status} spot={spot} onSpot={setSpot} onRestore={restore} onRemove={remove} />}
         </aside>
       </div>
+      {picsOpen && pics && <PictureCheck bookId={id} items={pics.items} editable={book.status === 'in_review'} act={act} onClose={() => setPicsOpen(false)}
+        onGo={(p, msg) => { setPicsOpen(false); setPage(p); msg && toast(msg) }} />}
       {crop && <CropTool bookId={id} page={page} mode={crop.mode} figure={crop.figure} figures={pageFigs} blocks={pageBlocks}
         onClose={() => setCrop(null)} onDone={msg => { setCrop(null); toast(msg); loadBook(); loadPage() }} />}
       {reject != null && <Modal title={`Flag page ${reject}`} onClose={() => setReject(null)} footer={<><button className="btn" onClick={() => setReject(null)}>Cancel</button><button className="btn primary" onClick={async () => { if (await decide('reject', comment, { category: cat, rerun: fix })) setReject(null) }}>Flag and reject</button></>}>

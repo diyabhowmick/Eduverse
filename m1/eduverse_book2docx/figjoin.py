@@ -205,3 +205,125 @@ def _recrop(page, fig, box, out_dir: str) -> bool:
     crop.save(dest, "PNG", optimize=True)
     fig.px_w, fig.px_h = crop.size
     return True
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Figures cut by the page (v61).
+#
+# A picture can run past the bottom of a page and carry on at the top of the next, or be printed across a two-page
+# spread, the left half on one page and the right half on the next. Each page is read on its own, so the book got two
+# half pictures. They are joined when all of this holds:
+#   * position: the first half is the last thing on its page (nothing but furniture below it) and the second half the
+#     first thing on the next page (nothing above it), or, for a spread, the first half runs to the inner edge of its
+#     page and the second starts at the inner edge of the next, at the same height;
+#   * size: the two halves are about as wide (stacked) or as tall (side by side) as each other, and line up;
+#   * captions: at most one of them has a caption. Two captions mean two numbered figures;
+#   * the cut: the pixels along the cut edge of one half match the pixels along the cut edge of the other. Two
+#     different pictures that happen to sit there do not match.
+# The joined picture stays where the first half was; the second half's caption follows it. Each join goes to the
+# ledger and is flagged for the reviewer to check.
+# ---------------------------------------------------------------------------------------------------------------------
+def _text_blocks(page, figs):
+    return [b for b in page.blocks if b not in figs and b.type not in ("figure", "figure_note") and b.bbox_pt]
+
+
+def _edge_strip(img, side: str, n: int = 64, depth: int = 3):
+    """The pixels along one edge, resampled to n samples, as a list of grey values."""
+    from PIL import Image
+    g = img.convert("L")
+    w, h = g.size
+    d = max(1, min(depth, (h if side in ("top", "bottom") else w) // 10 or 1))
+    box = {"top": (0, 0, w, d), "bottom": (0, h - d, w, h), "left": (0, 0, d, h), "right": (w - d, 0, w, h)}[side]
+    strip = g.crop(box)
+    strip = strip.resize((n, 1) if side in ("top", "bottom") else (1, n), Image.BILINEAR)
+    return list(strip.getdata())
+
+
+def edges_match(a, b, how: str) -> bool:
+    """Do the cut edges of two halves continue each other? how: 'below' (b under a) or 'beside' (b right of a)."""
+    import numpy as np
+    sa = np.array(_edge_strip(a, "bottom" if how == "below" else "right"), dtype=float)
+    sb = np.array(_edge_strip(b, "top" if how == "below" else "left"), dtype=float)
+    if sa.std() < 6 and sb.std() < 6:
+        # both edges plain (a sky, a white margin): match on brightness alone, and only when they are close
+        return abs(sa.mean() - sb.mean()) < 18 and sa.mean() < 245
+    if sa.std() < 3 or sb.std() < 3:
+        return False
+    r = float(np.corrcoef(sa, sb)[0, 1])
+    return r > 0.6 and abs(sa.mean() - sb.mean()) < 40
+
+
+def _stitch(a, b, how: str):
+    from PIL import Image
+    a, b = a.convert("RGB"), b.convert("RGB")
+    if how == "below":
+        b = b.resize((a.width, max(1, round(b.height * a.width / b.width))), Image.LANCZOS)
+        out = Image.new("RGB", (a.width, a.height + b.height), "white"); out.paste(a, (0, 0)); out.paste(b, (0, a.height))
+    else:
+        b = b.resize((max(1, round(b.width * a.height / b.height)), a.height), Image.LANCZOS)
+        out = Image.new("RGB", (a.width + b.width, a.height), "white"); out.paste(a, (0, 0)); out.paste(b, (a.width, 0))
+    return out
+
+
+def join_across_pages(book, out_dir: str, cfg, ledger) -> int:
+    if not getattr(cfg, "join_figures_across_pages", True):
+        return 0
+    from PIL import Image
+    joined = 0
+    pages = book.pages
+    for i in range(len(pages) - 1):
+        p, q = pages[i], pages[i + 1]
+        if q.page != p.page + 1:
+            continue
+        fa = [b for b in p.blocks if b.type == "figure" and b.image_ref and b.bbox_pt]
+        fb = [b for b in q.blocks if b.type == "figure" and b.image_ref and b.bbox_pt]
+        if not fa or not fb:
+            continue
+        ta, tb = _text_blocks(p, fa), _text_blocks(q, fb)
+        cap_a = {b.caption_of for b in p.blocks if b.type == "caption" and b.caption_of}
+        cap_b = {b.caption_of for b in q.blocks if b.type == "caption" and b.caption_of}
+        done = False
+        for a in sorted(fa, key=lambda f: -f.bbox_pt[3]):
+            for b in sorted(fb, key=lambda f: f.bbox_pt[1]):
+                if a.id in cap_a and b.id in cap_b:
+                    continue
+                A, B = a.bbox_pt, b.bbox_pt
+                how = None
+                # stacked: a ends the page, b starts the next, same columns
+                nothing_below = not any(t.bbox_pt[1] >= A[3] - 2 and _overlap(t.bbox_pt[0], t.bbox_pt[2], A[0], A[2]) > 0 for t in ta)
+                nothing_above = not any(t.bbox_pt[3] <= B[1] + 2 and _overlap(t.bbox_pt[0], t.bbox_pt[2], B[0], B[2]) > 0 for t in tb)
+                wa, wb = A[2] - A[0], B[2] - B[0]
+                if (nothing_below and nothing_above and A[3] >= p.height_pt * 0.72 and B[1] <= q.height_pt * 0.30
+                        and 0.75 <= wa / max(1, wb) <= 1.33 and abs(A[0] - B[0]) <= 0.15 * max(wa, wb) + 12):
+                    how = "below"
+                # a spread: a runs to the inner (right) edge of its page, b starts at the inner (left) edge of the next
+                ha, hb = A[3] - A[1], B[3] - B[1]
+                if how is None and A[2] >= p.width_pt - 30 and B[0] <= 30 and 0.75 <= ha / max(1, hb) <= 1.33 \
+                        and abs(A[1] - B[1]) <= 0.15 * max(ha, hb) + 12:
+                    how = "beside"
+                if how is None:
+                    continue
+                pa, pb = os.path.join(out_dir, a.image_ref), os.path.join(out_dir, b.image_ref)
+                if not (os.path.exists(pa) and os.path.exists(pb)):
+                    continue
+                with Image.open(pa) as ia, Image.open(pb) as ib:
+                    ia.load(); ib.load()
+                    if not edges_match(ia, ib, how):
+                        continue
+                    whole = _stitch(ia, ib, how)
+                whole.save(pa, "PNG", optimize=True)
+                a.px_w, a.px_h = whole.size
+                a.flags.append("figure_joined_across_pages")
+                if a.redraw_ref:                       # a redraw of half a picture is wrong now
+                    a.redraw_ref = None
+                ledger.drop(b.id, q.page, "joined_into_figure", f"rest of figure {a.id}, continued from page {p.page}", list(B))
+                for c in q.blocks:                     # b's caption or description now belongs to the whole picture
+                    if c.caption_of == b.id:
+                        c.caption_of = a.id
+                q.blocks = [c for c in q.blocks if c is not b]
+                joined += 1
+                done = True
+                break
+            if done:
+                break
+    return joined

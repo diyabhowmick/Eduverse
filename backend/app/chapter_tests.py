@@ -297,9 +297,17 @@ def correct_text(q) -> str:
     return parts[0] if len(parts) == 1 else "any of: " + ", ".join(re.sub(r"\s*\(.*?\)", "", a) for a in parts)
 
 
+def why_wrong(q, given: str) -> str:
+    """The reviewer's own words on why this particular wrong option is wrong, if they wrote any."""
+    return ((getattr(q, "option_feedback", None) or {}).get(given) or "").strip() if given and given != q.answer else ""
+
+
 def teach_rules(q, given: str, reason: str) -> str:
     """Eddie's explanation without AI: what they picked, the right answer, and the book's own words."""
     yours, right = option_text(q, given), correct_text(q)
+    fb = why_wrong(q, given)
+    if fb:
+        return f'You picked "{yours}", but the answer is "{right}". {fb} ' + (f'Your book says: "{q.source.rstrip(".")}." ' if q.source else "") + "Want to see it in your book?"
     guess = not reason.strip() or re.search(r"\b(guess(ed)?|no idea|don'?t know|not sure|unsure|random)\b", reason, re.I)
     s = f'You picked "{yours}", but the answer is "{right}". ' if given else f'You left this one blank. The answer is "{right}". '
     s += "No problem, let's learn it properly. " if guess else "Good that you told me why, that helps. "
@@ -321,6 +329,28 @@ The student answered: {option_text(q, given) if given else 'nothing'}
 Their reason, in their own words: "{reason.strip()[:300] or 'they did not say'}"
 What the textbook says: "{q.source}"
 {('Explanation: ' + q.explanation) if q.explanation else ''}
+{('Why their option is wrong, from the teacher: ' + why_wrong(q, given)) if why_wrong(q, given) else ''}
 
 In under 90 words: first say kindly what was right or understandable in their thinking, then show the exact mistake, then explain the correct idea using the textbook sentence and one everyday example.
 Spoken style: plain sentences, no lists, no markdown, no LaTeX, maths said in words. End by asking if they want to see it in their book."""
+
+
+def followup_prompt(q, given: str, history: list, message: str, who: str, universe: str = "") -> str:
+    """A follow-up question from the result page, with the whole question in view."""
+    opts = "\n".join(f"({o['key']}) {o['text']}" for o in q.options or [])
+    fig = f"\nThe question is about Figure {q.figure.get('number')}: {q.figure.get('caption')}." if q.figure else ""
+    talk = "\n".join(f"{'Student' if h.get('who') == 'me' else 'Eddy'}: {str(h.get('text', ''))[:600]}" for h in history[-6:])
+    return f"""You are Eddy, a warm robot teacher, answering a follow-up from {who} about a test question they got wrong.
+Question: {q.text}{fig}
+{('Options:' + chr(10) + opts) if opts else ''}
+Correct answer: {correct_text(q)}
+They answered: {option_text(q, given) if given else 'nothing'}
+{('Why that option is wrong: ' + why_wrong(q, given)) if why_wrong(q, given) else ''}
+What the textbook says: "{q.source}"
+{('What they already know on their map: ' + universe) if universe else ''}
+{('So far:' + chr(10) + talk) if talk else ''}
+Student now asks: "{message.strip()[:500]}"
+
+Answer only what they asked, in under 120 words, in plain sentences for a school student, with one everyday example if it helps.
+Stay on this topic; if the question is off topic, say kindly that you can help with this question and their book.
+No markdown headings. Write maths in words or with $...$."""

@@ -40,3 +40,11 @@ Thumbs.db
 npm-debug.log*
 
 backend/*.db
+
+# --- Terraform: provider downloads, state and plans hold resource ids and can hold secrets ---
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+deploy/aws/terraform/plan.txt
+crash.log

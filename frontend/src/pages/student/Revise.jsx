@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../../api'
 import { Page, Icon, MathText, Modal, useToast, plural } from '../../ui'
 import { when } from '../../Study'
+import '../../universe.css'
 
 // One place to fix weak spots: today's cards, the Mistake book, "not sure" answers, flashcards and weak topics.
 const TABS = [['today', 'Today'], ['mistakes', 'Mistake book'], ['not_sure', 'Not sure'], ['cards', 'Flashcards'], ['weak', 'Weak topics']]
@@ -106,6 +107,9 @@ export default function Revise() {
   const [sp, setSp] = useSearchParams(); const tab = sp.get('tab') || 'today'; const toast = useToast()
   const [d, setD] = useState(null); const [ms, setMs] = useState(null); const [cards, setCards] = useState(null)
   const [session, setSession] = useState(null); const [tryM, setTryM] = useState(null); const [fix, setFix] = useState(null)
+  const [stars, setStars] = useState(null)
+  const loadStars = () => api('/api/universe/me/review/today').then(setStars).catch(() => setStars(null))
+  useEffect(() => { loadStars() }, [])
   const load = () => api('/api/student/study/revise').then(setD).catch(e => toast(e.message, true))
   useEffect(() => { load() }, [])
   useEffect(() => {
@@ -138,6 +142,7 @@ export default function Revise() {
         <div className="rv-peek">{d.due[0] ? <><div className="muted" style={{ fontSize: 12 }}>Up first · {KIND[d.due[0].kind]}</div><div className="rv-peek-q"><MathText text={d.due[0].front.split('\n')[0]} /></div>
           <div className="muted" style={{ fontSize: 12 }}>{d.due[0].where}</div></> : <><Icon n="check" s={30} /><b>You're up to date</b></>}</div>
       </div>
+      <FadingStars r={stars} onStart={(qs, title) => setFix({ title, qs, stars: true })} />
       <WeakTopics list={weakList} onFix={quickfix} />
     </>}
     {(tab === 'mistakes' || tab === 'not_sure') && <>
@@ -152,8 +157,30 @@ export default function Revise() {
     {tab === 'weak' && d && <WeakTopics list={weakList} onFix={quickfix} full />}
     </>}
     {tryM && <TryAgain m={tryM} onClose={() => setTryM(null)} onDone={() => { setTryM(null); go(tab); api('/api/student/study/mistakes?show=' + (tab === 'mistakes' ? 'open' : 'not_sure')).then(setMs); load() }} />}
-    {fix && <TryAgain qs={fix.qs} title={fix.title} onClose={() => setFix(null)} onDone={(s, n) => { setFix(null); toast(`${s} of ${n} right`); load() }} />}
+    {fix && <TryAgain qs={fix.qs} title={fix.title} onClose={() => setFix(null)} onDone={async (s, n) => {
+      const before = stars?.fading.length || 0; setFix(null); load()
+      if (fix.stars) { const after = await api('/api/universe/me/review/today').catch(() => null); setStars(after)
+        const back = before - (after?.fading.length ?? before); toast(back > 0 ? `${plural(back, 'star')} shining again` : `${s} of ${n} right`) }
+      else toast(`${s} of ${n} right`) }} />}
   </Page>
+}
+
+// Stars in My universe that are fading: one quick check each brings them back (a spaced review). Plus the next star
+// worth lighting. Questions come from the books the learner has.
+function FadingStars({ r, onStart }) {
+  if (!r || (!r.fading.length && !r.next.length)) return null
+  const qs = r.fading.filter(f => f.question).map(f => f.question)
+  return <div className="card rv-stars"><div className="card-h"><h3>Your universe</h3>
+    <span className="sub">{!r.fading.length ? 'Nothing is fading. Here is what to light next.'
+      : qs.length === r.fading.length ? `${plural(r.fading.length, 'star')} fading. A quick check brings each one back.`
+      : qs.length ? `${plural(r.fading.length, 'star')} fading. ${qs.length} can come back with a quick check now; the rest return with their chapter tests.`
+      : `${plural(r.fading.length, 'star')} fading. They come back when you take their chapter tests again.`}</span>
+    <Link className="sub" to="/student/universe" style={{ marginLeft: 'auto' }}>Open my universe</Link></div>
+    {r.fading.length > 0 && <div className="rv-star-row">{r.fading.map(f => <span key={f.id} className="rv-star fading"><i style={{ background: f.colour }} />{f.name}<small>{f.subject}</small></span>)}</div>}
+    {qs.length > 0 && <button className="btn primary" onClick={() => onStart(qs.map(q => ({ ...q })), 'Bring your stars back')}>Bring them back: {plural(qs.length, 'quick check')}</button>}
+    {r.next.length > 0 && <div className="rv-next-stars"><span className="muted">Next to light</span>{r.next.map(n => <button key={n.id} className="rv-star"
+      onClick={() => n.question && onStart([n.question], 'Light up ' + n.name)} title={n.why}><i style={{ background: n.colour }} />{n.name}<small>{n.why}</small></button>)}</div>}
+  </div>
 }
 
 function WeakTopics({ list, onFix, full, flank }) {

@@ -19,7 +19,7 @@ from .ollama_client import OllamaClient
 from .schema import Book
 from .sources import docx_source, pdf_source
 from . import placement
-from .figjoin import join_figures
+from .figjoin import join_figures, join_across_pages
 from .structure import (assign_columns, bind_captions, bind_figure_labels,
                         dedupe_text,
                         join_split_math,
@@ -76,6 +76,28 @@ def _prune_figures(book, out_dir: str, cfg: Config) -> int:
         except OSError:
             pass
     return removed
+
+
+def _write_places(book, out_dir: str) -> None:
+    """Where each figure sits on its printed page, keyed by the first 12 hex digits of the SHA-1 of its picture file
+    (the name the converter gives it in the digital book). The review screens use it to check pictures and to cut a
+    joined picture again from the page."""
+    import hashlib
+    import json
+    out = {}
+    for page in book.pages:
+        for b in page.blocks:
+            if b.type != "figure" or not b.bbox_pt:
+                continue
+            for ref in (b.image_ref, b.redraw_ref):
+                f = os.path.join(out_dir, ref) if ref else None
+                if f and os.path.exists(f):
+                    with open(f, "rb") as fh:
+                        h = hashlib.sha1(fh.read()).hexdigest()[:12]
+                    out[h] = {"page": page.page, "bbox": [round(v, 1) for v in b.bbox_pt], "page_w": page.width_pt,
+                              "page_h": page.height_pt, "flags": [x for x in b.flags if x.startswith("figure_")]}
+    with open(os.path.join(out_dir, "figure_places.json"), "w", encoding="utf-8") as fh:
+        json.dump(out, fh)
 
 
 def run(input_path: str, out_dir: str, cfg: Optional[Config] = None,
@@ -147,6 +169,9 @@ def run(input_path: str, out_dir: str, cfg: Optional[Config] = None,
         placement.assign_boxes(page)
         renumber(page)
 
+    # a picture cut by the page: the bottom of one page and the top of the next, or both halves of a spread
+    book.stats["figures_joined_across_pages"] = join_across_pages(book, out_dir, cfg, ledger)
+
     book.stats["headings_normalised"] = normalise_headings(book, cfg)
 
     # after the joining is done, so a formula printed in pieces is cut out as
@@ -166,6 +191,7 @@ def run(input_path: str, out_dir: str, cfg: Optional[Config] = None,
 
     json_path = os.path.join(out_dir, "book.json")
     book.save(json_path)
+    _write_places(book, out_dir)
 
     flow_path, stats = flow_docx.write(book, out_dir, cfg, ledger)
     files = {"book_json": json_path, "flow_docx": flow_path}

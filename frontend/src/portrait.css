@@ -1,0 +1,29 @@
+/* My avatar from a photo (Picture.jsx FromPhoto) */
+.pp-card{margin:0 0 18px;padding:16px;border-radius:16px;background:linear-gradient(135deg,rgba(47,191,143,.10),rgba(224,33,47,.06));border:1px solid var(--line)}
+.pp-intro{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.pp-intro>div:nth-child(2){flex:1;min-width:220px}
+.pp-intro p{margin:4px 0 0}
+.pp-spark{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--ink);color:var(--bg);flex:none}
+.pp-btns{display:flex;flex-wrap:wrap;gap:8px}
+.pp-btns label.btn{cursor:pointer}
+.pp-step{display:grid;justify-items:center;gap:12px;text-align:center}
+.pp-frame{position:relative;width:min(300px,80vw);aspect-ratio:1;border-radius:20px;overflow:hidden;background:#0B0D12;touch-action:none}
+.pp-frame video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.pp-frame.crop{cursor:grab}
+.pp-frame.crop img{position:absolute;max-width:none;user-select:none;pointer-events:none}
+.pp-guide{position:absolute;inset:8%;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.85);pointer-events:none}
+.pp-tip{margin:0;max-width:340px;font-size:13px}
+.pp-zoom{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink-2);width:min(300px,80vw)}
+.pp-zoom input{flex:1;accent-color:#E0212F}
+.pp-consent{display:flex;gap:10px;align-items:flex-start;text-align:left;max-width:420px;font-size:13px;line-height:1.5;color:var(--ink-2)}
+.pp-consent input{margin-top:3px;accent-color:#E0212F;flex:none}
+.pp-drawing{display:flex;gap:16px;align-items:center}
+.pp-drawing img{width:96px;height:96px;border-radius:50%;object-fit:cover;filter:saturate(.6);animation:pp-pulse 1.6s ease-in-out infinite}
+.pp-drawing p{margin:4px 0 8px}
+@keyframes pp-pulse{50%{opacity:.55;transform:scale(.97)}}
+@media (prefers-reduced-motion:reduce){.pp-drawing img{animation:none}}
+.pp-own{margin-bottom:18px}
+.pp-own-row{display:flex;gap:16px;align-items:center}
+.pp-own-row .pic-tile{width:96px;flex:none}
+.pp-own-row p{margin:4px 0 6px;font-size:13px}
+.pp-del{padding:0 10px;height:30px;font-size:13px}

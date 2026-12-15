@@ -64,6 +64,7 @@ class School(Base):
     discount_id: Mapped[int | None] = mapped_column(ForeignKey("discounts.id"), nullable=True)
     status: Mapped[str] = mapped_column(String(20), default="active")  # active | suspended
     logo: Mapped[str] = mapped_column(Text, default="")  # data URL, set by the school admin
+    is_demo: Mapped[bool] = mapped_column(Boolean, default=False)  # the one demo school (EDUVERSE_DEMO=1); Reset demo wipes what its people made
     rules: Mapped[dict] = mapped_column(JSON, default=dict)  # allowed depths, exam windows
     kind: Mapped[str] = mapped_column(String(20), default="school")  # school | college | coaching | other (B2B buyer type)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
@@ -579,6 +580,9 @@ class ChapterQuestion(Base):
     figure: Mapped[dict] = mapped_column(JSON, default=dict)             # {"image", "number", "caption"} for figure questions
     status: Mapped[str] = mapped_column(String(12), default="draft", index=True)   # draft | approved | rejected
     origin: Mapped[str] = mapped_column(String(10), default="rules")     # rules | ai | human
+    option_feedback: Mapped[dict] = mapped_column(JSON, default=dict)    # option key -> why that choice is wrong, shown with no AI call
+    fixed_set: Mapped[str] = mapped_column(String(20), default="", index=True)  # "demo": the fixed demo test, asked in `fixed_order`
+    fixed_order: Mapped[int] = mapped_column(Integer, default=0)
     reviewed_by: Mapped[str] = mapped_column(String(200), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
 
@@ -638,6 +642,7 @@ class Note(Base):
     audio_key: Mapped[str] = mapped_column(String(300), default="")
     audio_type: Mapped[str] = mapped_column(String(40), default="")
     audio_secs: Mapped[int] = mapped_column(Integer, default=0)
+    video: Mapped[dict] = mapped_column(JSON, default=dict)           # the video playing when it was written: {id, list, title}
     transcript: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now, index=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=now, onupdate=now)
@@ -738,3 +743,8 @@ def _scrub_question(mapper, connection, q):
         clean_v = _no_nul(v)
         if clean_v != v:
             setattr(q, f, clean_v)
+
+
+# Knowledge Universe tables live in their own module; imported here so create_all sees them.
+from .models_universe import *  # noqa: E402,F401,F403
+from .models_board import *  # noqa: E402,F401,F403

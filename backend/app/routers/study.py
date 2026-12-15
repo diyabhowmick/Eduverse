@@ -74,7 +74,7 @@ def _topic_titles(db, keys) -> dict:
 def note_out(n: Note, titles=None):
     return {"id": n.id, "kind": n.kind, "book_id": n.book_id, "book": (titles or {}).get(n.book_id, ""), "chapter": n.chapter, "section": n.section,
             "block_id": n.block_id, "quote": n.quote, "body": n.body, "color": n.color, "tags": n.tags or [], "audio": bool(n.audio_key),
-            "audio_secs": n.audio_secs, "transcript": n.transcript, "created_at": n.created_at, "updated_at": n.updated_at}
+            "audio_secs": n.audio_secs, "transcript": n.transcript, "video": n.video or {}, "created_at": n.created_at, "updated_at": n.updated_at}
 
 
 class NoteIn(BaseModel):
@@ -87,6 +87,7 @@ class NoteIn(BaseModel):
     body: str = Field("", max_length=8000)
     color: str = "yellow"
     tags: list[str] = []
+    video: dict | None = None       # the YouTube video playing when it was written (notes beside a video, v69)
 
 
 def _clean_tags(tags):
@@ -100,7 +101,7 @@ def _clean_tags(tags):
 
 @router.get("/notes")
 def list_notes(book_id: int | None = None, chapter: int | None = None, section: str | None = None, kind: str = "", tag: str = "", q: str = "",
-               since: str = "", until: str = "", limit: int = 300, db: Session = Depends(get_db), me=Depends(student)):
+               since: str = "", until: str = "", limit: int = 300, db: Session = Depends(get_db), me=Depends(student), video_id: str = ""):
     # scope: the dates and the search. The counts (kinds, books, topics) are over the scope, whatever kind, book, topic or
     # tag is picked, so picking one does not zero the others.
     scope = db.query(Note).filter(Note.user_id == me.id, *_window(Note.created_at, since, until))
@@ -116,6 +117,8 @@ def list_notes(book_id: int | None = None, chapter: int | None = None, section: 
     want = tag.lower().lstrip("#")
     if tag:
         rows = [n for n in rows if want in (n.tags or [])]
+    if video_id:
+        rows = [n for n in rows if (n.video or {}).get("id") == video_id or (n.video or {}).get("list") == video_id]
     titles = _book_titles(db, {n.book_id for n in rows})
     tags = sorted({t for (ts,) in db.query(Note.tags).filter(Note.user_id == me.id) for t in (ts or [])})
     carded = {r for (r,) in db.query(ReviewCard.ref_id).filter(ReviewCard.user_id == me.id, ReviewCard.kind == "note")}
@@ -148,6 +151,9 @@ def add_note(body: NoteIn, db: Session = Depends(get_db), me=Depends(student)):
     _owned_book(db, me, body.book_id)
     n = Note(user_id=me.id, kind=body.kind, book_id=body.book_id, chapter=body.chapter, section=body.section, block_id=body.block_id,
              quote=body.quote.strip(), body=body.body.strip(), color=body.color if body.color in COLORS else "yellow", tags=_clean_tags(body.tags))
+    if body.video:
+        from .. import videos as V
+        n.video = V.clean_video(body.video)
     db.add(n); db.commit()
     return note_out(n)
 
@@ -156,6 +162,7 @@ class NotePatch(BaseModel):
     body: str | None = Field(None, max_length=8000)
     color: str | None = None
     tags: list[str] | None = None
+    place: dict | None = None       # move it: {book_id, chapter, section} (the Studying picker beside a video)
 
 
 def _mine(db, me, nid) -> Note:
@@ -171,6 +178,12 @@ def edit_note(nid: int, body: NotePatch, db: Session = Depends(get_db), me=Depen
     if body.body is not None: n.body = body.body.strip()
     if body.color in COLORS: n.color = body.color
     if body.tags is not None: n.tags = _clean_tags(body.tags)
+    if body.place is not None:
+        bid = body.place.get("book_id") or None
+        _owned_book(db, me, bid)
+        n.book_id = bid
+        n.chapter = body.place.get("chapter") if bid else None
+        n.section = str(body.place.get("section") or "")[:80] if bid else ""
     db.commit()
     return note_out(n)
 
@@ -481,7 +494,8 @@ def chapter_view(book_id: int, chapter: int, db: Session = Depends(get_db), me=D
 def due(db: Session = Depends(get_db), me=Depends(student)):
     """Asked by the student shell on every page change: the menu's count of cards due, and the topbar's status."""
     from .student import topbar_status
-    return {**summary(db, me.id), **topbar_status(db, me)}
+    from ..videos import school_rule
+    return {**summary(db, me.id), **topbar_status(db, me), "videos": bool(school_rule(db, me).get("enabled", True))}
 
 
 def summary(db, uid, groups=False, *, first=0) -> dict:
@@ -525,3 +539,28 @@ def due_groups(cards, top=4) -> list:
         x["count"] += 1
         x["lapses"] += c.lapses or 0
     return sorted(g.values(), key=lambda x: (-x["count"], -x["lapses"], x["where"]))[:top]
+
+
+@router.get("/places")
+def study_places(db: Session = Depends(get_db), me=Depends(student)):
+    """Books, units and topics the learner can file a note under (the Studying picker beside a video), and where they
+    are now: the last place they read."""
+    from .student import owned_ids
+    from ..models import StudentProgress
+    from .. import content as C
+    out, ids = [], owned_ids(db, me)
+    for b in db.query(Book).filter(Book.id.in_(list(ids) or [0])).order_by(Book.title):
+        if not C.serving(b) or b.track == "exam" or not C.reader_key(b):
+            continue
+        try:
+            chs = C.load_ro(b, C.reader_key(b)).get("chapters", [])
+        except Exception:
+            continue
+        out.append({"book_id": b.id, "title": b.title, "chapters": [
+            {"number": c["number"], "title": c.get("title", ""), "sections": [{"id": s["id"], "title": ((s.get("number") or "") + " " + (s.get("title") or "")).strip()}
+                                                                          for s in c.get("sections", [])]} for c in chs if c.get("number")]})
+    last = (db.query(StudentProgress).filter(StudentProgress.user_id == me.id, StudentProgress.book_id.in_([x["book_id"] for x in out] or [0]))
+            .order_by(StudentProgress.last_read.desc()).first())
+    here = {"book_id": last.book_id, "chapter": (last.position or {}).get("chapter"), "section": (last.position or {}).get("section") or ""} if last else (
+        {"book_id": out[0]["book_id"], "chapter": out[0]["chapters"][0]["number"] if out[0]["chapters"] else None, "section": ""} if out else None)
+    return {"books": out, "here": here}

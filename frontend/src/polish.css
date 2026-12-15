@@ -311,9 +311,9 @@ body{
 .bk-right,.bk-leaf,.bk-cover{position:absolute;left:50%;top:0;width:var(--w);height:var(--h);transform-style:preserve-3d;transform-origin:left center}
 .bk-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .bk-face.back{transform:rotateY(180deg)}
-.bk-sheet{position:absolute;inset:0;padding:24px 22px;display:flex;flex-direction:column;gap:11px;color:#2A2D33;background:linear-gradient(90deg,#E6E0D2 0%,#F6F2E8 8%,#FBF8F1 100%)}
-.bk-sheet.l{background:linear-gradient(270deg,#E6E0D2 0%,#F6F2E8 8%,#FBF8F1 100%);border-radius:4px 0 0 4px}
-.bk-right .bk-sheet{border-radius:0 4px 4px 0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.04),6px 0 0 -2px #E2DCCD,10px 1px 0 -4px #D6CFBE}
+.bk-sheet{position:absolute;inset:0;padding:24px 22px;display:flex;flex-direction:column;gap:11px;color:#2A2D33;background:linear-gradient(90deg,#DFE0E2 0%,#F1F2F4 8%,#F7F8FA 100%)}
+.bk-sheet.l{background:linear-gradient(270deg,#DFE0E2 0%,#F1F2F4 8%,#F7F8FA 100%);border-radius:4px 0 0 4px}
+.bk-right .bk-sheet{border-radius:0 4px 4px 0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.04),6px 0 0 -2px #DBDCDE,10px 1px 0 -4px #CECFD1}
 .bk-copy{display:flex;flex-direction:column;gap:9px;animation:bk-in .7s ease .5s both}
 .bk-copy.first{animation-delay:var(--first)}
 .bk-copy small{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#9A3A40;font-weight:650}
@@ -325,7 +325,7 @@ body{
 .bk-copy mark .tap{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:2px solid rgba(var(--red-rgb,224,33,47),0.55);border:2px solid color-mix(in srgb,var(--red) 55%,transparent);opacity:0;animation:bk-tap 1s ease-out 1.25s both}
 .bk-copy.first mark .tap{animation-delay:calc(var(--first) + .75s)}
 .bk-formula{font-size:14px;color:#16181D;padding:6px 0 2px}
-.bk-fig-box{height:96px;border:1px solid rgba(40,44,52,.13);border-radius:6px;background:#FFFDF8;display:grid;place-items:center;padding:8px}
+.bk-fig-box{height:96px;border:1px solid rgba(40,44,52,.13);border-radius:6px;background:#FCFDFF;display:grid;place-items:center;padding:8px}
 .bk-fig-box svg{width:100%;height:100%;fill:none;stroke:#2A2D33;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .bk-fig-box svg rect{fill:rgba(var(--red-rgb,224,33,47),0.16);fill:color-mix(in srgb,var(--red) 16%,transparent)}
 .bk-fig-box svg .ground{stroke:rgba(40,44,52,.35)}
@@ -379,11 +379,11 @@ body{
 .book{animation:bk-bob 9s ease-in-out infinite}
 @keyframes bk-bob{0%,100%{transform:translateX(-60px) translateY(0) rotateX(9deg) rotateZ(-2.5deg)}50%{transform:translateX(-60px) translateY(-6px) rotateX(9deg) rotateZ(-2.2deg)}}
 
-.bk-sheet{background-image:linear-gradient(90deg,rgba(0,0,0,.07) 0%,rgba(0,0,0,0) 10%),linear-gradient(90deg,#ECE6D8 0%,#F8F4EA 7%,#FCF9F2 100%)}
-.bk-sheet.l{background-image:linear-gradient(270deg,rgba(0,0,0,.09) 0%,rgba(0,0,0,0) 11%),linear-gradient(270deg,#ECE6D8 0%,#F8F4EA 7%,#FCF9F2 100%)}
+.bk-sheet{background-image:linear-gradient(90deg,rgba(0,0,0,.07) 0%,rgba(0,0,0,0) 10%),linear-gradient(90deg,#E5E6E8 0%,#F3F4F6 7%,#F8F9FB 100%)}
+.bk-sheet.l{background-image:linear-gradient(270deg,rgba(0,0,0,.09) 0%,rgba(0,0,0,0) 11%),linear-gradient(270deg,#E5E6E8 0%,#F3F4F6 7%,#F8F9FB 100%)}
 .bk-stack{position:absolute;left:0;top:0;width:var(--w);height:var(--h);border-radius:4px 0 0 4px;transform:translateZ(-1px);
-  box-shadow:-3px 1px 0 0 #E8E2D3,-5px 2px 0 0 #DCD5C4,-7px 3px 0 0 #E5DFCF,-9px 4px 0 0 #D2CAB7,-11px 6px 0 0 #2A2E36}
-.bk-right .bk-sheet{box-shadow:inset 0 0 0 1px rgba(0,0,0,.04),3px 1px 0 0 #E8E2D3,5px 2px 0 0 #DCD5C4,7px 3px 0 0 #E5DFCF,9px 4px 0 0 #D2CAB7,11px 6px 0 0 #2A2E36}
+  box-shadow:-3px 1px 0 0 #E1E2E4,-5px 2px 0 0 #D4D5D7,-7px 3px 0 0 #DEDFE1,-9px 4px 0 0 #C9CACC,-11px 6px 0 0 #2A2E36}
+.bk-right .bk-sheet{box-shadow:inset 0 0 0 1px rgba(0,0,0,.04),3px 1px 0 0 #E1E2E4,5px 2px 0 0 #D4D5D7,7px 3px 0 0 #DEDFE1,9px 4px 0 0 #C9CACC,11px 6px 0 0 #2A2E36}
 
 .bk-float{position:absolute;color:#fff;opacity:.09;filter:blur(.6px);font-family:'Source Serif 4',Georgia,serif;white-space:nowrap;pointer-events:none;z-index:-1;
   animation:bk-drift 22s ease-in-out infinite}
@@ -532,7 +532,7 @@ body{
 
 /* the hero leads: one step below the cards (#EDE4D4 under the #F4EFE6 cards; in dark --panel, a step off the cards
    the other way), and the page's one red button */
-.home .home-cont.card{background:#EDE4D4;box-shadow:none}
+.home .home-cont.card{background:#E4E5E7;box-shadow:none}
 [data-theme=dark] .home .home-cont.card{background:var(--panel)}
 .home .home-cont .k{color:var(--ink-2)}
 /* the student portal's primary buttons are ink (student.css: red means progress); this one is the exception, the red

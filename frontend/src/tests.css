@@ -91,3 +91,18 @@ em.why.reading{background:var(--info-soft);color:var(--info-ink)}
 .ct-read{margin-left:auto;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;cursor:pointer;color:var(--ink-2)}
 .ct-read:hover{border-color:var(--red);color:var(--red)}
 .ct-read svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+/* v69: Eddy: why this went wrong (per-option reasons from the reviewer, then a live chat about one question) */
+.ww .card-h h3{display:flex;align-items:center;gap:8px}
+.ww-q{padding:14px 0;border-top:1px solid var(--line)}
+.ww-q:first-child{border-top:0;padding-top:0}
+.ww-ans{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.ww-ans span{padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.ww-ans .bad{background:rgba(224,33,47,.1);color:var(--red)}
+.ww-ans .good{background:rgba(22,163,74,.12);color:#15803d}
+.ww-why{margin:8px 0;padding:10px 12px;border-left:3px solid var(--red);background:var(--panel2,rgba(0,0,0,.03));border-radius:6px;line-height:1.5}
+.ww-chat{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.ww-msg{max-width:88%;padding:9px 12px;border-radius:12px;line-height:1.5;font-size:14px}
+.ww-msg.me{align-self:flex-end;background:var(--red);color:#fff}
+.ww-msg.eddy{align-self:flex-start;background:var(--panel2,rgba(0,0,0,.05))}
+.ww-msg.err{border:1px solid var(--red);color:var(--red);background:transparent}

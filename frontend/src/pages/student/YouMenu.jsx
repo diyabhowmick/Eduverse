@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api, auth } from '../../api'
 import { Sheet, Icon, ask } from '../../ui'
 import { MyAvatar } from '../../avatars'
@@ -8,6 +8,15 @@ import { MyAvatar } from '../../avatars'
 // page; they used to sit inside Home's study-goal sheet, a mis-tap away from "Minutes of study a day".
 export default function YouMenu({ onClose, onAvatar, onSignOut }) {
   const user = auth.user(); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState('')
+  const [demo, setDemo] = useState(false)
+  useEffect(() => { api('/api/demo/status').then(s => setDemo(!!s.is_demo_student)).catch(() => {}) }, [])
+  // Demo mode only: put the demo account back as it was seeded (EDUVERSE_DEMO=1)
+  async function resetDemo() {
+    if (!(await ask('Put the demo account back to its starting state? Everything done in it since the last reset is removed.', { title: 'Reset demo', yes: 'Reset demo', no: 'Cancel', danger: true }))) return
+    setBusy('demo'); setMsg('')
+    try { await api('/api/demo/reset', { method: 'POST' }); try { Object.keys(localStorage).filter(k => k.startsWith('ev_test_') || k.startsWith('ev:uv:seen')).forEach(k => localStorage.removeItem(k)) } catch { /* */ } location.assign('/student') }
+    catch (e) { setMsg(e.message); setBusy('') }
+  }
   async function download() {
     setBusy('data'); setMsg('')
     try {
@@ -32,6 +41,8 @@ export default function YouMenu({ onClose, onAvatar, onSignOut }) {
       <button type="button" onClick={download} disabled={!!busy}><Icon n="download" /><span>Download my data<small>A copy of everything EduVerse keeps about you</small></span></button>
       <button type="button" onClick={remove} disabled={!!busy}><Icon n="trash" /><span>Delete my account<small>Ask EduVerse to delete your account and study data</small></span></button>
       {msg && <div className="you-msg" role="status">{msg}</div>}
+      {demo && <><div className="grp">Demo</div>
+        <button type="button" onClick={resetDemo} disabled={!!busy}><Icon n="repeat" /><span>Reset demo<small>Back to the starting state, ready to show again</small></span></button></>}
       <div className="grp">Account</div>
       <button type="button" onClick={onSignOut}><Icon n="out" /><span>Sign out</span></button>
     </div>

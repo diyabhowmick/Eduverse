@@ -103,16 +103,16 @@ import os as _os, threading as _th
 _SLOTS = _th.BoundedSemaphore(int(_os.getenv("AI_CONCURRENCY", "8")))
 
 
-def generate(db, prompt: str, *, kind: str, user_id=None, book_id=None, term="", where="") -> tuple[str, str]:
+def generate(db, prompt: str, *, kind: str, user_id=None, book_id=None, term="", where="", timeout: int | None = None) -> tuple[str, str]:
     if not _SLOTS.acquire(timeout=float(_os.getenv("AI_WAIT_SECONDS", "20"))):
         raise HTTPException(503, "Lots of students are asking right now. Try again in a few seconds.")
     try:
-        return _generate(db, prompt, kind=kind, user_id=user_id, book_id=book_id, term=term, where=where)
+        return _generate(db, prompt, kind=kind, user_id=user_id, book_id=book_id, term=term, where=where, timeout=timeout)
     finally:
         _SLOTS.release()
 
 
-def _generate(db, prompt: str, *, kind: str, user_id=None, book_id=None, term="", where="") -> tuple[str, str]:
+def _generate(db, prompt: str, *, kind: str, user_id=None, book_id=None, term="", where="", timeout: int | None = None) -> tuple[str, str]:
     left = budget_left(db)
     if left is not None and left <= 0:
         raise HTTPException(503, "This month's AI budget is used up. Saved explanations still work; new ones return next month.")
@@ -127,7 +127,7 @@ def _generate(db, prompt: str, *, kind: str, user_id=None, book_id=None, term=""
     else:
         from .llm_client import call
         try:
-            text = call(provider, pv["model"], prompt, base_url=pv.get("base_url"), api_key=pv.get("api_key") or None, timeout=int(_os.getenv("AI_TIMEOUT", "90")), usage=usage)
+            text = call(provider, pv["model"], prompt, base_url=pv.get("base_url"), api_key=pv.get("api_key") or None, timeout=timeout or int(_os.getenv("AI_TIMEOUT", "90")), usage=usage)
         except Exception as e:
             import logging
             logging.getLogger("eduverse.ai").warning("AI %s did not answer for %s: %s", provider, term, str(e)[:300])

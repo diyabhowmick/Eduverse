@@ -58,7 +58,7 @@ export default function ChapterTest() {
   if (!go) return (
     <div className="page"><div className="ct-intro card">
       <div className="ct-eddie"><EddieBot size={96} jet={false} mood="happy" talking={talking} /></div>
-      <div className="k">{daily ? "Eddie's Daily 5" : t.level === 'retry' ? 'Try again' : t.level === 'quick' ? 'Quick check' : 'Chapter test'}</div>
+      <div className="k">{daily ? "Eddie's Daily 5" : t.level === 'retry' ? 'Try again' : t.level === 'quick' ? 'Quick check' : t.level === 'demo' ? 'Unit test' : 'Chapter test'}</div>
       <h1>{daily ? `Good ${new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}! Ready for today's five?` : where}</h1>
       <p className="ct-say">{intro}</p>
       <div className="ct-facts"><span><Icon n="check" s={16} />{plural(n, 'question')}</span><span><Icon n="clock" s={16} />No time limit</span><span><Icon n="book" s={16} />{t.book_title}</span></div>
@@ -71,7 +71,7 @@ export default function ChapterTest() {
   return (
     <div className="page ct">
       <div className="ct-top">
-        <div><div className="k">{daily ? "Eddie's Daily 5" : t.level === 'retry' ? 'Try again' : t.level === 'quick' ? 'Quick check' : 'Chapter test'}</div><b>{where}</b></div>
+        <div><div className="k">{daily ? "Eddie's Daily 5" : t.level === 'retry' ? 'Try again' : t.level === 'quick' ? 'Quick check' : t.level === 'demo' ? 'Unit test' : 'Chapter test'}</div><b>{where}</b></div>
         <div className="ct-meta"><span><Icon n="clock" s={15} />{mmss(secs)}</span><span>{answered} of {n} answered</span>
           <span className={'ct-mini' + (talking ? ' talking' : '')} title="Eddie is with you"><EddieBot size={30} jet={false} talking={talking} /></span></div>
       </div>

@@ -196,7 +196,7 @@ body[data-immersive] .main{padding-bottom:0}
 /* ---- reader comfort ------------------------------------------------ */
 .spage{--rs:17.5px;--rl:1.8}
 .spage p,.spage li{font-size:var(--rs)!important;line-height:var(--rl)!important}
-.spage.warm{background:#FBF6EC}.spage.warm .inner{color:#2B2620}
+.spage.warm{background:#F5F6F8}.spage.warm .inner{color:#262729}
 .spage.night{background:#121417;color:#D9DCE2}
 .spage.night .kw{background:#3A2E14;color:#FF8A91}
 .spage.night .box,.spage.night .eq{background:#1A1D22;border-color:#2C3038}
@@ -206,12 +206,12 @@ body[data-immersive] .main{padding-bottom:0}
    theme's. The --primary-* tokens too: the student portal's primary button reads them, and they also resolve on the
    root. The values are the themes' own, so light + Warm and dark + Night are unchanged. color-scheme does the same
    for the native controls (the unit list's options). */
-.spage.warm{color-scheme:light;color:#2B2620;--bg:#FFFFFF;--control:#FFFFFF;--panel:#E8E0D0;--line:#DCD3C1;--line-2:#CEC4B0;--ink:#1A1714;--ink-2:#55504A;--ink-3:#67615A;
+.spage.warm{color-scheme:light;color:#262729;--bg:#FFFFFF;--control:#FFFFFF;--panel:#E0E1E3;--line:#D3D4D6;--line-2:#C4C5C7;--ink:#161719;--ink-2:#505153;--ink-3:#616264;
   --red:#9E1B20;--red-ink:#7A1016;--red-soft:#FDECEE;--red-rgb:158,27,32;--on-red:#FFFFFF;
-  --primary-bg:#1A1714;--primary-edge:#1A1714;--primary-ink:#FFFFFF;--primary-hover:#55504A}
-.spage.night{color-scheme:dark;--bg:#221E18;--control:#221E18;--panel:#2B261F;--line:rgba(255,255,255,.07);--line-2:rgba(255,255,255,.12);--ink:#F5F1EA;--ink-2:#C6BDAF;--ink-3:#A79E92;
-  --red:#E0605A;--red-ink:#F2A09B;--red-soft:#3A1C19;--red-rgb:224,96,90;--on-red:#1A1410;
-  --primary-bg:#F5F1EA;--primary-edge:#F5F1EA;--primary-ink:#221E18;--primary-hover:#C6BDAF}
+  --primary-bg:#161719;--primary-edge:#161719;--primary-ink:#FFFFFF;--primary-hover:#505153}
+.spage.night{color-scheme:dark;--bg:#1E1F21;--control:#1E1F21;--panel:#262729;--line:rgba(255,255,255,.07);--line-2:rgba(255,255,255,.12);--ink:#F0F1F3;--ink-2:#BDBEC0;--ink-3:#9E9FA1;
+  --red:#E0605A;--red-ink:#F2A09B;--red-soft:#3A1C19;--red-rgb:224,96,90;--on-red:#141517;
+  --primary-bg:#F0F1F3;--primary-edge:#F0F1F3;--primary-ink:#1E1F21;--primary-hover:#BDBEC0}
 .spage.warm .hl-yellow{background:#FFF1B8}.spage.warm .hl-red{background:#FFE0E3}.spage.warm .hl-green{background:#DDF5E8}.spage.warm .hl-blue{background:#E2EBFF}
 /* The key words too. The dark app's word rules (motion.css) are written for a dark page: on Warm paper the tapped word
    turned the dark theme's pink on cream (1.72:1). Warm paper takes the light theme's words whatever the app's theme.

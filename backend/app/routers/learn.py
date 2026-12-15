@@ -107,6 +107,9 @@ def _links(db, e: Explanation | None) -> list[dict]:
 def _out(db, e: Explanation | None, me, credits: Credits, *, text=None, level=None, cached=False, live=False, term="", bridge="", **extra):
     mine = db.query(ExplanationVote).filter(ExplanationVote.explanation_id == e.id, ExplanationVote.user_id == me.id).order_by(ExplanationVote.id.desc()).first() if e else None
     lv = e.level if e else level
+    if me.role == "student" and "map_line" not in extra and (term or (e and e.term)) and (not e or e.scope == "book"):
+        from .. import universe as U       # the shared explanation stays shared; this line is the learner's own
+        extra["map_line"] = U.safe(U.bridge_line, db, me.id, (e.term if e else term)) or ""
     return {"id": e.id if e else None, "text": e.text if e else text, "level": lv, "style": e.style if e else "",
             "term": e.term if e else term, "cached": cached, "live": live, "final": bool(e and e.status == "final"),
             "vote": mine.value if mine and mine.value != "report" else "", "credits_left": credits.left(), "free_deeper": lv < 2,
@@ -160,6 +163,10 @@ def explain(body: ExplainIn, db: Session = Depends(get_db), me=Depends(current_u
             book = _book_for(db, me, body.book_id)
         else:
             raise HTTPException(422, "scope must be book or question")
+    if me.role == "student" and scope == "book" and not parent and body.term.strip():
+        from .. import universe as U
+        U.safe(U.on_explain, db, me.id, book.id, body.term)   # opening an explanation is weak evidence for the star it names
+        db.commit()
     who = _who(scope, book)
     level = parent.level + 1 if parent else 1
 
@@ -307,10 +314,10 @@ def _doubt(db, me, credits, ai, book, scope, root, parent, doubt, who):
 
     credits.check()
     if ex and es >= lo:
-        text, model = X.generate(db, X.bridge_prompt(ex, doubt, who), kind="doubt", user_id=me.id, book_id=book.id, term=doubt[:200], where=where)
+        text, model = X.generate(db, X.bridge_prompt(ex, doubt, who) + "\nWhat the student already knows: " + _map_ctx(db, me, root.term or ""), kind="doubt", user_id=me.id, book_id=book.id, term=doubt[:200], where=where)
         kind, target = "bridge", ex
     else:
-        text, model = X.generate(db, X.doubt_prompt(root, parent, doubt, who), kind="explain_deep", user_id=me.id, book_id=book.id, term=doubt[:200], where=where)
+        text, model = X.generate(db, X.doubt_prompt(root, parent, doubt, who) + "\nWhat the student already knows: " + _map_ctx(db, me, root.term or ""), kind="explain_deep", user_id=me.id, book_id=book.id, term=doubt[:200], where=where)
         kind, target = "full", None
     credits.spend(book.id, text)
     if H.unsafe(text):
@@ -844,6 +851,13 @@ class BuddyIn(BaseModel):
     history: list[dict] = []   # the last few turns, [{"who": "me"|"eddie", "text": ...}]
 
 
+def _map_ctx(db, me, term: str = "") -> str:
+    if me.role != "student":
+        return "not a student"
+    from .. import universe as U
+    return U.safe(U.context_for_term, db, me.id, term, me) or "nothing yet"
+
+
 @router.post("/buddy")
 def buddy(body: BuddyIn, db: Session = Depends(get_db), me=Depends(current_user)):
     q = body.question.strip()[:400]
@@ -857,10 +871,11 @@ def buddy(body: BuddyIn, db: Session = Depends(get_db), me=Depends(current_user)
     turns = "\n".join(f"{'Student' if t.get('who') == 'me' else 'Eddie'}: {str(t.get('text', ''))[:300]}" for t in body.history[-6:])
     prompt = f"""You are Eddie, a cheerful little robot study buddy inside EduVerse, talking out loud with a school student.
 What you know about them and what is on their screen: {body.context[:3600]}
+Their knowledge map: {_map_ctx(db, me)}
 {('Conversation so far:' + chr(10) + turns) if turns else ''}
 Student: {q}
 
-Reply as Eddie in under 90 words, warm and encouraging, like a friendly older sibling who is good at studies.
+Use their knowledge map: build on what they already understand, and if something they ask about is fading, suggest a quick review. Never say you read a map.\nReply as Eddie in under 90 words, warm and encouraging, like a friendly older sibling who is good at studies.
 Your reply is read aloud, so write plain spoken sentences: no lists, no markdown, no LaTeX, no emojis; say maths in words (\"x squared plus one\").
 If they ask about \"this part\" or \"this unit\", use the text on their screen. You know each figure through its written description: explain it as if pointing at it (\"the dotted line in the middle is the normal\"), but only mention parts, labels and values the description gives. If it is a study doubt, explain it simply with one everyday example. If it is about what to study, use their plan above.
 If it is not about studies, answer kindly in a line and steer back to learning. Never invent marks, dates or facts about the student."""

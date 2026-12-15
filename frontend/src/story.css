@@ -148,7 +148,7 @@
 /* review: every rule under .sc-review. The scene borrows the reviewer workspace's class names (.rv-eq, .rv-orig), and this
    file stays loaded after sign-in, so unscoped it turned the workspace's equations white and padded its original page */
 .sc-review{left:46px;right:46px;top:20px;bottom:20px;display:grid;grid-template-columns:230px 1fr;gap:16px}
-.sc-review .rv-orig{background:#E9E4D7;border-color:#D6CFBE;color:#3A3E46;padding:14px;display:grid;gap:8px;align-content:start}
+.sc-review .rv-orig{background:#E3E4E6;border-color:#CECFD1;color:#3A3E46;padding:14px;display:grid;gap:8px;align-content:start}
 .sc-review .rv-orig i{display:block;height:7px;border-radius:3px;background:rgba(40,44,52,.22)}.sc-review .rv-orig i.s{width:65%}
 .sc-review .rv-fig{height:70px;border-radius:6px;border:1.5px dashed rgba(40,44,52,.3);margin:4px 0}
 .sc-review .rv-k{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:#8D93A1}

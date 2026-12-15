@@ -23,8 +23,8 @@ export function TestBooks() {
 
 function Editor({ q, chapter, bid, onClose, onSaved }) {
   const isNew = !q
-  const [f, setF] = useState(() => q ? { text: q.text, options: q.options.length ? q.options : [], answer: q.answer, explanation: q.explanation, level: q.level, qtype: q.qtype }
-    : { text: '', options: ['a', 'b', 'c', 'd'].map(k => ({ key: k, text: '' })), answer: 'a', explanation: '', level: 'medium', qtype: 'mcq' })
+  const [f, setF] = useState(() => q ? { text: q.text, options: q.options.length ? q.options : [], answer: q.answer, explanation: q.explanation, level: q.level, qtype: q.qtype, option_feedback: q.option_feedback || {} }
+    : { text: '', options: ['a', 'b', 'c', 'd'].map(k => ({ key: k, text: '' })), answer: 'a', explanation: '', level: 'medium', qtype: 'mcq', option_feedback: {} })
   const [err, setErr] = useState('')
   const choose = f.qtype !== 'fill'
   async function save() {
@@ -44,6 +44,11 @@ function Editor({ q, chapter, bid, onClose, onSaved }) {
       <input type="radio" name="ans" checked={f.answer === o.key} onChange={() => setF({ ...f, answer: o.key })} aria-label={'Option ' + o.key + ' is right'} />
       <input className="input" value={o.text} onChange={e => setF({ ...f, options: f.options.map((x, j) => j === i ? { ...x, text: e.target.value } : x) })} /></div>)}</Field>
       : <Field label="Answer" hint="Several accepted answers? Separate them with |"><input className="input" value={f.answer} onChange={e => setF({ ...f, answer: e.target.value })} /></Field>}
+    {choose && f.options.some(o => o.key !== f.answer && o.text.trim()) && <Field label="Why each wrong option is wrong" hint="Shown at once on the result page to a student who picked it, with no AI call">
+      {f.options.filter(o => o.key !== f.answer && o.text.trim()).map(o => <div key={o.key} style={{ marginBottom: 6 }}>
+        <div className="muted" style={{ fontSize: 12, marginBottom: 2 }}>{o.key.toUpperCase()}. {o.text}</div>
+        <textarea className="input" rows={2} maxLength={600} value={(f.option_feedback || {})[o.key] || ''} placeholder="The thinking behind this choice, and what is wrong with it"
+          onChange={e => setF({ ...f, option_feedback: { ...(f.option_feedback || {}), [o.key]: e.target.value } })} /></div>)}</Field>}
     <Field label="Why it is right" hint="Eddie uses this when he teaches a student who got it wrong"><textarea className="input" rows={2} value={f.explanation} onChange={e => setF({ ...f, explanation: e.target.value })} /></Field>
     <Field label="Level"><div className="chips">{Object.entries(LEVEL).map(([k, l]) => <button key={k} type="button" className={'chip' + (f.level === k ? ' on' : '')} onClick={() => setF({ ...f, level: k })}>{l}</button>)}</div></Field>
   </Modal>
@@ -59,7 +64,7 @@ function QCard({ q, n, bid, onChange, onEdit }) {
       <span style={{ marginLeft: 'auto' }}>{q.status === 'approved' ? <Tag s="live">Approved</Tag> : <Tag s="processing">Waiting</Tag>}</span></div>
     {q.figure?.image && <BookImg className="tq-fig" src={`/api/content/${bid}/${q.figure.image}`} alt={q.figure.caption || ''} />}
     <div className="tq-t">{q.text}</div>
-    {q.options.length > 0 ? <ol className="tq-o">{q.options.map(o => <li key={o.key} className={o.key === q.answer ? 'right' : ''}><span>{o.key}</span>{o.text}</li>)}</ol>
+    {q.options.length > 0 ? <ol className="tq-o">{q.options.map(o => <li key={o.key} className={o.key === q.answer ? 'right' : ''}><span>{o.key}</span>{o.text}{q.option_feedback?.[o.key] && <small className="muted" style={{ display: 'block' }}>Why not: {q.option_feedback[o.key]}</small>}</li>)}</ol>
       : <div className="tq-a">Answer: <b>{q.answer.split('|').join(' or ')}</b></div>}
     {q.source && <div className="tq-src"><b>From the book:</b> {q.source}</div>}
     <div className="tq-acts">

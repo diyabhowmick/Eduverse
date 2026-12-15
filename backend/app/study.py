@@ -78,6 +78,9 @@ def record(db, uid: int, qsource: str, q, given: str, ok, *, book_id=None, origi
             m.status, m.not_sure = "cleared", False
             for c in db.query(ReviewCard).filter_by(user_id=uid, kind="mistake", ref_id=m.id):
                 c.status = "done"
+    # the Knowledge Universe: a checked answer is assessment evidence for the stars its section teaches
+    from . import universe as U
+    U.safe(U.on_answer, db, uid, qsource, q, ok if not not_sure else (False if ok is False else None), origin)
     return m
 
 

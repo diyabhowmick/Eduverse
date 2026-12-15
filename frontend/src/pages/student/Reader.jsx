@@ -1,9 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import katex from 'katex'
+import 'katex/contrib/mhchem'
 import 'katex/dist/katex.min.css'
 import { api } from '../../api'
 import ExplainPanel from '../../ExplainPanel'
+import WordPop from './WordPop'
+import Sketch from '../../Sketch'
 import ReaderEddie from '../../ReaderEddie'
 import { EddieBot } from '../../Eddie'
 import { Sheet, Icon, useNarrow, useToast, MathText, BookImg } from '../../ui'
@@ -11,6 +14,7 @@ import { NoteCard, Composer } from '../../Study'
 import { listShape } from '../../listlabels'
 import PageView from './PageView'
 import { KeyPoints, pointsMinutes, pointsText } from './Recap'
+import { BoardEditor, boardFor } from './Whiteboard'
 import '../../pageview.css'
 import '../../readerpanel.css'
 
@@ -63,14 +67,17 @@ function Text({ text, marks, onWord }) {
 
 function Blk({ b, bookId, onWord, onFig }) {
   const a = { 'data-sec': b.section, id: b.id }
+  const [sk, setSk] = useState(0)        // a figure being sketched in front of the student (v65)
   switch (b.type) {
     case 'heading': return b.level === 3 ? <h3 className="sec" {...a}><span className="n">{b.number}</span>{b.text}</h3> : <h2 className="sec" {...a}>{b.number && <span className="n">{b.number}</span>}{b.text}</h2>
     case 'subheading': return <p {...a}><b>{b.text}</b></p>
     case 'paragraph': return <p {...a}><Text text={b.text} marks={b.marks} onWord={onWord} />{(b.math || []).map((m, i) => <span key={i} dangerouslySetInnerHTML={{ __html: tex(m) }} />)}</p>
     case 'list': { const L = b.ordered ? 'ol' : 'ul'; const sh = listShape(b.items); return <L {...a} className={sh.own ? 'own-labels' : undefined}>{b.items.map((it, i) => <li key={i} className={sh.sub[i] ? 'sub' : undefined}><Text text={it.text} marks={it.marks} onWord={onWord} /></li>)}</L> }
     case 'equation': return <div className="eq" {...a} dangerouslySetInnerHTML={{ __html: b.latex.map(tex).join('') }} />
-    case 'figure': return <figure {...a}><BookImg src={`/api/content/${bookId}/${b.image}`} alt={b.desc?.summary || b.caption} loading="lazy" onClick={e => e.currentTarget.classList.toggle('big')} />
+    case 'figure': return <figure {...a}>{sk ? <Sketch key={sk} bookId={bookId} image={b.image} alt={b.desc?.summary || b.caption} />
+      : <BookImg src={`/api/content/${bookId}/${b.image}`} alt={b.desc?.summary || b.caption} loading="lazy" onClick={e => e.currentTarget.classList.toggle('big')} />}
       <figcaption>{b.number && <b>Figure {b.number} </b>}{b.caption}
+        <button type="button" className="fig-ask" onClick={() => setSk(n => n + 1)} title="Watch this picture being drawn, line by line"><Icon n="pen" s={15} />{sk ? 'Sketch again' : 'Sketch it'}</button>
         {onFig && <button type="button" className="fig-ask" onClick={() => onFig(b)} title="Ask Eddie about this figure"><EddieBot size={18} jet={false} />Ask Eddie</button>}</figcaption></figure>
     case 'table': return <div className="tbl" {...a}>{(b.caption || b.number) && <div className="tcap"><b>{b.label || 'Table'} {b.number}</b> {b.caption}</div>}<table><tbody>{b.rows.map((r, i) => <tr key={i}>{r.map((c, j) => i === 0 ? <th key={j}>{c}</th> : <td key={j}>{c}</td>)}</tr>)}</tbody></table></div>
     case 'marker': return null
@@ -137,10 +144,11 @@ export default function Reader() {
   const [chNo, setChNo] = useState(null); const [cur, setCur] = useState(null)
   const [figAsk, setFigAsk] = useState(null)
   const [sel, setSel] = useState(null); const [selBtn, setSelBtn] = useState(null)
+  const [pop, setPop] = useState(null)   // the word pop-up on a wide screen (v62)
   // The side panel: Explain, Notes, Saved and Mistakes for this chapter. panel is null when it is closed.
   const [panel, setPanel] = useState(null); const [mine, setMine] = useState({ notes: [], saved: [], mistakes: [] }); const [draft, setDraft] = useState(null)
   const toast = useToast()
-  const [look, setLookState] = useState(loadLook); const [lookOpen, setLookOpen] = useState(false)
+  const [look, setLookState] = useState(loadLook); const [lookOpen, setLookOpen] = useState(false); const [boardId, setBoardId] = useState(null)
   const setLook = l => { setLookState(l); localStorage.setItem('ev_reader', JSON.stringify(l)) }
   const narrow = useNarrow(1000)
   // The large view. The panel never moves in the tree — see focus.css — so ExplainPanel
@@ -239,7 +247,20 @@ export default function Reader() {
     setSelBtn(null)
   }
   // chapter: the unit the word is in, which is not the open one after "Where this comes up" has moved to another unit
-  function explain(term, paragraph, definition, figs, keyword_id, block_id, chapter = ch.number) {
+  // The reading screen: right of the book's section list, to the window's right edge, from the reader's top down.
+  const readingArea = useCallback(() => {
+    const r = readerRef.current?.getBoundingClientRect(); if (!r) return null
+    const rail = readerRef.current.querySelector('.srail')?.getBoundingClientRect()
+    const left = rail && rail.width ? rail.right : r.left, top = Math.max(0, r.top)
+    return { left, top, width: innerWidth - left, height: innerHeight - top }
+  }, [])
+  function explain(term, paragraph, definition, figs, keyword_id, block_id, chapter = ch.number, anchor = null) {
+    // A highlighted word on a wide screen opens next to the word, unless the side panel is already showing an
+    // explanation: then the panel just moves on to the new word.
+    if (anchor && !narrow && !(panel === 'explain' && sel)) {
+      setPop({ term, paragraph, definition, figs, keyword_id, block_id, chapter, anchor, key: [chapter, keyword_id, block_id, term].join('|') }); return
+    }
+    setPop(null)
     setPanel('explain'); setAllPlaces(false)
     setSel({ term, paragraph, definition, figs, keyword_id, block_id, chapter, key: [chapter, keyword_id, block_id, term].join('|') })
   }
@@ -267,7 +288,7 @@ export default function Reader() {
     document.querySelectorAll('.kw-pulse').forEach(x => x.classList.remove('kw-pulse'))
     document.querySelectorAll('.kw.sel').forEach(x => x.classList.remove('sel')); el.classList.add('sel')
     const figs = figuresFor(ch, k.key, el.closest('[data-sec]')?.dataset.sec || cur)
-    explain(k.term, el.closest('p,li')?.textContent || '', k.definition || '', figs, String(kid), el.closest('[id]')?.id || '')
+    explain(k.term, el.closest('p,li')?.textContent || '', k.definition || '', figs, String(kid), el.closest('[id]')?.id || '', ch.number, el)
   }
   // The digital block on printed page n that holds this text: gives Page view the same context the Reading view has.
   function blockFor(n, text) {
@@ -290,7 +311,7 @@ export default function Reader() {
     document.querySelectorAll('.kw.sel').forEach(x => x.classList.remove('sel')); el.classList.add('sel')
     const b = blockFor(n, k.key)
     const figs = figuresFor(ch, k.key, b?.section || cur)
-    explain(k.term, b?.tx || '', k.definition || '', figs, String(kid), b?.id || '')
+    explain(k.term, b?.tx || '', k.definition || '', figs, String(kid), b?.id || '', ch.number, el)
   }
   function onMouseUp() {
     setTimeout(() => {
@@ -418,6 +439,7 @@ export default function Reader() {
     : recaps.sections[cur] ? [{ id: cur, ...recaps.sections[cur] }] : []
   const here = hereItems.length ? { mode: pageMode ? 'page' : 'topic', page: herePage, items: hereItems } : null
   const pointsTab = bk.recaps && (here || points) ? ((here || points).mode === 'page' ? 'This page' : 'This topic') : null
+  const scribble = () => boardFor(+id, ch.number).then(setBoardId).catch(e => toast(e.message, true))
   const openPoints = () => { if (here) setPoints(here); setPanel('points') }
   const pointsSaved = !!points && mine.notes.some(n => n.body === pointsText(points))
   async function savePoints() {
@@ -467,7 +489,7 @@ export default function Reader() {
         <ExplainPanel key={sel.key} layout={focus ? 'wide' : 'side'} styles={bk.rules.allowed_depths} onSaved={loadMine} drawings={!!bk.drawings} request={{ scope: 'book', book_id: +id, chapter: sel.chapter ?? ch.number, keyword_id: sel.keyword_id || null, block_id: sel.block_id || null,
           term: sel.term, paragraph: sel.paragraph, definition: sel.definition, figures: sel.figs.filter(f => f.why !== 'section').map(f => [f.number && 'Figure ' + f.number, f.caption, f.desc?.summary].filter(Boolean).join(': ')) }} /></div>
       {sel.figs.map(f => <div className="scard" key={f.id} hidden={xpHide}><div className="h">{f.number ? 'Figure ' + f.number : 'Figure'}
-        <span className="fig-why">{f.why === 'section' ? 'printed in this section' : 'about ' + sel.term}</span></div><BookImg src={`/api/content/${id}/${f.image}`} alt="" /><div className="muted" style={{ fontSize: 13 }}>{f.caption}</div></div>)}
+        <span className="fig-why">{f.why === 'section' ? 'printed in this section' : 'about ' + sel.term}</span></div><Sketch bookId={id} image={f.image} alt={f.caption || ''} /><div className="muted" style={{ fontSize: 13 }}>{f.caption}</div></div>)}
       {places.length > 0 && <div className="scard rp-where" hidden={xpHide}><div className="h">Where this comes up<span className="fig-why">{places.length === 1 ? '1 other place' : places.length + ' other places'} in this book</span></div>
         <ul>{(allPlaces ? places : places.slice(0, 5)).map(p => <li key={p.block}><button type="button" onClick={() => jump(p)}>
           <span className="rp-at">{[p.chapter !== ch.number && p.unit, p.section && p.section.kind === 'section' && !p.section.id.endsWith('-intro') ? [p.section.number, p.section.title].filter(Boolean).join(' ') : p.section?.title].filter(Boolean).join(' · ')}</span>
@@ -514,12 +536,14 @@ export default function Reader() {
       <article className={'spage ' + look.theme} style={{ '--rs': look.size, '--rl': look.lead }} ref={pageRef} onScroll={onScroll} onMouseUp={onMouseUp}>
         <div className="rbar"><Link to="/student" className="btn ghost sm" aria-label="Back to home"><Icon n="left" s={18} /></Link>
           <select className="input" aria-label="Chapter" value={chNo} onChange={e => setChNo(+e.target.value)}>{bk.chapters.map(c => <option key={c.number} value={c.number}>{c.number ? `Unit ${c.number}: ` : ''}{c.title}</option>)}</select>
+          <button className="btn ghost sm" onClick={scribble} aria-label="Scribble on a whiteboard for this unit"><Icon n="pen" s={18} /></button>
           <button className="btn ghost sm" onClick={() => setLookOpen(true)} aria-label="Reading comfort"><Icon n="text" s={18} /></button></div>
         <div className="rtop">
           <div className="rt-where"><div className="rt-book">{bk.title}</div>
             <div className="rt-sec">{curSec?.number && <span className="n">{curSec.number}</span>}{curSec && curSec.kind === 'section' && !curSec.id.endsWith('-intro') ? curSec.title : (ch.number ? `Unit ${ch.number}: ` : '') + ch.title}</div>
             <div className="rt-meta" title={`From the start of this section to the end of the unit, at ${WPM} words a minute`}>{[where, curSec?.kind === 'section' && `about ${minsLeft} min left`].filter(Boolean).join(' · ')}</div></div>
           {here && <button type="button" className="btn sm rt-btn" onClick={openPoints}><Icon n="note" s={15} />{here.mode === 'page' ? 'Explain this page' : 'Key points of this topic'}</button>}
+          <button type="button" className="btn ghost sm rt-aa" onClick={scribble} aria-label="Scribble on a whiteboard for this unit" title="Scribble on a whiteboard for this unit"><Icon n="pen" s={17} /></button>
           {!pageMode && <button type="button" className="btn ghost sm rt-aa" onClick={() => setLookOpen(true)} aria-label="Text size and colour" title="Text size and colour">Aa</button>}
           <div className="rt-bar" aria-hidden="true"><i ref={barRef} /></div>
         </div>
@@ -530,6 +554,7 @@ export default function Reader() {
               <button type="button" className={pageMode ? 'on' : ''} onClick={() => pickView('page')} title="The printed page, exactly as in the textbook">Page view</button>
               <button type="button" className={!pageMode ? 'on' : ''} onClick={() => pickView('flow')} title="Flowing text you can resize">Reading view</button></span>}
             <button className="btn ghost sm" onClick={() => setPanel('notes')}><Icon n="note" s={16} />My notes{mine.notes.length ? ` (${mine.notes.length})` : ''}</button>
+            <button className="btn ghost sm" onClick={scribble} title="A whiteboard for this unit, for a pen tablet, stylus or mouse"><Icon n="pen" s={16} />Scribble</button>
             {!pageMode && <button className="btn ghost sm" onClick={() => setLookOpen(true)}><Icon n="text" s={16} />Text size and colour</button>}</span></div>
           {here && <div className="pp-dock"><button type="button" className="btn pp-btn" onClick={openPoints}><Icon n="note" s={17} />{here.mode === 'page' ? 'Explain this page' : 'Key points of this topic'}</button></div>}
           {pageMode ? <PageView bookId={id} layout={bk.layout} ch={ch} notes={mine.notes} onWord={onPageWord} />
@@ -565,6 +590,10 @@ export default function Reader() {
       <ReaderEddie bk={bk} ch={ch} section={ch.sections.find(s => s.id === cur)} focus={figAsk} bookId={id}
         figures={() => figuresOf(ch).filter(f => f.section === (cur || ch.sections[0]?.id))}
         sectionText={() => [...(pageRef.current?.querySelectorAll(`[data-sec="${cur || ch.sections[0]?.id}"]`) || [])].map(e => e.innerText).join(' ').replace(/\s+/g, ' ')} />
+      {pop && <WordPop pop={pop} bookId={id} area={readingArea} styles={bk.rules.allowed_depths} drawings={!!bk.drawings} onSaved={loadMine}
+        onClose={() => { setPop(null); document.querySelectorAll('.kw.sel').forEach(x => x.classList.remove('sel')) }}
+        onMore={() => { const q = pop; setPop(null); explain(q.term, q.paragraph, q.definition, q.figs, q.keyword_id, q.block_id, q.chapter) }} />}
+      {boardId && <BoardEditor id={boardId} onClose={() => setBoardId(null)} />}
       {lookOpen && <LookSheet look={look} set={setLook} onClose={() => setLookOpen(false)} />}
       {selBtn && <div className="seltools" style={{ left: Math.min(selBtn.x, innerWidth - 330), top: selBtn.y }} onMouseDown={e => e.preventDefault()}>
         {selBtn.t.length <= 60 && <button onClick={() => { explain(selBtn.t, selBtn.para, '', [], null, selBtn.block); setSelBtn(null); getSelection().removeAllRanges() }}>Explain</button>}

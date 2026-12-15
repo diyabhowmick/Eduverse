@@ -41,8 +41,8 @@
 /* light only: a warm off-white page, with warm lines and panels to match. Cards and inputs stay white (--bg), so
    they lift off the page. Dark mode is untouched, the map's dusk colours included. */
 :root[data-portal="student"]:not([data-theme="dark"]){
-  --page:#FAF8F5; --panel:#F4F0EA; --line:#EAE4DA; --line-2:#DCD4C7;
-  --topbar-bg:rgba(250,248,245,.86); --tabbar-bg:rgba(250,248,245,.94);
+  --page:#F7F8FA; --panel:#EFF0F2; --line:#E4E5E7; --line-2:#D4D5D7;
+  --topbar-bg:rgba(247,248,250,.86); --tabbar-bg:rgba(247,248,250,.94);
 }
 
 /* dark: elevation alone would vanish on a dark page, so a faint edge carries it */

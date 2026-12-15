@@ -226,6 +226,27 @@ function GoalSheet({ d, onClose, onSaved }) {
   </Sheet>
 }
 
+// Explore: every board and exam on the store's shelves, one tap to that shelf (v69)
+function Explore() {
+  const [seg, setSeg] = useState(null)
+  useEffect(() => { api('/api/student/store/segments').then(setSeg).catch(() => {}) }, [])
+  if (!seg || !(seg.boards.length || seg.exams.length)) return null
+  const chip = (to, label, n, soon) => <Link key={label} className="ex-chip" to={to}><b>{label}</b><small>{soon && soon === n ? 'Coming soon' : plural(n, 'book')}</small></Link>
+  return <div className="explore"><div className="section-h"><h3>Explore</h3><Link className="muted" style={{ fontSize: 13 }} to="/student/store">Open the store</Link></div>
+    {seg.boards.length > 0 && <div className="ex-row"><span className="ex-k">School boards</span>{seg.boards.map(b => chip(`/student/store?board=${encodeURIComponent(b.board)}`, b.board, b.books, b.upcoming))}</div>}
+    {seg.exams.length > 0 && <div className="ex-row"><span className="ex-k">Competitive exams</span>{seg.exams.map(x => chip(`/student/store?exam=${encodeURIComponent(x.exam)}`, x.exam, x.packs))}</div>}
+  </div>
+}
+
+// The demo student's quick start (EDUVERSE_DEMO=1): the fixed Unit 1 test
+function DemoStart() {
+  const [s, setS] = useState(null)
+  useEffect(() => { api('/api/demo/status').then(setS).catch(() => {}) }, [])
+  if (!s?.is_demo_student || !s.test) return null
+  return <div className="card demo-start"><div><div className="k">Unit test</div><b>Unit 1 · {s.test.title}</b><div className="muted">Three questions. Eddy explains every answer that goes wrong.</div></div>
+    <Link className="btn primary" to={`/student/test/${s.test.book_id}/${s.test.chapter}?level=demo`}><Icon n="play" s={15} />Take the test</Link></div>
+}
+
 export default function Home() {
   const { data: d, reload } = useLoad('/api/student/home'); const toast = useToast()
   const [goalOpen, setGoalOpen] = useState(false)
@@ -282,6 +303,7 @@ export default function Home() {
                 <span className="btn primary lg inline">Start reading</span></Link>
               : <Link className="hero" to={d.store_on ? '/student/store' : '/student/books'}><div className="hero-body"><div className="k">Start here</div><h2>Find your textbooks and exam packs</h2>
                 <div className="muted">Pick your board and class, or the exam you are preparing for.</div></div><span className="btn primary lg inline">Browse</span></Link>}
+            <DemoStart />
             {say && <EddieStrip say={say} onAsk={ask} />}
             <DueToday r={d.revise} />
             {/* the rest of today's plan (the old Eddie card's checklist), without what the page already shows: the hero's
@@ -297,6 +319,7 @@ export default function Home() {
         </div>
 
 
+        {d.store_on && <Explore />}
         {d.practice.length > 0 && <div><div className="section-h"><h3>Practise next</h3><span className="muted" style={{ fontSize: 13 }}>Chapters where you are losing marks</span></div>
           <div className="suggest">{d.practice.map(s => <Link key={s.book_id + s.chapter} to={`/student/exam/${s.book_id}?tab=practice&chapter=${encodeURIComponent(s.chapter)}`}>
             <b>{s.chapter}</b><span className="muted" style={{ fontSize: 12.5 }}>{s.pack}</span><span className="pct">{s.accuracy}% right in {plural(s.tried, 'try', 'tries')}</span></Link>)}</div></div>}

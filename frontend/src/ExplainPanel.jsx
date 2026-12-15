@@ -4,6 +4,7 @@ import { MathText, Icon } from './ui'
 import { EddieBot } from './Eddie'
 import { speak, hush } from './voice'
 import { sound } from './sound'
+import './universe.css'
 
 export const STYLE = { exam: 'Exam answer', concept_clarity: 'Explain simply', curiosity: 'Why it matters', research: 'Go deeper' }
 
@@ -202,6 +203,7 @@ export default function ExplainPanel({ request, styles = Object.keys(STYLE), onS
     {top && !busy && <div className="xp-body" key={trail.length + ':' + top.id}>
       {top.note && <div className="muted xp-note" style={{ marginBottom: 6 }}>{top.note}</div>}
       {top.bridge && <div className="xp-bridge"><MathText text={top.bridge} /></div>}
+      {top.map_line && !top.bridge && <div className="xp-mapline"><span aria-hidden="true">✦</span>{top.map_line}</div>}
       <div className="xp-text" ref={box} onMouseUp={onSelect}>
         <StreamText text={top.text} links={top.links} done={top._done} onLink={deeper}
           onDone={() => !top._done && setTrail(tr => tr.map((x, i) => i === tr.length - 1 ? { ...x, _done: true } : x))} />

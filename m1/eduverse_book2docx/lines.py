@@ -787,6 +787,7 @@ def _reseat_numbers(lines: List[Line]) -> List[Line]:
         return lines
     out = list(lines)
     dropped = set()
+    taken = set()        # lines that already have their number: a second number beside one line is left alone
     for i in nums:
         n = lines[i]
         beside = sorted((l for j, l in enumerate(lines) if j != i and j not in nums
@@ -805,7 +806,15 @@ def _reseat_numbers(lines: List[Line]) -> List[Line]:
         host = beside[top]
         if host.y1 < n.y0 - 2.5 * n.height:
             continue
-        k = out.index(host)
+        # By position, not by ==: a Line compares field by field, and the list may already hold a joined copy.
+        # Two numbers beside one line (a unit number and a section number, say) used to join the first, then fail
+        # to find the line for the second ("Line(...) is not in list"), which stopped the whole book.
+        if id(host) in taken:
+            continue
+        k = next((j for j, l in enumerate(out) if l is host), None)
+        if k is None:
+            continue
+        taken.add(id(host))
         merged = _line_from_spans([dict(s) for s in n.spans] + list(host.spans), host)
         merged.idx, merged.band, merged.column, merged.box, merged.is_title = \
             host.idx, host.band, host.column, host.box, host.is_title

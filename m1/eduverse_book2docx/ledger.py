@@ -25,6 +25,7 @@ REASONS = {
     "furniture_pageno": "page number",
     "furniture_printmark": "printing or InDesign production mark",
     "decorative": "decorative image with no content",
+    "machine_code": "QR code or barcode, left out of the book",
     "empty": "no text and no pixels",
     "duplicate": "same content already emitted",
     "below_min_area": "image region under the minimum area",

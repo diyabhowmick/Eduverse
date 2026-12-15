@@ -17,11 +17,11 @@
      colour too (--topbar-bg, --tabbar-bg). The sidebar is the dark frame around it all (--rail-top, below). Controls (buttons, inputs, chips,
      segmented controls) are --control, white, so they stand off a tinted card. Was: page #F0EADF, cards #FFFFFF,
      chrome #E8E0D0, lines #DCD3C1/#CEC4B0. */
-  --page:#FFFFFF; --bg:#F4EFE6; --panel:#EAE4D8; --chrome:#F3EFE7; --control:#FFFFFF;
-  --line:#EFEBE3; --line-2:#E4DFD5;
-  --topbar-bg:rgba(243,239,231,.9); --tabbar-bg:rgba(243,239,231,.96);
-  --ink:#1A1714; --ink-2:#55504A;
-  --ink-3:#67615A;               /* 6.11:1 on the white page, 5.34:1 on the cards, 5.37:1 on the chrome (the old #7D838F was 3.81:1 on white) */
+  --page:#FFFFFF; --bg:#EEEFF1; --panel:#E3E4E6; --chrome:#EEEFF1; --control:#FFFFFF;
+  --line:#EAEBED; --line-2:#DEDFE1;
+  --topbar-bg:rgba(238,239,241,.9); --tabbar-bg:rgba(238,239,241,.96);
+  --ink:#161719; --ink-2:#505153;
+  --ink-3:#616264;               /* 6.11:1 on the white page, 5.34:1 on the cards, 5.37:1 on the chrome (the old #7D838F was 3.81:1 on white) */
   --red:#9E1B20; --red-ink:#7A1016; --red-soft:#FDECEE;   /* white on #9E1B20 is 7.98:1 */
   /* right and caution as text, each with a dark value below: one hue, the lightness moved per theme (one value for both
      grounds lands in a muddy middle). Worst case on the page, cards, chrome and its own -soft: 5.71:1 and 5.17:1 */
@@ -37,8 +37,8 @@
   /* the rest of the literal pairs, each with its dark value below. --info-ink: "From your reading" on --info-soft (6.74:1);
      --fire-ink: the map's streak chip (5.97:1 at worst); --tint-warm: the notebook's chosen row and its flashcard nudge,
      ink on it 15.05:1; --heat-0 to 4: Progress's study-days ramp, pale to deep red */
-  --info-ink:#1A4FA0; --fire-ink:#8A4A12; --tint-warm:#F6EADB;
-  --heat-0:#E6DDCD; --heat-1:#E3C3AE; --heat-2:#CD8A77; --heat-3:#B54C45; --heat-4:#9E1B20;
+  --info-ink:#1A4FA0; --fire-ink:#8A4A12; --tint-warm:#EBECEE;
+  --heat-0:#DDDEE0; --heat-1:#E3C3AE; --heat-2:#CD8A77; --heat-3:#B54C45; --heat-4:#9E1B20;
   --red-rgb:158,27,32;           /* --red again, as numbers: the flat rgba() tint a browser without color-mix falls back to.
                                     Keep the two together */
   --red-top:#E0212F;            /* the primary button's light end: the logo's red, white on it 4.74:1 (the old #EC2B38 was 4.23:1) */
@@ -46,11 +46,11 @@
   --teal:#0F4C4A; --teal-soft:#E7F0EF;
   /* the sidebar and the dark bars: the old blue-blacks turned warm at the same luminance, so only the hue moves
      (rail #15171C/#101217 0.00856/0.00605 -> 0.00834/0.00682; bar #16181D 0.00913 -> #1C1712 0.00903) */
-  --rail-top:#1A1611; --rail-bottom:#17130F; --bar-dark:28,23,18;
+  --rail-top:#161719; --rail-bottom:#131416; --bar-dark:23,24,26;
   /* the quiet text on the surfaces that are dark in both themes (the sidebar, the sign-in art): the warm grey of dark's
      --ink-3, a step dimmer. It replaces a cool #6E7584 from before the warm palette (3.18-4.12:1 there); 5.19:1 at worst,
      on the sign-in story's score card, 5.95:1 on the sidebar */
-  --on-dark-3:#9C9387;
+  --on-dark-3:#939496;
   --on-red:#FFFFFF;              /* text and icons on a red surface: badges, sent messages, the mic */
 
   /* elevation, three steps, warm: rows and cards; hover and open panels; sheets, menus and dialogs. On the white
@@ -72,8 +72,8 @@
 
 /* ---- dark: warm blacks to match, elevation carried by a faint light edge (as student.css does) ---- */
 :root:not(#_)[data-theme="dark"]{
-  --page:#17140F; --bg:#221E18; --panel:#2B261F; --chrome:#2B261F; --control:#221E18;   /* dark: controls stay the card colour, as before */
-  --ink:#F5F1EA; --ink-2:#C6BDAF; --ink-3:#A79E92;          /* --ink-3 is 6.27:1 on --bg */
+  --page:#131416; --bg:#1E1F21; --panel:#262729; --chrome:#262729; --control:#1E1F21;   /* dark: controls stay the card colour, as before */
+  --ink:#F0F1F3; --ink-2:#BDBEC0; --ink-3:#9E9FA1;          /* --ink-3 is 6.27:1 on --bg */
   --line:rgba(255,255,255,.07); --line-2:rgba(255,255,255,.12);
   --red:#E0605A; --red-ink:#F2A09B; --red-soft:#3A1C19;     /* 4.73:1 as text on --bg; #C3403A was 3.25:1 */
   --ok-ink:#8FD3A4; --warn-ink:#F2C26B;                     /* worst case 8.15:1 and 8.68:1 (on their -soft) */
@@ -81,10 +81,10 @@
   --kind-unsure:#D98E04;                                                                         /* 5.59 on the chrome */
   --star:#C38121;                                           /* 4.63:1 on the chrome */
   --marked:#9B82D5; --marked-soft:#2E2145;                 /* 4.61:1 on its tint; the light tint was a pale patch on the dark card */
-  --info-ink:#9DB9F0; --fire-ink:#F3AC6B; --tint-warm:#33291F;   /* 7.60:1 at worst, 7.46:1 at worst, ink on it 12.62:1 */
-  --heat-0:#2E2922; --heat-1:#4D2D26; --heat-2:#7A3731; --heat-3:#AE4842; --heat-4:#E0605A;   /* in dark the ramp runs dark to bright */
+  --info-ink:#9DB9F0; --fire-ink:#F3AC6B; --tint-warm:#2A2B2D;   /* 7.60:1 at worst, 7.46:1 at worst, ink on it 12.62:1 */
+  --heat-0:#292A2C; --heat-1:#4D2D26; --heat-2:#7A3731; --heat-3:#AE4842; --heat-4:#E0605A;   /* in dark the ramp runs dark to bright */
   --red-rgb:224,96,90;
-  --on-red:#1A1410;              /* dark ink on the red, never white: 5.20:1 (on #C3403A it was 3.57:1) */
+  --on-red:#141517;              /* dark ink on the red, never white: 5.20:1 (on #C3403A it was 3.57:1) */
   --red-top:#EA8580;             /* the primary button's light end: --on-red on it 7.09:1, 5.20:1 at the --red end */
   --card-elev:0 0 0 1px rgba(255,255,255,.06),0 1px 2px rgba(0,0,0,.35),0 6px 16px -8px rgba(0,0,0,.5);
   --teal-soft:#16302E;

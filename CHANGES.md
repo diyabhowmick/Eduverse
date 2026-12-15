@@ -1,3 +1,223 @@
+# v69 (15 Dec): Demo build: six features for the live demo
+
+Turn it on with `EDUVERSE_DEMO=1`. Real books and the live AI are not touched; demo content lives in one demo school.
+
+1. **Demo account and Reset demo.** On startup the server seeds "EduVerse Demo School" (videos on, photo avatars on, parent's consent on file) with four sign-ins, password `Demo@1234`: demo.student@, demo.teacher@, demo.admin@ and demo.reviewer@eduverse.local. The student starts 35% into Science Standard 8 with two notes, one board, three played videos and an avatar; three classmates have earlier Unit 1 results for the teacher. **Reset demo** (super admin > Settings > Demo, or the demo student's You menu) deletes what the demo accounts made and seeds again in under a second. Stored explanations, books and everyone else's data stay.
+2. **Eddy's showcase.** Photosynthesis and Chlorophyll (Unit 1 keywords) have all four depths written, stored as final and drawn with a step-by-step diagram. They are served with no AI call. Edit them in Explanations.
+3. **Demo test with reasons.** Questions get `option_feedback`, a reason for each wrong option; reviewers write it in the question editor. The fixed demo test has three Unit 1 questions in fixed order, one on Figure 1.1, started from the student's Home. The result page shows **Eddy: why this went wrong** instantly, with no AI call. **Ask Eddy about this** sends follow-ups to the live AI with the question, both answers and the reason; after 20 s (`DEMO_AI_TIMEOUT`) it says plainly that it could not answer, never a canned reply.
+4. **Universe journeys.** A Demo journeys card on My universe (demo student only): "How a plant makes its food" and "From numbers to equations". Next step, Play all (every 2 s) and Reset journey. Each step lights a star through the real evidence rules, and the new links land on the map.
+5. **Notes beside the video.** On Videos (and from the docked player) **Take notes** opens a Notepad / Whiteboard panel at 40% width (full width on phone). A Studying picker files it under book, unit and topic, defaulting to where the student last read. Notes autosave after 1 s. Notes and boards remember the video: the Notebook shows "From video" with Replay, and the board list shows the video. The whiteboard opens full screen with the video docked above it.
+6. **Store and Home by category.** Coming soon shelves (placeholders) for the Telangana, Tamil Nadu and Karnataka state boards, NEET and UPSC Civil Services (IAS). They show no price and cannot be bought or opened. Home gets an **Explore** strip of every board and exam on the shelves. Edit or replace them in Catalogue.
+
+Tests: 226 passed (5 new in test_demo.py).
+
+# v68 (14 Dec): A tab says so when another tab signs in as someone else
+
+- A browser keeps one sign-in for all its tabs. When a school admin signed in in a second tab (to switch on avatars
+  from photos, say), the student's open tab quietly became the admin. Student pages then failed with
+  "Not allowed for your role", and the menu showed the admin's name.
+- Now that tab shows "Signed in as someone else", with who signed in and who the tab was showing, and offers
+  "Sign in as <student> again" or "Go to <role> pages". A sign-out in another tab is shown the same way. It suggests a
+  private window or another browser for using two accounts at once.
+
+# v67 (14 Dec): Fix: "Line(...) is not in list" stopped a book
+
+- M1 attaches a section number printed on its own ("1.1") to the heading line beside it (lines._reseat_numbers).
+  When two numbers sat beside the same heading (seen on an "Introduction" heading), the first was attached and the
+  heading was replaced by the joined line, then the second number looked for the old heading line, did not find
+  it and raised ValueError, which failed the whole book's conversion.
+- Now a heading takes one number, the line is found by identity and not by comparing every field, and a line that
+  cannot be found is skipped instead of stopping the book. The other number stays as printed.
+- Test: two numbers beside one heading (run_tests: test_two_numbers_beside_one_heading).
+
+# v66 (14 Dec): Sketches that look like the picture
+
+- The v65 sketch drew its own traced lines (smooth loops and circles), which did not look like the picture. Now the
+  strokes uncover the picture itself, in three passes, the way an artist works:
+  1. lines: pencil strokes along the outlines uncover a pencil drawing made from the picture;
+  2. shading: hatching uncovers that drawing's light and shade, cell by cell across the picture;
+  3. colour: broad brush strokes paint the real colours in, only where the picture has colour (a black and white
+     picture stays pencil);
+  then the picture itself settles in.
+- The pencil drawing is made on the server from the picture (sketch.py): its grey, divided by a blurred negative of
+  itself, which gives graphite lines, plus the picture's own tone as soft shading and a faint paper grain. No AI. The
+  server also sends how dark and how colourful each 40 px cell is, so the browser never reads the picture's pixels
+  (it may come from another server).
+- 6 to 11 seconds a picture. "Show the picture" skips to the end; "Sketch again" replays.
+
+# v65 (14 Dec): Sketch a picture
+
+- Any book picture can now be drawn in front of the student line by line, with a pencil, the way a teacher sketches
+  on a board. When the sketch is done the real picture fades in. This needs no AI: the lines come from the picture
+  itself with plain image processing (sketch.py), the same every time.
+  How: the picture is made smaller and smoothed with an edge-keeping filter, so a photo's grain does not turn into
+  scribbles. Edges are found with thresholds taken from the picture, traced into lines a pen can follow, and drawn
+  longest outline first, then always the nearest line next. Short specks are dropped and the total is capped, so a
+  sketch takes 3.5 to 9 seconds.
+- Where: in the explanation pop-up and the side panel, the word's figures sketch on their own. In the book, every
+  figure has "Sketch it" (and "Sketch again"), and it shows larger while it is drawn. "Show the picture" skips to the
+  end. A reader who asked their device for less motion sees the picture at once, with "Sketch it" to play it.
+- Works for every picture already in a book, AI redrawn ones included. The lines are worked out on first use and
+  kept, cached per picture.
+- API: GET /api/sketch/{book}/{image path}, with the same access rules as the picture itself.
+
+# v64 (14 Dec): Pop-up only over the reading screen
+
+- The explanation pop-up and its dimmed background now cover only the reading screen: from the right of the book's
+  section list to the window's right edge. The app menu and the section list stay bright and usable. The pop-up
+  takes about 90% of that area. Esc, a click on the dimmed reading area or Side panel still moves it to the side
+  panel; the X closes it.
+
+# v63 (14 Dec): Large explanation pop-up
+
+- Clicking a highlighted word on a computer now opens the explanation large, in the middle of the screen: about 60%
+  of the width and 80% of the height, or nearly full width on a small laptop. The book's meaning and the explanation
+  with its depth choices are on the left, and the word's figures on the right.
+- Esc, a click outside it, or the Side panel button tucks it into the side panel on the right, next to the page,
+  where the full explanation stays open. The X closes it.
+- Replaces the small pop-up of v62. Phones are unchanged: the explanation slides up from the bottom.
+
+# v62 (14 Dec): Explanation pop-up
+
+- Clicking a highlighted word on a computer now opens the explanation in a pop-up right next to the word, so the
+  student keeps their place: the book's meaning, then the explanation with its depth choices (exam answer, simple,
+  why it matters, deeper). It opens below the word, or above when there is no room, follows the page as it scrolls,
+  and closes with Esc, the X, or a click elsewhere. Clicking another highlighted word opens that word.
+  "Open full explanation" moves it into the side panel, with the figures, where else the word comes up and nearby
+  words. If the side panel is already showing an explanation, a new word opens there as before.
+- Phones are unchanged: the explanation slides up from the bottom.
+
+# v61 (14 Dec): Split and broken pictures
+
+- **Pictures cut by the page (M1).** A picture that runs past the bottom of a page and carries on at the top of the
+  next, or is printed across a two-page spread, is now joined into one, one under the other or side by side
+  (figjoin.join_across_pages). Positions must line up, at most one half may have a caption, and the pixels along
+  the cut must continue each other, so two different pictures that happen to sit there stay apart. The joined
+  picture keeps the first half's place, and the second half's caption follows it. Each join is in the ledger and
+  flagged for the reviewer. Config: join_figures_across_pages (on).
+  Pieces on one page and labelled diagrams were already joined (figjoin.join_figures, unchanged).
+- M1 now writes figure_places.json: where each figure sits on its printed page, keyed by its picture's hash. It is
+  kept with the run, so the review screens know where every picture came from.
+- **Pictures to check (review screen).** A button in the top bar opens the list for the whole book, with a card on
+  each page for that page's pictures. It finds pictures that are:
+  - missing, damaged or blank
+  - tiny, or thin slivers
+  - running to the edge of the printed page
+  - joined from two pages by M1
+  - touching the next picture
+  - without a caption, followed by one that has a caption (two pieces of one figure?)
+
+  Missing, damaged and blank pictures cannot be waved through. Each card offers Go to page, Join with the next
+  picture (Join, One under the other, Side by side) and Looks right.
+- **Join and Undo join.** On one page, with the PDF and both places known, the joined picture is cut again from the
+  page as one box. Otherwise the two pictures are put together. The joined picture takes the caption if it had none.
+  Undo join puts both back exactly as they were (the last 30 joins are kept).
+- **Checked early.** Every picture file is looked at once at startup and after each conversion; the job note says
+  "Pictures to check: N, M missing or broken". What each file holds is cached by file name.
+- API: GET /api/review/books/{id}/pictures, POST .../pictures/{block}/ok, POST .../figures/join,
+  POST .../figures/{block}/unjoin.
+
+# v60 (14 Dec): No QR codes, whiteboard tools, videos in exams, speed
+
+- **No QR codes or barcodes anywhere.** Printed books carry "scan to watch" QR codes and barcodes. They are now left
+  out at every step. M1 drops them before asking a model about them (ledger reason machine_code). A converted
+  book loses any that got through when it enters the review queue, including the reviewer's left pane. Books already
+  in the system are cleaned once each in the background at startup (set EDUVERSE_SKIP_CODE_SWEEP=1 to skip).
+  Question-paper figures that are codes are not cropped. A reviewer cannot put one back with Restore or the crop tool.
+  A code is found by OpenCV (QR and barcode), by its description, or by its look (black and white, square, half dark,
+  cell-like) when the book gives it no caption. A captioned, numbered figure is kept unless it really scans as a code.
+- **Whiteboard:**
+  - New tools: line, arrow, box, circle and text, plus a hand tool to move the page.
+  - Zoom from 50% to 600% with the buttons, Ctrl and the mouse wheel, Ctrl + and -, or two fingers. Move the page
+    with the hand, the space bar, the middle mouse button or the wheel.
+  - Palms (wide touches, or any touch while the pen is down) are ignored. Once a pen is used, one finger moves the
+    page instead of drawing.
+  - "Share with teacher": the class teacher sees the student's shared boards on the class page and can open them,
+    read only.
+  - Faster: a pen stroke is drawn piece by piece while it is being drawn, and a new stroke is added without
+    redrawing the page.
+- **Videos:** the menu item is hidden when the school turns videos off. Videos also go off automatically for a class
+  during its exam windows (Learning rules: "Turn videos off during exam windows", on by default).
+- **Speed:**
+  - KaTeX (the maths renderer) now loads only when maths is on screen. The first download fell from 173 KB to 89 KB
+    (gzip) for every user, the login page included.
+  - The 3D universe lowers its resolution on its own when frames are slow, and redraws at 30 frames a second when
+    nobody is touching it. Edge smoothing is off on sharp (2x) screens. In a software-graphics test this went from
+    20 to 36-43 frames a second.
+- **Repo:** .gitignore now covers Terraform state, plans and the .terraform folder. The .env file and the database
+  were never in git.
+- Checked: every page for super admin, school admin, reviewer, teacher and student, on desktop and phone (108 page
+  loads). No script errors, no failed requests, no page wider than a phone screen. Every API call answered in under
+  30 ms on the demo data.
+
+# v59 (14 Dec): YouTube player
+
+- **Videos** (student menu): paste a YouTube link (video, Shorts, playlist, with a start time) and it plays inside
+  EduVerse in YouTube's own privacy-enhanced player (youtube-nocookie.com). Typing words instead opens a YouTube search
+  in a new tab. Nothing is uploaded, copied or checked by EduVerse.
+- The player keeps playing in a small corner window that can be dragged when the learner goes to a book, the
+  whiteboard or any other page, so they can watch and take notes together.
+- Played recently: the last 20 videos, kept in the learner's profile (so in "my data"), with remove and clear.
+- School switch (Learning rules > YouTube videos), on by default. Off hides the player and refuses links (403).
+- Security headers: frame-src now allows only youtube-nocookie.com and youtube.com. Fixed: Permissions-Policy had
+  camera=(), which blocked the selfie camera added in v57 (it always fell back to upload). Now camera=(self).
+- API: /api/student/videos (GET list, POST play a link, DELETE one or all).
+
+# v58 (13 Dec): Whiteboard
+
+- **Whiteboard** (student menu): boards of up to 30 pages to scribble on with a pen tablet, stylus, finger or mouse.
+  Pen pressure makes lines thinner and thicker. Pen, highlighter and eraser, 6 inks, 4 highlighter colours, 3 sizes,
+  plain, lined, grid or dotted paper, undo and redo (Ctrl+Z, Ctrl+Y), and P, H, E keys for the tools.
+- A pen's eraser end rubs out strokes. Once a pen is used, palm and finger touches are ignored unless
+  "Finger draws too" is ticked.
+- Strokes are saved as vectors, so they stay sharp at any screen size. Boards save themselves a second after a
+  change, and a save from an older tab is refused (409) and not written over the newer one. Each page can be
+  downloaded as a PNG.
+- **Scribble** in the reader opens the board for that book unit, and makes it the first time.
+- API: /api/student/boards (list, new, get, save, delete). Each board is private to its learner and is included in "my
+  data". Limits: 30 pages, 4,000 strokes a page, 120,000 points a board, 200 boards a learner.
+
+# v57 (13 Dec): My avatar from a photo, once
+
+- **School switch** (Learning rules > Avatars from photos): off until the school turns it on. Students of a school
+  with it off do not see the feature at all.
+- **Parent consent** (Students page): select students, then Parent consent received (or Withdraw consent, which also
+  deletes any drawing). A school student cannot make one without consent on file. Each student's state shows under
+  their name, with "allow another photo" once their try is used.
+- Learners with no school must confirm they are 18 or older.
+
+- In My avatar, a student can take a selfie or upload a photo, square it with a zoom, agree that it is sent to the image
+  service, and get an avatar drawn in the style of the EduVerse set. It becomes their avatar at once.
+- Once per student. The try is spent only when a drawing comes back; a failed or refused call can be tried again.
+  An admin gives one more try with POST /api/school/students/{id}/portrait/again. The student can delete the drawing.
+- The photo is never stored (only the 256 px drawing, under a random token). Uses the M2 image service settings
+  (OpenAI gpt-image-1 or Gemini 2.5 Flash Image), sending the photo plus a style reference of four avatars
+  (backend/app/assets/avatar_style.png). Turn it off for a school with the setting `portrait` = {"enabled": false}.
+- EDUVERSE_PORTRAIT_MOCK=1 makes a local demo drawing with no service, for demos and tests.
+
+# v56 (13 Dec): Knowledge Universe phase 2, and the real avatars
+
+- **Avatars**: the illustrated portraits replace the placeholder faces. 30 free (a01 to a30), 10 earned (e01 to e10), as
+  256 px WebP in frontend/public/avatars. Swap a file to change a picture.
+- **Fading stars come back**: Revise shows the stars fading in your universe, each with a quick check that names it.
+- **Eddy knows your map**: his chat, doubts and deeper explanations carry what you understand, what is fading and what you
+  got wrong; a saved explanation opens with your own line from the map ("You already know Light...").
+- **Tests name new stars** and what they connect to ("which you learned in Maths").
+- **Notes and videos on a star**, with transcripts, private to you.
+- Fixed: quiz options with formatted text were squeezed into a 26 px column.
+
+# v55 (13 Dec): Knowledge Universe, phase 1
+
+- **My universe** for students: every idea understood lights as a star on one shared map of galaxies (subjects) and
+  constellations; links show how ideas connect, cross-subject links blend both colours, You are here in red, fading stars
+  link to Revise, stars lit since the last visit land with their links. Tap a star for its book pages, links, moons and notes.
+- **3D universe**: each galaxy is a spiral disc of glowing dust; stars bloom by state, lit links carry flowing light, the
+  camera orbits, flies to a galaxy and drifts when idle. Labels never overlap. Phones without WebGL get the flat map.
+- Starter registry now covers all seven galaxies (76 stars, 79 links), with cross-subject links such as Percentage to Budgeting.
+- **Knowledge Universe** for reviewers: find concepts in a book (model or book headings), approve, merge, link, publish versions.
+- Evidence from checks, tests, reading and explanations; stars light only on assessment evidence. See UNIVERSE.md.
+- Student light theme: the cream tint is now neutral grey (same brightness, so contrast is unchanged).
+
 # v49 (25 Nov): capacity
 
 Load tested on PostgreSQL with 3,000 student accounts. As delivered, a 2 vCPU server took about 400 students reading at once
