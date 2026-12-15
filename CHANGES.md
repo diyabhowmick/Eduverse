@@ -9,6 +9,9 @@ Turn it on with `EDUVERSE_DEMO=1`. Real books and the live AI are not touched; d
 5. **Notes beside the video.** On Videos (and from the docked player) **Take notes** opens a Notepad / Whiteboard panel at 40% width (full width on phone). A Studying picker files it under book, unit and topic, defaulting to where the student last read. Notes autosave after 1 s. Notes and boards remember the video: the Notebook shows "From video" with Replay, and the board list shows the video. The whiteboard opens full screen with the video docked above it.
 6. **Store and Home by category.** Coming soon shelves (placeholders) for the Telangana, Tamil Nadu and Karnataka state boards, NEET and UPSC Civil Services (IAS). They show no price and cannot be bought or opened. Home gets an **Explore** strip of every board and exam on the shelves. Edit or replace them in Catalogue.
 
+7. **Universe: links that explain themselves.** Each new link shows why it exists ("Light → Photosynthesis: plants use light energy to make food"). A link into another subject is the big moment: the map pulls back and says "Your Maths just helped you in Computers". A finished journey ends on a card with ideas understood and links made, plus Play again.
+8. **Data and AI stars from "Attention Is All You Need" (Vaswani et al., 2017).** Twelve curated stars in Computers > Data and AI (Neural networks, Word embeddings, Softmax, Attention, Scaled dot-product attention, Self-attention, Multi-head attention, Positional encoding, Encoder and decoder, Recurrent neural networks, Transformer, Machine translation) with 18 links, including into school Maths (Probability, Exponents, Square roots) and Languages (Parts of speech). A third journey, "How AI reads a sentence", walks eight of them. Reviewers can edit them like any curated star.
+
 Tests: 226 passed (5 new in test_demo.py).
 
 # v68 (14 Dec): A tab says so when another tab signs in as someone else

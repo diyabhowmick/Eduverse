@@ -333,3 +333,68 @@ if __name__ == "__main__":
             print("Published graph version", v["version"])
         else:
             print("Galaxies and constellations ready")
+
+
+# ---------------------------------------------------------------- Data and AI: "Attention Is All You Need" (Vaswani et al., NeurIPS 2017)
+# Stars from the Transformer paper, in the Computers galaxy, linked to the school maths and grammar they rest on.
+PAPER_NOTE = "From the paper Attention Is All You Need (Vaswani et al., NeurIPS 2017). Curated for the demo."
+PAPER_TOPICS = [
+    ("Neural networks", "data", "major", "A computer model that learns patterns from examples, made of layers of simple units.", ["neural network", "deep learning"]),
+    ("Recurrent neural networks", "data", "sub", "Models that read a sentence one word at a time, carrying a memory forward. Slow, because each step waits for the last.", ["rnn", "lstm"]),
+    ("Word embeddings", "data", "sub", "Each word becomes a list of numbers (a vector), so words with similar meaning get similar numbers.", ["embedding", "embeddings"]),
+    ("Softmax", "data", "sub", "Turns a list of scores into probabilities that add up to 1, using powers of e.", []),
+    ("Attention", "data", "major", "For each word, the model decides which other words matter most and takes a weighted mix of them.", ["attention mechanism"]),
+    ("Scaled dot-product attention", "data", "sub", "Score each query against each key with a dot product, divide by the square root of the key size, softmax, then mix the values.", ["dot-product attention"]),
+    ("Self-attention", "data", "major", "Every word in a sentence looks at every other word in the same sentence, all at once.", ["intra-attention"]),
+    ("Multi-head attention", "data", "sub", "Several attention heads run side by side (8 in the paper), each free to look for a different kind of relationship.", ["attention heads"]),
+    ("Positional encoding", "data", "sub", "Sine and cosine waves added to each word's numbers, so the model knows word order.", ["positional embeddings"]),
+    ("Encoder and decoder", "data", "sub", "The encoder reads the input sentence; the decoder writes the output one word at a time, attending to the encoder.", ["encoder-decoder"]),
+    ("Transformer", "data", "major", "A model built only from attention, with no recurrence, so it trains in parallel. It set new records in translation in 2017 and underlies today's large language models.", ["transformers"]),
+    ("Machine translation", "data", "sub", "Computers translating text from one language to another, such as English to German.", ["translation"]),
+]
+PAPER_EDGES = [
+    ("Algorithms", "Neural networks", "prereq", 0.6, "A neural network is an algorithm that learns its own rules from examples"),
+    ("Neural networks", "Recurrent neural networks", "prereq", 0.7, "An RNN is a neural network that reads in order"),
+    ("Neural networks", "Word embeddings", "prereq", 0.7, "Embeddings are numbers a network learns for each word"),
+    ("Exponents and powers", "Softmax", "applies_in", 0.6, "Softmax raises e to the power of each score"),
+    ("Probability", "Softmax", "applies_in", 0.7, "Softmax turns scores into probabilities that add up to 1"),
+    ("Word embeddings", "Attention", "prereq", 0.7, "Attention compares words through their numbers"),
+    ("Softmax", "Attention", "part_of", 0.7, "Softmax turns attention scores into weights"),
+    ("Recurrent neural networks", "Attention", "prereq", 0.5, "Attention was first added on top of RNNs for translation"),
+    ("Attention", "Scaled dot-product attention", "prereq", 0.7, "The exact recipe the Transformer uses for attention"),
+    ("Squares and square roots", "Scaled dot-product attention", "applies_in", 0.6, "Scores are divided by the square root of the key size"),
+    ("Attention", "Self-attention", "prereq", 0.8, "Self-attention is attention within one sentence"),
+    ("Parts of speech", "Self-attention", "applies_in", 0.5, "Attention heads learn sentence structure, such as which noun a verb belongs to"),
+    ("Self-attention", "Multi-head attention", "prereq", 0.7, "Many self-attentions side by side"),
+    ("Multi-head attention", "Transformer", "part_of", 0.8, "Every Transformer layer is built around multi-head attention"),
+    ("Positional encoding", "Transformer", "part_of", 0.7, "Gives the Transformer a sense of word order"),
+    ("Encoder and decoder", "Transformer", "part_of", 0.7, "The Transformer is an encoder and a decoder made of attention layers"),
+    ("Recurrent neural networks", "Transformer", "prereq", 0.4, "The Transformer replaced recurrence with attention"),
+    ("Transformer", "Machine translation", "applies_in", 0.8, "Its first job: English to German and English to French"),
+]
+
+
+def load_paper_topics(db: Session, by: str = "EduVerse curated (Transformer paper)") -> int:
+    """Adds the Transformer paper's stars and links, approved. Returns how many stars were new; publish if any."""
+    from .models import UArea, UConcept, UAlias, UEdge
+    ensure_universe(db)
+    areas = {a.key.split(".", 1)[1]: a for a in db.query(UArea)}
+    new = 0
+    for name, akey, tier, summary, aliases in PAPER_TOPICS:
+        slug = slugify(name)
+        c = db.query(UConcept).filter_by(slug=slug).first()
+        if not c:
+            c = UConcept(area_id=areas[akey].id, name=name, slug=slug, tier=tier, score=0.75 if tier == "major" else 0.55,
+                         status="approved", core=tier == "major", summary=summary, origin="curated", note=PAPER_NOTE, reviewed_by=by,
+                         signals={"curated": True, "source": "Attention Is All You Need"})
+            db.add(c); db.flush(); new += 1
+        for a in [name, *aliases]:
+            k = norm(a)
+            if not db.query(UAlias).filter_by(concept_id=c.id, key=k).first():
+                db.add(UAlias(concept_id=c.id, alias=a, key=k)); db.flush()
+    ids = {c.name: c.id for c in db.query(UConcept).filter(UConcept.name.in_({x for e in PAPER_EDGES for x in e[:2]}))}
+    for s, d, t, w, why in PAPER_EDGES:
+        if s in ids and d in ids and not db.query(UEdge).filter_by(src_id=ids[s], dst_id=ids[d], type=t).first():
+            db.add(UEdge(src_id=ids[s], dst_id=ids[d], type=t, weight=w, origin="curated", reason=why, status="approved")); new += 1
+    db.commit()
+    return new

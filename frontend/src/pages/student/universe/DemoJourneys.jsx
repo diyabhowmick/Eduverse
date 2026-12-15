@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '../../../api'
 import { Icon, useToast } from '../../../ui'
 
-export default function DemoJourneys({ onStep }) {
+export default function DemoJourneys({ onStep, onDone }) {
   const toast = useToast()
   const [on, setOn] = useState(false), [list, setList] = useState([]), [key, setKey] = useState('plant-food')
   const [open, setOpen] = useState(true), [busy, setBusy] = useState(false), [playing, setPlaying] = useState(false), [last, setLast] = useState(null)
@@ -15,6 +15,9 @@ export default function DemoJourneys({ onStep }) {
       setOn(true); return api('/api/demo/universe').then(x => setList(x.journeys))
     }).catch(() => {})
   }, [])
+  // the finale's Play again resets that journey from outside the card
+  const resetRef = useRef(null)
+  useEffect(() => { const f = e => resetRef.current?.(e.detail); addEventListener('ev:journey-reset', f); return () => removeEventListener('ev:journey-reset', f) }, [])
   if (!on || !list.length) return null
   const j = list.find(x => x.key === key) || list[0]
   const put = x => setList(l => l.map(y => y.key === x.key ? x : y))
@@ -23,6 +26,7 @@ export default function DemoJourneys({ onStep }) {
     const x = await api(`/api/demo/universe/${j.key}/step`, { method: 'POST' })
     put(x)
     if (x.step) { setLast(x.step); await onStep?.(x.step) }
+    if (x.done) setTimeout(() => onDone?.(x), x.step?.new_links?.some(l => l.cross) ? 6500 : 3800)
     return x
   }
   async function one() { setBusy(true); try { await step() } catch (e) { toast(e.message, true) } finally { setBusy(false) } }
@@ -32,13 +36,15 @@ export default function DemoJourneys({ onStep }) {
       for (let i = 0; i < 8 && !stop.current; i++) {
         const x = await step()
         if (x.done || !x.step) break
-        await new Promise(r => setTimeout(r, 2000))
+        const ls = x.step.new_links || []
+        await new Promise(r => setTimeout(r, ls.some(l => l.cross) ? 7000 : ls.length ? 4200 : 2200))   // time to read the links
       }
     } catch (e) { toast(e.message, true) } finally { setBusy(false); setPlaying(false) }
   }
-  async function reset() {
+  resetRef.current = k => { setKey(k); reset(k) }
+  async function reset(k = j.key) {
     setBusy(true)
-    try { put(await api(`/api/demo/universe/${j.key}/reset`, { method: 'POST' })); setLast(null); await onStep?.(null) } catch (e) { toast(e.message, true) } finally { setBusy(false) }
+    try { put(await api(`/api/demo/universe/${k}/reset`, { method: 'POST' })); setLast(null); await onStep?.(null) } catch (e) { toast(e.message, true) } finally { setBusy(false) }
   }
   const done = j.steps.filter(s => s.lit).length
   return <aside className={'uv-demo' + (open ? '' : ' shut')} aria-label="Demo journeys">
@@ -52,7 +58,7 @@ export default function DemoJourneys({ onStep }) {
         {playing ? <button type="button" className="btn sm" onClick={() => { stop.current = true }}>Stop</button>
           : <><button type="button" className="btn primary sm" disabled={busy || j.done} onClick={one}>Next step</button>
             <button type="button" className="btn sm" disabled={busy || j.done} onClick={all}><Icon n="play" s={14} />Play all</button></>}
-        <button type="button" className="btn ghost sm" disabled={busy || !done} onClick={reset}>Reset journey</button>
+        <button type="button" className="btn ghost sm" disabled={busy || !done} onClick={() => reset()}>Reset journey</button>
       </div>
     </>}
   </aside>

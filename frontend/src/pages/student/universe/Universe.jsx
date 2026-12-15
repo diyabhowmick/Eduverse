@@ -41,6 +41,8 @@ export default function UniversePage() {
   const cv = useRef(null), eng = useRef(null)
   const [graph, setGraph] = useState(null), [view, setView] = useState(null), [err, setErr] = useState('')
   const [pick, setPick] = useState(null), [news, setNews] = useState(0), [hud, setHud] = useState(null)
+  const [flash, setFlash] = useState(null), [finale, setFinale] = useState(null)   // demo journeys: why links exist, and the end card
+  const flashT = useRef(0)
   const reduced = useMemo(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, [])
   const uid = auth.user()?.id
 
@@ -85,8 +87,20 @@ export default function UniversePage() {
   // a demo journey step: new states straight into the running map (no rebuild), then the star lands with its links
   async function journeyStep(st) {
     const v = await api('/api/universe/me')
-    eng.current?.setStates(v); setHud(v)
-    if (st?.concept_id) { eng.current?.focusStar(st.concept_id); setTimeout(() => eng.current?.playLandings([{ id: st.concept_id }]), 500) }
+    eng.current?.setStates(v); setHud(v); setFinale(null)
+    clearTimeout(flashT.current)
+    if (!st?.concept_id) { setFlash(null); return }
+    const links = st.new_links || [], cross = links.find(l => l.cross)
+    if (cross) {
+      // the big moment: pull back to show both subjects, say it, then fly into the new star
+      eng.current?.fit(); setFlash({ cross, links })
+      setTimeout(() => eng.current?.playLandings([{ id: st.concept_id }]), 900)
+      flashT.current = setTimeout(() => { eng.current?.focusStar(st.concept_id); setFlash({ links }) ; flashT.current = setTimeout(() => setFlash(null), 3000) }, 4200)
+    } else {
+      eng.current?.focusStar(st.concept_id); setTimeout(() => eng.current?.playLandings([{ id: st.concept_id }]), 500)
+      setFlash(links.length ? { links } : null)
+      flashT.current = setTimeout(() => setFlash(null), links.length ? 4000 : 0)
+    }
   }
   const shown = hud || view
   const hereName = view?.here && graph?.concepts.find(c => c.id === view.here)?.n
@@ -123,7 +137,17 @@ export default function UniversePage() {
         <span><i className="l-fade" />Fading</span><span><i className="l-none" />Not yet</span>
       </div>
     </>}
-    {view && <DemoJourneys onStep={journeyStep} />}
+    {view && <DemoJourneys onStep={journeyStep} onDone={x => { setFlash(null); eng.current?.fit(); setFinale(x) }} />}
+    {flash?.cross && <div className="uv-cross" role="status"><div className="k">New link across subjects</div>
+      <h2>Your {flash.cross.other_subject} just helped you in {flash.cross.subject}</h2>
+      <p><b>{flash.cross.from_name}</b> → <b>{flash.cross.to_name}</b>{flash.cross.why ? `: ${flash.cross.why}` : ''}</p></div>}
+    {flash && !flash.cross && flash.links?.length > 0 && <div className="uv-why" role="status">{flash.links.slice(0, 4).map((l, i) =>
+      <div key={i} style={{ animationDelay: i * 0.35 + 's' }}><b>{l.from_name}</b><span>→</span><b>{l.to_name}</b>{l.why && <em>{l.why}</em>}</div>)}</div>}
+    {finale && <div className="uv-finale" role="dialog" aria-label="Journey complete"><div className="k">Journey complete</div><h2>{finale.title}</h2>
+      <div className="uv-fin-n"><span><b>{finale.ideas}</b>ideas understood</span><span><b>{finale.links}</b>links made</span></div>
+      <p>{finale.steps.map(x => x.name).join(' → ')}</p>
+      <div className="uv-fin-acts"><button className="btn primary" onClick={() => setFinale(null)}>See my universe</button>
+        <button className="btn ghost" onClick={() => { setFinale(null); dispatchEvent(new CustomEvent('ev:journey-reset', { detail: finale.key })) }}>Play again</button></div></div>}
     {pick && <StarPanel id={pick} onClose={() => { setPick(null); eng.current?.select(null) }} onGo={id => { setPick(id); eng.current?.select(id); eng.current?.focusStar(id) }} />}
   </div>
 }

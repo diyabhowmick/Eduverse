@@ -194,3 +194,32 @@ button.rv-star{cursor:pointer}
 .uv-demo-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .uv-demo-acts .btn.ghost{color:#edeff4}
 @media (max-width:700px){.uv-demo{top:auto;bottom:12px;right:8px;left:8px;width:auto}}
+
+/* v69: why each new link exists, the cross-subject moment, and the journey's end card */
+.uv-why{position:absolute;left:50%;top:22px;transform:translateX(-50%);z-index:3;display:flex;flex-direction:column;gap:6px;pointer-events:none;max-width:min(620px,calc(100% - 360px))}
+.uv-why>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;padding:8px 14px;border-radius:12px;background:rgba(14,17,26,.86);border:1px solid rgba(255,211,77,.35);color:#edeff4;font-size:14px;opacity:0;animation:uv-in .5s ease forwards}
+.uv-why span{color:#ffd34d}
+.uv-why em{flex-basis:100%;font-style:normal;color:rgba(237,239,244,.75);font-size:13px}
+.uv-cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;text-align:center;padding:26px 34px;border-radius:22px;max-width:min(620px,calc(100% - 40px));
+  background:rgba(14,17,26,.9);border:1px solid #E0212F;box-shadow:0 0 60px rgba(224,33,47,.35);color:#edeff4;animation:uv-pop .6s cubic-bezier(.2,.9,.3,1.3)}
+.uv-cross .k,.uv-finale .k{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#ff6b75}
+.uv-cross h2{margin:8px 0 10px;font-size:28px;line-height:1.2}
+.uv-cross p{margin:0;color:rgba(237,239,244,.8);font-size:15px}
+.uv-finale{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;text-align:center;padding:28px 36px;border-radius:22px;width:min(520px,calc(100% - 40px));
+  background:rgba(14,17,26,.92);border:1px solid rgba(255,211,77,.5);box-shadow:0 0 70px rgba(255,211,77,.25);color:#edeff4;animation:uv-pop .6s cubic-bezier(.2,.9,.3,1.3)}
+.uv-finale .k{color:#ffd34d}
+.uv-finale h2{margin:8px 0 16px;font-size:26px}
+.uv-fin-n{display:flex;justify-content:center;gap:34px;margin-bottom:12px}
+.uv-fin-n span{display:flex;flex-direction:column;font-size:13px;color:rgba(237,239,244,.7)}
+.uv-fin-n b{font-size:40px;color:#ffd34d;line-height:1.1}
+.uv-finale p{color:rgba(237,239,244,.75);font-size:13.5px;margin:0 0 18px}
+.uv-fin-acts{display:flex;justify-content:center;gap:8px}
+.uv-fin-acts .btn.ghost{color:#edeff4}
+@keyframes uv-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes uv-pop{from{opacity:0;transform:translate(-50%,-50%) scale(.85)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@media (max-width:700px){.uv-why{max-width:calc(100% - 24px);top:70px}.uv-cross h2{font-size:22px}}
+@media (prefers-reduced-motion:reduce){.uv-why>div,.uv-cross,.uv-finale{animation:none;opacity:1}}
+.uv-why{left:calc(50% - 160px)}
+.uv-demo-acts .btn:disabled{opacity:.35;background:transparent;color:#edeff4;border-color:rgba(255,255,255,.25)}
+@media (max-width:700px){.uv-why{left:50%}}
+.uv-demo-acts .btn:not(.primary):not(.ghost){background:rgba(255,255,255,.1);color:#edeff4;border-color:rgba(255,255,255,.25)}

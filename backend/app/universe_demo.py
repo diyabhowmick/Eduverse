@@ -118,6 +118,9 @@ JOURNEYS = {
     "numbers-equations": {"title": "From numbers to equations", "steps": [
         ("Rational numbers", "read"), ("Exponents and powers", "answer"), ("Algebraic expressions", "ask"), ("Algebraic identities", "answer"),
         ("Linear equations", "answer")]},
+    "how-ai-reads": {"title": "How AI reads a sentence", "steps": [
+        ("Neural networks", "read"), ("Word embeddings", "read"), ("Softmax", "answer"), ("Attention", "ask"), ("Self-attention", "answer"),
+        ("Multi-head attention", "answer"), ("Positional encoding", "ask"), ("Transformer", "answer")]},
 }
 STEP_WORDS = {"read": "Read the topic in the book", "answer": "Answered the check questions", "ask": "Asked Eddy, then answered a check"}
 
@@ -134,7 +137,57 @@ def journey_state(db: Session, uid: int, key: str) -> dict:
         if not lit and nxt is None and c:
             nxt = i
         steps.append({"i": i, "name": name, "concept_id": c.id if c else None, "kind": kind, "does": STEP_WORDS[kind], "state": st, "lit": lit, "on_map": bool(c)})
-    return {"key": key, "title": j["title"], "steps": steps, "next": nxt, "done": nxt is None}
+    ids = [x["concept_id"] for x in steps if x["concept_id"] and x["lit"]]
+    links = 0
+    if ids:
+        from .models_universe import UEdge
+        lit = {r.concept_id for r in db.query(ULearnerConcept).filter(ULearnerConcept.user_id == uid, ULearnerConcept.state.in_(U.LIT))}
+        links = sum(1 for e in db.query(UEdge).filter(UEdge.status == "approved", UEdge.graph_version > 0)
+                    if (e.src_id in ids or e.dst_id in ids) and e.src_id in lit and e.dst_id in lit)
+    return {"key": key, "title": j["title"], "steps": steps, "next": nxt, "done": nxt is None, "ideas": len(ids), "links": links}
+
+
+def _subject(db, cid):
+    from .models_universe import UArea, UConcept, UDomain
+    c = db.get(UConcept, cid)
+    a = db.get(UArea, c.area_id) if c else None
+    d = db.get(UDomain, a.domain_id) if a else None
+    return c, (d.name if d else "")
+
+
+def explain_links(db: Session, cid: int, links: list) -> list:
+    """Each new link with both names, the reason it exists, and whether it crosses into another subject."""
+    from .models_universe import UEdge
+    from sqlalchemy import or_, and_
+    me, mine = _subject(db, cid)
+    out = []
+    for l in links:
+        o, theirs = _subject(db, l["to"])
+        e = db.query(UEdge).filter(UEdge.status == "approved", or_(and_(UEdge.src_id == cid, UEdge.dst_id == l["to"]),
+                                                                    and_(UEdge.src_id == l["to"], UEdge.dst_id == cid))).first()
+        src, dst = (me, o) if not e or e.src_id == cid else (o, me)
+        out.append({**l, "from_name": src.name if src else "", "to_name": dst.name if dst else "", "why": (e.reason if e else "") or "",
+                    "subject": mine, "other_subject": theirs, "cross": bool(mine and theirs and mine != theirs)})
+    return sorted(out, key=lambda x: not x["cross"])
+
+
+# A star lit before the journeys, so the maths journey can jump into Computers (seeded for the demo student)
+ALREADY_LIT = ["Programming basics", "Algorithms", "Probability", "Parts of speech"]
+
+
+def seed_already_lit(db: Session, uid: int):
+    from .models_universe import ULearnerConcept
+    from datetime import timedelta
+    for name in ALREADY_LIT:
+        c = U.by_alias(db, name, statuses=("approved",))
+        if not c or db.get(ULearnerConcept, (uid, c.id)):
+            continue
+        at = datetime.utcnow() - timedelta(days=6)
+        for _ in range(10):
+            r = U.apply_evidence(db, uid, c.id, "quick_check", score=1.0, context={"demo": "earlier"}, at=at)
+            if r and r["concept"]["state"] in ("understood", "strong"):
+                break
+    db.commit()
 
 
 def journey_step(db: Session, uid: int, key: str) -> dict:
@@ -155,7 +208,7 @@ def journey_step(db: Session, uid: int, key: str) -> dict:
     db.commit()
     out = journey_state(db, uid, key)
     return {**out, "step": {**step, "state": r["concept"]["state"] if r else step["state"], "lit": bool(r and r["concept"]["state"] in ("understood", "strong")),
-                            "new_links": (r or {}).get("new_links") or U.lit_links(db, uid, cid)}}
+                            "new_links": explain_links(db, cid, (r or {}).get("new_links") or U.lit_links(db, uid, cid))}}
 
 
 def journey_reset(db: Session, uid: int, key: str) -> dict:

@@ -321,6 +321,11 @@ def seed_demo(db: Session) -> dict:
         _earlier_results(db, mates, book)
     _universe(db)
     db.commit()
+    try:
+        from .universe_demo import seed_already_lit
+        seed_already_lit(db, stu.id)
+    except Exception:
+        db.rollback()
     return out
 
 
@@ -390,6 +395,12 @@ def _universe(db):
             U.publish(db, by="EduVerse starter registry", note="Starter registry for the demo")
     except Exception:
         db.rollback()
+    try:   # the Transformer paper's stars (Data and AI), once
+        from .universe_seed import load_paper_topics
+        if load_paper_topics(db):
+            U.publish(db, by="EduVerse curated", note="Data and AI: Attention Is All You Need")
+    except Exception as e:
+        db.rollback(); print(f"[EV DEMO] could not add the Transformer stars: {e}", flush=True)
 
 
 # ---------------------------------------------------------------- reset
