@@ -71,3 +71,48 @@ def test_video_link_on_notes_is_cleaned():
     assert V.clean_video({"id": "UPBMG5EYydo", "title": "x" * 300})["title"] == "x" * 200
     assert V.clean_video({"id": "<script>"}) == {}
     assert V.clean_video("nope") == {} and V.clean_video({}) == {}
+
+
+def test_demo_attaches_to_the_books_first_numbered_chapter_not_chapter_1(db, monkeypatch):
+    """Staging's live book has chapters numbered 0, 0, 2 and 5. Everything the demo seeds must land on chapter 2."""
+    from app import content as C
+    from app.models import Book, ChapterAttempt, ChapterQuestion, Explanation, Note, StudentProgress
+    kw = lambda p: [{"term": "Photosynthesis", "id": f"{p}-ps"}, {"term": "Chlorophyll", "id": f"{p}-chl"}]
+    secs = lambda p: [{"id": f"{p}-s1", "title": "Parts of a Plant"}, {"id": f"{p}-s2", "title": "Photosynthesis"}]
+    content = {"chapters": [{"number": 0, "title": "Preface", "sections": secs("c0a"), "keywords": kw("c0a")},
+                            {"number": 0, "title": "How to use this book", "sections": secs("c0b"), "keywords": kw("c0b")},
+                            {"number": 2, "title": "Plants", "sections": secs("c2"), "keywords": kw("c2"), "blocks": []},
+                            {"number": 5, "title": "Light", "sections": secs("c5"), "keywords": kw("c5")}]}
+    monkeypatch.setattr(C, "load", lambda book, key=None: content)
+    book = Book(title="Science Standard 8", subject="Science", board="State", grade="8", medium="English", status="live", content_key="books/sci8")
+    db.add(book); db.commit()
+
+    out = D.seed_demo(db)
+    assert out["book"] == book.id and out["explanations"] == 8 and out["test"] == len(D.TEST)
+    stu = db.query(User).filter_by(email=D.STUDENT).one()
+
+    prog = db.query(StudentProgress).filter_by(user_id=stu.id, book_id=book.id).one()
+    assert prog.position == {"chapter": 2, "section": "c2-s2"} and prog.sections == ["c2-s1", "c2-s2"]
+    notes = db.query(Note).filter_by(user_id=stu.id).all()
+    assert len(notes) == 2 and {n.chapter for n in notes} == {2} and {n.section for n in notes} == {"c2-s1", "c2-s2"}
+    assert db.query(Board).filter_by(user_id=stu.id).one().chapter == 2
+    qs = db.query(ChapterQuestion).filter_by(book_id=book.id, fixed_set="demo").all()
+    assert len(qs) == len(D.TEST) and {q.chapter for q in qs} == {2} and {q.section for q in qs} <= {"c2-s1", "c2-s2"}
+    # the showcase sits where routers/learn.py looks for a reader keyword: ch<number>:kw:<id>
+    anchors = {e.anchor for e in db.query(Explanation)}
+    assert anchors == {f"book:{book.id}:books/sci8:ch2:kw:c2-ps", f"book:{book.id}:books/sci8:ch2:kw:c2-chl"}
+    assert not any(":ch1:" in a for a in anchors)
+
+    D.seed_demo(db)                            # still idempotent
+    assert db.query(ChapterQuestion).filter_by(book_id=book.id, fixed_set="demo").count() == len(D.TEST)
+    assert db.query(Explanation).count() == 8 and db.query(Note).filter_by(user_id=stu.id).count() == 2
+    # classmates' results only appear on the second seed: seed_test's questions are not flushed before they are looked up
+    assert db.query(ChapterAttempt).count() == len(D.CLASSMATES) and {a.chapter for a in db.query(ChapterAttempt)} == {2}
+
+
+def test_demo_chapter_falls_back_to_the_first_chapter(monkeypatch):
+    from app import content as C
+    monkeypatch.setattr(C, "load", lambda book, key=None: {"chapters": [{"number": 0, "title": "A"}, {"number": 0, "title": "B"}]})
+    assert D.demo_chapter(SimpleNamespace(live_key="", content_key="k", status="live"))["title"] == "A"
+    monkeypatch.setattr(C, "load", lambda book, key=None: {"chapters": []})
+    assert D.demo_chapter(SimpleNamespace(live_key="", content_key="k", status="live")) is None

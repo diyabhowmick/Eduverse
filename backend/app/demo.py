@@ -4,9 +4,9 @@ Off unless the server runs with EDUVERSE_DEMO=1. With it on, startup seeds (and 
   - the demo school, flagged is_demo, with videos and photo avatars on and a parent's consent on file
   - a demo student, teacher, admin and reviewer, plus three classmates so the teacher sees earlier results
   - the student part way through the live Science book, with two notes, one board, three played videos, an avatar
-  - Eddy's showcase: four depths each for Photosynthesis and Chlorophyll in Unit 1, stored, approved, and with a
+  - Eddy's showcase: four depths each for Photosynthesis and Chlorophyll in the demo chapter (the book's first chapter numbered above 0), stored, approved, and with a
     hand-made drawing, so they are served without any model call
-  - the demo test: three fixed Unit 1 questions with a reason for every wrong option
+  - the demo test: three fixed questions on the demo chapter with a reason for every wrong option
   - Coming soon shelves for the Telangana, Tamil Nadu and Karnataka boards, NEET and UPSC (placeholders until the
     real list arrives; a Coming soon book can never be bought or opened)
 Real books and the real AI are not touched. Reset deletes only what the demo people made and reseeds; stored
@@ -170,28 +170,35 @@ DRAWINGS = {
 }
 
 
-def _anchor(book: Book, keyword_id: str) -> str:
-    from . import content as C
-    return f"book:{book.id}:{C.reader_key(book)}:ch1:kw:{keyword_id}"
-
-
-def _keyword_ids(book: Book) -> dict:
+def demo_chapter(book: Book) -> dict | None:
+    """The chapter the demo attaches to, read from the book itself: the first chapter numbered above 0 (books often open
+    with unnumbered or number-0 front matter), else the first chapter of all. None if the book cannot be read."""
     from . import content as C
     try:
-        ch = next(c for c in C.load(book, C.reader_key(book))["chapters"] if c.get("number") == 1)
+        chs = C.load(book, C.reader_key(book))["chapters"]
     except Exception:
-        return {}
-    return {k["term"].lower(): k["id"] for k in ch.get("keywords", []) if k.get("id")}
+        return None
+    return next((c for c in chs if isinstance(c.get("number"), (int, float)) and c["number"] > 0), chs[0] if chs else None)
 
 
-def seed_showcase(db: Session, book: Book) -> int:
+def _anchor(book: Book, chapter: int, keyword_id: str) -> str:
+    """The same anchor routers/learn.py builds for a keyword in the reader, so the stored showcase is the one found."""
+    from . import content as C
+    return f"book:{book.id}:{C.reader_key(book)}:ch{chapter}:kw:{keyword_id}"
+
+
+def _keyword_ids(ch: dict | None) -> dict:
+    return {k["term"].lower(): k["id"] for k in (ch or {}).get("keywords", []) if k.get("id")}
+
+
+def seed_showcase(db: Session, book: Book, ch: dict | None) -> int:
     """The showcase explanations, stored final, so they are served whether or not a model is set up."""
-    kws, n = _keyword_ids(book), 0
+    kws, n = _keyword_ids(ch), 0
     for term, styles in SHOWCASE.items():
         kid = kws.get(term.lower())
         if not kid:
             continue
-        anchor = _anchor(book, kid)
+        anchor = _anchor(book, ch["number"], kid)
         for style, text in styles.items():
             e = db.query(Explanation).filter(Explanation.anchor == anchor, Explanation.style == style, Explanation.level == 1,
                                              Explanation.source == "prepared", Explanation.model.in_((CURATED, "demo showcase"))).first()
@@ -240,19 +247,14 @@ TEST = [
 ]
 
 
-def seed_test(db: Session, book: Book) -> int:
-    from . import content as C
-    if db.query(ChapterQuestion).filter(ChapterQuestion.book_id == book.id, ChapterQuestion.fixed_set == "demo").count() >= len(TEST):
-        return 0
-    try:
-        ch = next(c for c in C.load(book, C.reader_key(book))["chapters"] if c.get("number") == 1)
-    except Exception:
+def seed_test(db: Session, book: Book, ch: dict | None) -> int:
+    if not ch or db.query(ChapterQuestion).filter(ChapterQuestion.book_id == book.id, ChapterQuestion.fixed_set == "demo").count() >= len(TEST):
         return 0
     secs = {(s.get("title") or "").lower(): s["id"] for s in ch.get("sections", [])}
     fig = next(({"image": b["image"], "number": b.get("number") or "1.1", "caption": "A labelled picture of the parts of a plant"}
                 for b in ch.get("blocks", []) if b.get("type") == "figure" and b.get("number") == "1.1"), {})
     for i, q in enumerate(TEST):
-        db.add(ChapterQuestion(book_id=book.id, chapter=1, section=secs.get(q["section_title"].lower(), ""), section_title=q["section_title"],
+        db.add(ChapterQuestion(book_id=book.id, chapter=ch["number"], section=secs.get(q["section_title"].lower(), ""), section_title=q["section_title"],
                                qtype=q["qtype"] if fig or q["qtype"] != "figure" else "mcq", level=q["level"], text=q["text"],
                                options=[{"key": k, "text": t} for k, t in q["options"]], answer=q["answer"], explanation=q["explanation"],
                                source=q["source"], figure=fig if q["qtype"] == "figure" else {}, status="approved", origin="human",
@@ -330,10 +332,11 @@ def seed_demo(db: Session) -> dict:
     if book:
         if not db.query(ClassBook).filter(ClassBook.class_id == cls.id, ClassBook.book_id == book.id).first():
             db.add(ClassBook(class_id=cls.id, book_id=book.id))
-        out["explanations"] = seed_showcase(db, book)
-        out["test"] = seed_test(db, book)
-        _student_work(db, stu, book)
-        _earlier_results(db, mates, book)
+        ch = demo_chapter(book)
+        out["explanations"] = seed_showcase(db, book, ch)
+        out["test"] = seed_test(db, book, ch)
+        _student_work(db, stu, book, ch)
+        _earlier_results(db, mates, book, ch)
     _universe(db)
     db.commit()
     try:
@@ -353,35 +356,33 @@ def _profile(u: User):
         u.profile = prof
 
 
-def _student_work(db, u: User, book: Book):
-    from . import content as C
-    if db.query(StudentProgress).filter_by(user_id=u.id, book_id=book.id).first():
+def _student_work(db, u: User, book: Book, ch: dict | None):
+    if not ch or db.query(StudentProgress).filter_by(user_id=u.id, book_id=book.id).first():
         return
-    try:
-        chs = [c for c in C.load(book, C.reader_key(book))["chapters"] if c.get("number")]
-    except Exception:
-        chs = []
-    secs = [x["id"] for x in (chs[0].get("sections", []) if chs else [])]
+    chno = ch["number"]
+    secs = [x["id"] for x in ch.get("sections", [])]
     first = secs[0] if secs else ""
     db.add(StudentProgress(user_id=u.id, book_id=book.id, percent=35, minutes=48, explanations=3, last_read=datetime.utcnow() - timedelta(hours=20),
-                           sections=secs[:2], position={"chapter": 1, "section": secs[1] if len(secs) > 1 else first}))
+                           sections=secs[:2], position={"chapter": chno, "section": secs[1] if len(secs) > 1 else first}))
     v = VIDEOS[0]
-    db.add(Note(user_id=u.id, kind="note", book_id=book.id, chapter=1, section=first,
+    db.add(Note(user_id=u.id, kind="note", book_id=book.id, chapter=chno, section=first,
                 body="Leaves are the food factory of the plant. Roots take in water, the stem carries it up.", color="yellow", tags=["revise"]))
-    db.add(Note(user_id=u.id, kind="note", book_id=book.id, chapter=1, section=secs[1] if len(secs) > 1 else first,
+    db.add(Note(user_id=u.id, kind="note", book_id=book.id, chapter=chno, section=secs[1] if len(secs) > 1 else first,
                 body="Photosynthesis: CO2 + water + sunlight gives glucose + oxygen. Chlorophyll catches the light.",
                 color="green", tags=["photosynthesis"], video={"id": v["id"], "list": "", "title": v["title"]}))
     stroke = lambda pts, c="#1f2937": {"t": "pen", "c": c, "s": 3, "p": [n for x, y in pts for n in (x, y, 0.5)]}
-    db.add(Board(user_id=u.id, title="Photosynthesis sketch", book_id=book.id, chapter=1, paper="grid",
+    db.add(Board(user_id=u.id, title="Photosynthesis sketch", book_id=book.id, chapter=chno, paper="grid",
                  pages=[{"strokes": [stroke([(200, 520), (260, 360), (420, 300), (560, 360), (480, 480), (200, 520)], "#2e7d32"),
                                      stroke([(90, 120), (130, 160), (170, 120), (130, 80), (90, 120)], "#e0a800"),
                                      stroke([(160, 160), (300, 330)], "#e0a800")]}],
                  video={"id": v["id"], "list": "", "title": v["title"]}))
 
 
-def _earlier_results(db, mates, book: Book):
-    """Classmates' finished Unit 1 tests, so the teacher's class view has results before the demo student's appears."""
-    qs = [q.id for q in db.query(ChapterQuestion).filter(ChapterQuestion.book_id == book.id, ChapterQuestion.chapter == 1,
+def _earlier_results(db, mates, book: Book, ch: dict | None):
+    """Classmates' finished tests on the demo chapter, so the teacher's class view has results before the demo student's appears."""
+    if not ch:
+        return
+    qs = [q.id for q in db.query(ChapterQuestion).filter(ChapterQuestion.book_id == book.id, ChapterQuestion.chapter == ch["number"],
                                                          ChapterQuestion.status == "approved", ChapterQuestion.fixed_set == "demo")
           .order_by(ChapterQuestion.fixed_order)]
     if not qs:
@@ -390,7 +391,7 @@ def _earlier_results(db, mates, book: Book):
         if db.query(ChapterAttempt).filter(ChapterAttempt.user_id == m.id).first():
             continue
         at = datetime.utcnow() - timedelta(days=2 + i)
-        db.add(ChapterAttempt(user_id=m.id, book_id=book.id, chapter=1, level="quick", question_ids=qs, total=len(qs), score=min(score, len(qs)),
+        db.add(ChapterAttempt(user_id=m.id, book_id=book.id, chapter=ch["number"], level="quick", question_ids=qs, total=len(qs), score=min(score, len(qs)),
                               wrong=qs[min(score, len(qs)):], answers={}, seconds=90 + 20 * i, started_at=at, finished_at=at + timedelta(minutes=2)))
     db.add_all([StudentProgress(user_id=m.id, book_id=book.id, percent=20 + 15 * i, minutes=25 + 10 * i, last_read=datetime.utcnow() - timedelta(days=i + 1),
                                 sections=[], position={}) for i, (m, _) in enumerate(mates)
