@@ -1,0 +1,14 @@
+/* Eddie moments (EddieMoment.jsx). Transform and opacity only, so the compositor does all the work on a low-end phone.
+   pointer-events:none all the way down: the page underneath keeps every click and tap. */
+.eddie-moment{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:950;contain:strict}
+.eddie-moment img{width:clamp(120px,32vw,220px);height:auto;pointer-events:none;user-select:none;-webkit-user-drag:none;
+  opacity:0;will-change:transform,opacity;animation:eddie-moment 1.2s cubic-bezier(.2,.8,.3,1) both}
+@keyframes eddie-moment{
+  0%{opacity:0;transform:translate3d(0,24px,0) scale(.82)}
+  20%{opacity:1;transform:translate3d(0,0,0) scale(1.04)}
+  32%{transform:translate3d(0,0,0) scale(1)}
+  75%{opacity:1;transform:translate3d(0,-4px,0) scale(1)}
+  100%{opacity:0;transform:translate3d(0,-16px,0) scale(.96)}
+}
+@keyframes eddie-moment-still{0%{opacity:0}20%{opacity:1}75%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.eddie-moment img{animation-name:eddie-moment-still;transform:none}}

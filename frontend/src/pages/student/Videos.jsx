@@ -7,6 +7,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../../api'
 import { Page, Icon, useToast, ask } from '../../ui'
 import '../../videos.css'
+import { moment } from '../../EddieMoment'
 
 const VideoNotes = lazy(() => import('./VideoNotes'))   // the notepad and whiteboard load only when asked for
 
@@ -16,7 +17,7 @@ const subs = new Set()
 const set = ch => { state = { ...state, ...ch }; subs.forEach(f => f()) }
 const subscribe = f => { subs.add(f); return () => subs.delete(f) }
 const useVideo = () => useSyncExternalStore(subscribe, () => state)
-export const playVideo = v => set({ now: { ...v, n: (state.now?.n || 0) + 1 } })
+export const playVideo = v => { set({ now: { ...v, n: (state.now?.n || 0) + 1 } }); moment('video-opened') }
 export const stopVideo = () => set({ now: null })
 
 const keyOf = v => v.id || 'list:' + v.list

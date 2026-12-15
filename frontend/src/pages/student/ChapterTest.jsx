@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../../api'
 import { Icon, plural, BookImg } from '../../ui'
 import { EddieBot } from '../../Eddie'
+import { moment } from '../../EddieMoment'
 import { speak, hush } from '../../voice'
 import { sound } from '../../sound'
 import '../../buddy.css'
@@ -50,7 +51,7 @@ export default function ChapterTest() {
   }
   async function finish() {
     setBusy(true); hush()
-    try { const r = await api(`/api/student/tests/${t.id}/submit`, { method: 'POST', body: { answers: ans, seconds: secs, unsure } }); nav('/student/result/' + r.id, { replace: true }) }
+    try { const r = await api(`/api/student/tests/${t.id}/submit`, { method: 'POST', body: { answers: ans, seconds: secs, unsure } }); moment('test-finished'); nav('/student/result/' + r.id, { replace: true }) }
     catch (e) { setErr(e.message); setBusy(false) }
   }
   const answered = Object.values(ans).filter(v => String(v).trim()).length

@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { api } from '../../api'
 import { useLoad, Page, Tag, Modal, Field, useToast, plural, BookImg } from '../../ui'
 import '../../tests.css'
+import { moment } from '../../EddieMoment'
 
 const LEVEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard' }
 const KIND = { mcq: 'Choose one', fill: 'Fill in', figure: 'Figure' }
@@ -86,7 +87,7 @@ export default function BookTests() {
     try { const r = await api(`/api/review/tests/${id}/generate`, { method: 'POST', body: chapter == null ? {} : { chapter } }); toast(r.made ? `${plural(r.made, 'new question')} to check` : 'No new questions found'); if (r.note) toast(r.note); reload() }
     catch (e) { toast(e.message) } finally { setBusy(null) }
   }
-  async function approveAll(ch) { try { const r = await api(`/api/review/tests/${id}/chapters/${ch}/approve-all`, { method: 'POST' }); toast(`${plural(r.approved, 'question')} approved`); reload() } catch (e) { toast(e.message) } }
+  async function approveAll(ch) { try { const r = await api(`/api/review/tests/${id}/chapters/${ch}/approve-all`, { method: 'POST' }); toast(`${plural(r.approved, 'question')} approved`); if (r.approved) moment('batch-approved'); reload() } catch (e) { toast(e.message) } }
   const total = data.chapters.reduce((a, c) => a + c.questions.length, 0)
   return (
     <Page title={'Chapter tests: ' + data.title} sub={data.ai ? 'Questions are written by AI from the book, and each must quote the book. Check every one before approving.' : 'Questions are written from the book\'s highlighted words and figures. Check, edit or add your own.'}

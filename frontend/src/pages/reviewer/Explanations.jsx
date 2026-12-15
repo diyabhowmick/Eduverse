@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, num } from '../../api'
 import { useLoad, Page, Modal, Field, Tag, MathText, useToast } from '../../ui'
 import { STYLE } from '../../ExplainPanel'
+import { moment } from '../../EddieMoment'
 
 // Saved explanations of one textbook: level 1 with its underlined words, level 2 shared across the book,
 // anything written live for a student (unchecked), and the replies kept for students' own questions.
@@ -40,7 +41,7 @@ function Book({ book, back }) {
   const retire = () => cur && act(isMc ? `/api/learn/admin/misconceptions/${cur.id}/${cur.status === 'retired' ? 'restore' : 'retire'}` : `/api/learn/admin/explanations/${cur.id}/${cur.status === 'retired' ? 'restore' : 'retire'}`, cur.status === 'retired' ? 'Back in use' : 'Retired')
   const unlink = async l => { try { await api('/api/learn/admin/links/' + l.id, { method: 'DELETE' }); reload() } catch (x) { toast(x.message, true) } }
   async function link() { try { await api(`/api/learn/admin/explanations/${add.id}/links`, { method: 'POST', body: { term: add.term, bridge: add.bridge } }); setAdd(null); reload() } catch (x) { toast(x.message, true) } }
-  async function approveAll() { try { const r = await api(`/api/learn/admin/books/${book.id}/explanations/approve_all`, { method: 'POST', body: { level: ['1', '2'].includes(view) ? +view : null } }); toast(`${r.approved} approved`); reload() } catch (x) { toast(x.message, true) } }
+  async function approveAll() { try { const r = await api(`/api/learn/admin/books/${book.id}/explanations/approve_all`, { method: 'POST', body: { level: ['1', '2'].includes(view) ? +view : null } }); toast(`${r.approved} approved`); if (r.approved) moment('batch-approved'); reload() } catch (x) { toast(x.message, true) } }
 
   // Keyboard: J or down for next, K or up for previous, A approve, E edit, R retire or restore.
   useEffect(() => {

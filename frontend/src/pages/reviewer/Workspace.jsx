@@ -7,6 +7,7 @@ import 'katex/dist/katex.min.css'
 import { api, auth } from '../../api'
 import { Modal, Field, useToast, Icon, ask, BookImg } from '../../ui'
 import { listShape } from '../../listlabels'
+import { moment } from '../../EddieMoment'
 
 const tex = l => { try { return katex.renderToString(l, { displayMode: true, throwOnError: false }) } catch { return l } }
 
@@ -247,7 +248,7 @@ export default function Workspace() {
         {book.status === 'in_review' ? <div className="rv-acts">
           <button className="btn sm" onClick={() => setFinal('back')}>Send back</button>
           <button className="btn sm" disabled={!book.to_choose} title={book.to_choose ? 'Keep the printed picture wherever no choice is made yet' : 'No pictures left to choose'} onClick={() => keepOriginals(book.to_choose)}>Keep all originals</button>
-          <button className="btn sm" disabled={!p.pending} onClick={async () => (await ask(`Approve the ${p.pending} pages still pending?`, { yes: 'Approve' })) && act(() => api(`/api/review/books/${id}/approve-all-remaining`, { method: 'POST' }), null, r => toast(r.held.length ? `${r.approved} pages approved. Still to choose a picture on page ${r.held.join(', ')}` : `${r.approved} pages approved`, !!r.held.length))}>Approve remaining</button>
+          <button className="btn sm" disabled={!p.pending} onClick={async () => (await ask(`Approve the ${p.pending} pages still pending?`, { yes: 'Approve' })) && act(() => api(`/api/review/books/${id}/approve-all-remaining`, { method: 'POST' }), null, r => { toast(r.held.length ? `${r.approved} pages approved. Still to choose a picture on page ${r.held.join(', ')}` : `${r.approved} pages approved`, !!r.held.length); if (r.approved) moment('batch-approved') })}>Approve remaining</button>
           <button className="btn primary sm" disabled={!allOk || book.missing_pages?.length > 0 || book.pending_drawings > 0 || book.pending_recaps > 0} title={book.missing_pages?.length ? 'Some pages are missing from the digital book' : book.pending_drawings ? 'Some drawings are waiting for a reviewer' : book.pending_recaps ? 'Some recaps are waiting for a reviewer' : allOk ? '' : 'Approve every page first'} onClick={() => setFinal('publish')}>Approve and publish</button>
         </div> : <div style={{ marginLeft: 'auto' }} className="muted">Read only: this book is not in review</div>}
       </div>
@@ -312,7 +313,7 @@ export default function Workspace() {
             {(book.flag_options?.reruns || []).map(r => <option key={r.key} value={r.key}>{r.label}</option>)}
           </select></Field></Modal>}
       {final && <Modal title={final === 'publish' ? 'Approve and publish' : 'Send the book back'} onClose={() => setFinal(null)} footer={<><button className="btn" onClick={() => setFinal(null)}>Cancel</button>
-        <button className="btn primary" onClick={() => act(() => api(`/api/review/books/${id}/${final === 'publish' ? 'publish' : 'send-back'}`, { method: 'POST', body: { comment: note } }), final === 'publish' ? 'Book published' : 'Book sent back', () => nav(home))}>{final === 'publish' ? 'Publish book' : 'Send back'}</button></>}>
+        <button className="btn primary" onClick={() => act(() => api(`/api/review/books/${id}/${final === 'publish' ? 'publish' : 'send-back'}`, { method: 'POST', body: { comment: note } }), final === 'publish' ? 'Book published' : 'Book sent back', () => { if (final === 'publish' && sa) moment('book-published'); nav(home) })}>{final === 'publish' ? 'Publish book' : 'Send back'}</button></>}>
         {final === 'publish' ? <p style={{ margin: 0 }}>All {p.total} pages are approved. Publishing makes <b>{book.title}</b> available to schools and students straight away.</p>
           : <p style={{ margin: 0 }}>The book leaves the queue and is not published. Super Admin sees your note and reruns extraction.</p>}
         <Field label={final === 'publish' ? 'Note (optional)' : 'Why it is going back'}><textarea className="input" rows="3" value={note} onChange={e => setNote(e.target.value)} /></Field></Modal>}

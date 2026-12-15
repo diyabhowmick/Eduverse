@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { api } from '../../api'
 import { Page, Tag, Sheet, Icon, Switch, useToast, ask } from '../../ui'
 import '../../universe.css'
+import { moment } from '../../EddieMoment'
 
 /* Knowledge Universe review (spec section 10, step 8). A book's proposed stars, moons and links, chapter by chapter,
    with a mini map. Nothing reaches a learner until it is approved here and a version is published. */
@@ -39,6 +40,7 @@ export default function UniverseReview() {
     if (!await ask('Approve every draft star, moon and link this book proposed? Links that would make a cycle stay as drafts.', { yes: 'Approve all' })) return
     const r = await api(`/api/universe/review/books/${sel}/approve_all`, { method: 'POST' })
     toast(`Approved ${r.concepts} stars, ${r.moons} moons, ${r.links} links${r.cycle_skipped ? `; ${r.cycle_skipped} links left as drafts (cycle)` : ''}`)
+    if (r.concepts || r.moons || r.links) moment('batch-approved')
     refresh()
   }
   async function publish() {
