@@ -98,6 +98,8 @@ def test_demo_attaches_to_the_books_first_numbered_chapter_not_chapter_1(db, mon
     assert db.query(Board).filter_by(user_id=stu.id).one().chapter == 2
     qs = db.query(ChapterQuestion).filter_by(book_id=book.id, fixed_set="demo").all()
     assert len(qs) == len(D.TEST) and {q.chapter for q in qs} == {2} and {q.section for q in qs} <= {"c2-s1", "c2-s2"}
+    # the teacher's class view has classmates' results straight after the first seed (a Start over)
+    assert db.query(ChapterAttempt).count() == len(D.CLASSMATES) and {a.chapter for a in db.query(ChapterAttempt)} == {2}
     # the showcase sits where routers/learn.py looks for a reader keyword: ch<number>:kw:<id>
     anchors = {e.anchor for e in db.query(Explanation)}
     assert anchors == {f"book:{book.id}:books/sci8:ch2:kw:c2-ps", f"book:{book.id}:books/sci8:ch2:kw:c2-chl"}
@@ -106,8 +108,7 @@ def test_demo_attaches_to_the_books_first_numbered_chapter_not_chapter_1(db, mon
     D.seed_demo(db)                            # still idempotent
     assert db.query(ChapterQuestion).filter_by(book_id=book.id, fixed_set="demo").count() == len(D.TEST)
     assert db.query(Explanation).count() == 8 and db.query(Note).filter_by(user_id=stu.id).count() == 2
-    # classmates' results only appear on the second seed: seed_test's questions are not flushed before they are looked up
-    assert db.query(ChapterAttempt).count() == len(D.CLASSMATES) and {a.chapter for a in db.query(ChapterAttempt)} == {2}
+    assert db.query(ChapterAttempt).count() == len(D.CLASSMATES)
 
 
 def test_demo_chapter_falls_back_to_the_first_chapter(monkeypatch):

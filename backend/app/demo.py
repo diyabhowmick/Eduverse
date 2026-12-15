@@ -335,6 +335,7 @@ def seed_demo(db: Session) -> dict:
         ch = demo_chapter(book)
         out["explanations"] = seed_showcase(db, book, ch)
         out["test"] = seed_test(db, book, ch)
+        db.flush()   # sessions do not autoflush: _earlier_results must see the questions just added
         _student_work(db, stu, book, ch)
         _earlier_results(db, mates, book, ch)
     _universe(db)
