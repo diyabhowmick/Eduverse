@@ -161,7 +161,9 @@ def teachback(cid: int, body: TeachbackIn, db: Session = Depends(get_db), me=Dep
     me.profile = prof
     moved = None
     if not r["copied"] and r["score"] > TEACHBACK_FLOOR:
-        moved = U.apply_evidence(db, me.id, c.id, "teachback", score=r["score"], context={"words": words})
+        # the star moves in proportion to how good the explanation was; the base weight stays in the config
+        w = U.config(db)["evidence"]["teachback"] * r["score"]
+        moved = U.apply_evidence(db, me.id, c.id, "teachback", score=r["score"], weight=w, context={"words": words})
     note = None
     if db.query(UStarNote).filter_by(user_id=me.id).count() < 2000:
         note = UStarNote(user_id=me.id, concept_id=c.id, kind="text", body=text, title="In my own words")

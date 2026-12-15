@@ -130,3 +130,32 @@ def test_a_star_with_nothing_reviewed_says_so(world):
 def test_an_unpublished_star_is_not_found(world):
     _, _, _, http = world
     assert post(http, 999999, GOOD).status_code == 404
+
+
+def _scored(monkeypatch, score):
+    """Run the real judge but fix the score, so the test controls how good the answer was."""
+    real = T.judge
+    monkeypatch.setattr(T, "judge", lambda db, c, text: {**real(db, c, text), "score": score})
+
+
+def test_a_better_answer_moves_the_star_further(world, monkeypatch):
+    db, _, c, http = world
+    other = User(id=2, email="t@x", name="L", password_hash="-", role="student")
+    db.add(other); db.commit()
+    _scored(monkeypatch, 0.9)
+    assert post(http, c.id, GOOD).json()["recorded"]
+    _scored(monkeypatch, 0.3)
+    app.dependency_overrides[current_user] = lambda: other
+    assert post(http, c.id, GOOD).json()["recorded"]
+    high = db.get(ULearnerConcept, (1, c.id)).mastery
+    low = db.get(ULearnerConcept, (2, c.id)).mastery
+    assert high > low > 0
+
+
+def test_the_evidence_weight_is_the_configured_weight_times_the_score(world, monkeypatch):
+    db, _, c, http = world
+    _scored(monkeypatch, 0.6)
+    assert post(http, c.id, GOOD).json()["recorded"]
+    ev = db.query(UEvidence).filter_by(user_id=1, concept_id=c.id, kind="teachback").one()
+    assert ev.score == 0.6
+    assert ev.weight == pytest.approx(U.config(db)["evidence"]["teachback"] * 0.6)
