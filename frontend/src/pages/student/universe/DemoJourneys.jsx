@@ -47,8 +47,8 @@ export default function DemoJourneys({ onStep, onDone }) {
     try { put(await api(`/api/demo/universe/${k}/reset`, { method: 'POST' })); setLast(null); await onStep?.(null) } catch (e) { toast(e.message, true) } finally { setBusy(false) }
   }
   const done = j.steps.filter(s => s.lit).length
-  return <aside className={'uv-demo' + (open ? '' : ' shut')} aria-label="Demo journeys">
-    <button type="button" className="uv-demo-h" onClick={() => setOpen(!open)} aria-expanded={open}><Icon n="star" s={15} /><b>Demo journeys</b><span>{done}/{j.steps.length}</span></button>
+  return <aside className={'uv-demo' + (open ? '' : ' shut')} aria-label="Learning journeys">
+    <button type="button" className="uv-demo-h" onClick={() => setOpen(!open)} aria-expanded={open}><Icon n="star" s={15} /><b>Learning journeys</b><span>{done}/{j.steps.length}</span></button>
     {open && <>
       <div className="uv-demo-pick">{list.map(x => <button key={x.key} type="button" className={'chip' + (x.key === j.key ? ' on' : '')} disabled={busy} onClick={() => { setKey(x.key); setLast(null) }}>{x.title}</button>)}</div>
       <ol className="uv-demo-steps">{j.steps.map(s => <li key={s.i} className={s.lit ? 'lit' : j.next === s.i ? 'next' : ''}>

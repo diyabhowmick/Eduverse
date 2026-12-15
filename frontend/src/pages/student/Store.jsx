@@ -131,7 +131,7 @@ function Detail({ id, onClose, onChanged }) {
               : b.owned ? (b.readable ? <button className="btn primary lg" onClick={open} disabled={opening}>{opening ? 'Opening' : exam ? 'Start practising' : 'Open the book'}</button> : <span className="tag warn">Being prepared</span>)
                 : <><div className="bx-price">{inr(b.price)}</div><button className="btn primary lg" onClick={buy} disabled={buying}>{buying ? 'Adding' : 'Get it'}</button></>}
           </div>
-          {!b.owned && b.status !== 'upcoming' && <div className="muted" style={{ fontSize: 12 }}>Payments are not connected yet. Getting it adds it to My books as a demo; no money is taken.</div>}
+          {!b.owned && b.status !== 'upcoming' && <div className="muted" style={{ fontSize: 12 }}>Payments open soon. Getting it now adds it to My books, and no money is taken.</div>}
         </>}
       </div>
     </div>

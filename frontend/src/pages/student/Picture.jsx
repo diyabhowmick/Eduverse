@@ -78,7 +78,7 @@ function FromPhoto({ v, onPick }) {
       <div className="pp-own-row">
         <button type="button" className={'pic-tile' + (on ? ' on' : '')} onClick={() => onPick(st.avatar)} aria-pressed={on} aria-label={on ? 'My avatar' : 'Use my own avatar'}>
           <span className="pic-face"><Avatar id={st.avatar} /></span></button>
-        <div><b>Your own avatar</b><p className="muted">Drawn from your photo{st.mock ? ' (demo drawing, no image service)' : ''}. It can be made only once.</p>
+        <div><b>Your own avatar</b><p className="muted">Drawn from your photo{st.mock ? ' (sample drawing: the image service is not connected)' : ''}. It can be made only once.</p>
           <button type="button" className="btn ghost pp-del" onClick={async () => {
             if (!window.confirm('Delete your own avatar? You cannot make another one from a photo.')) return
             await api('/api/student/portrait', { method: 'DELETE' }); refreshMyAvatars(); load(); toast('Deleted')

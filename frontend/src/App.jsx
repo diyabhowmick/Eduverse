@@ -73,7 +73,7 @@ const SA_NAV = [
   ['__group', 'Content'], ['catalogue', 'book', 'Catalogue'], ['issues', 'shield', 'Flags and issues'], ['processing', 'job', 'Processing'], ['extraction', 'scan', 'Book reading (M1)'], ['figures', 'image', 'Figure redraw (M2)'],
   ['__group', 'People'], ['schools', 'school', 'Organisations'], ['requests', 'inbox', 'Organisation requests'], ['admins', 'admins', 'Admins'], ['reviewers', 'shield', 'Reviewers'],
   ['__group', 'Business'], ['pricing', 'price', 'Pricing'], ['analytics', 'chart', 'Analytics'], ['usage', 'target', 'AI usage'], ['explanations', 'book', 'Explanations'], ['drawings', 'image', 'Drawings'], ['recaps', 'note', 'Recaps'],
-  ['__group', 'Settings'], ['demo', 'play', 'Demo'], ['ai', 'ai', 'AI settings'], ['platform', 'settings', 'Platform settings'], ['audit', 'audit', 'Audit log'],
+  ['__group', 'Settings'], ['demo', 'play', 'Showcase'], ['ai', 'ai', 'AI settings'], ['platform', 'settings', 'Platform settings'], ['audit', 'audit', 'Audit log'],
 ]
 const AD_NAV = [
   ['', 'home', 'Overview'], ['students', 'admins', 'Students'], ['classes', 'school', 'Classes'], ['books', 'book', 'Books'],

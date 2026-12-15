@@ -578,7 +578,7 @@ def purchase(body: BuyIn, db: Session = Depends(get_db), me=Depends(student)):
     db.add(Purchase(user_id=me.id, book_id=b.id, price=b.price, status="demo"))
     log(db, me, "student.purchase", "book", b.id, title=b.title, price=b.price, status="demo")
     db.commit()
-    return {"ok": True, "note": "Recorded as a demo purchase. No payment was taken; the payment gateway is not connected yet."}
+    return {"ok": True, "note": "Added to My books. Payments open soon, so no money was taken."}
 
 
 def test_counts(db, bid):

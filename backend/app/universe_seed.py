@@ -337,7 +337,7 @@ if __name__ == "__main__":
 
 # ---------------------------------------------------------------- Data and AI: "Attention Is All You Need" (Vaswani et al., NeurIPS 2017)
 # Stars from the Transformer paper, in the Computers galaxy, linked to the school maths and grammar they rest on.
-PAPER_NOTE = "From the paper Attention Is All You Need (Vaswani et al., NeurIPS 2017). Curated for the demo."
+PAPER_NOTE = "From the paper Attention Is All You Need (Vaswani et al., NeurIPS 2017). Curated by EduVerse; reviewers may edit, merge or retire."
 PAPER_TOPICS = [
     ("Neural networks", "data", "major", "A computer model that learns patterns from examples, made of layers of simple units.", ["neural network", "deep learning"]),
     ("Recurrent neural networks", "data", "sub", "Models that read a sentence one word at a time, carrying a memory forward. Slow, because each step waits for the last.", ["rnn", "lstm"]),

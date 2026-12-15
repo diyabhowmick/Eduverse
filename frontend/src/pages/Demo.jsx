@@ -9,15 +9,15 @@ export default function Demo() {
   const load = () => api('/api/demo').then(setD).catch(e => setErr(e.message))
   useEffect(() => { load() }, [])
   async function reset() {
-    if (!(await ask('Reset the demo school? Everything the demo accounts did since the last reset is removed and the starting data is put back. Books and stored explanations are kept.', { title: 'Reset demo', yes: 'Reset demo', danger: true }))) return
+    if (!(await ask('Reset the showcase school? Everything its accounts did since the last reset is removed and the starting data is put back. Books and stored explanations are kept.', { title: 'Reset showcase', yes: 'Reset', danger: true }))) return
     setBusy(true)
-    try { const r = await api('/api/demo/reset', { method: 'POST' }); setLast(r); toast(`Demo reset in ${r.seconds} s`) } catch (e) { toast(e.message, true) } finally { setBusy(false) }
+    try { const r = await api('/api/demo/reset', { method: 'POST' }); setLast(r); toast(`Reset in ${r.seconds} s`) } catch (e) { toast(e.message, true) } finally { setBusy(false) }
   }
-  if (err) return <Page title="Demo"><div className="card"><div className="card-b"><b>Demo mode is off.</b><p className="muted">Start the server with EDUVERSE_DEMO=1 to create the demo school, its accounts and its showcase. Real books and the live AI are not touched.</p></div></div></Page>
-  if (!d) return <Page title="Demo"><div className="empty">Loading</div></Page>
-  return <Page title="Demo" sub={`${d.school?.name || 'Demo school'} · ${d.book?.title || 'no live book yet'}`}
-    actions={<button className="btn primary" disabled={busy} onClick={reset}><Icon n="repeat" s={16} />{busy ? 'Resetting' : 'Reset demo'}</button>}>
-    {last && <div className="note" role="status">Reset done in {last.seconds} s: {last.deleted} items the demo accounts made were removed and the starting data put back.</div>}
+  if (err) return <Page title="Showcase"><div className="card"><div className="card-b"><b>The showcase is off.</b><p className="muted">Start the server with EDUVERSE_DEMO=1 (on AWS: deploy with -Demo on) to create the showcase school, its accounts and its content. Real books and the live AI are not touched.</p></div></div></Page>
+  if (!d) return <Page title="Showcase"><div className="empty">Loading</div></Page>
+  return <Page title="Showcase" sub={`${d.school?.name || 'Showcase school'} · ${d.book?.title || 'no live book yet'}`}
+    actions={<button className="btn primary" disabled={busy} onClick={reset}><Icon n="repeat" s={16} />{busy ? 'Resetting' : 'Reset showcase'}</button>}>
+    {last && <div className="note" role="status">Reset done in {last.seconds} s: {last.deleted} items its accounts made were removed and the starting data put back.</div>}
     <div className="card"><div className="card-h"><h3>Sign-ins</h3><span className="sub">Password for all: <b>{d.password}</b></span></div>
       <div className="card-b"><table className="table"><thead><tr><th>Role</th><th>Name</th><th>Email</th><th>Sign in at</th></tr></thead>
         <tbody>{d.accounts.map(a => <tr key={a.email}><td style={{ textTransform: 'capitalize' }}>{a.role}</td><td>{a.name}</td><td><code>{a.email}</code></td><td><code>{a.login}</code></td></tr>)}</tbody></table>

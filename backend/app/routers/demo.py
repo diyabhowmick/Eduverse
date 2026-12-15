@@ -12,7 +12,7 @@ router = APIRouter(prefix="/api/demo", tags=["demo"])
 
 def _on():
     if not D.on():
-        raise HTTPException(404, "Demo mode is off")
+        raise HTTPException(404, "Not found")
 
 
 def demo_or_super(db: Session = Depends(get_db), me=Depends(current_user)):
@@ -20,7 +20,7 @@ def demo_or_super(db: Session = Depends(get_db), me=Depends(current_user)):
     _on()
     if me.role == "super_admin" or D.is_demo_user(db, me):
         return me
-    raise HTTPException(403, "Only the demo account or a super admin can do this")
+    raise HTTPException(403, "Not allowed for your account")
 
 
 @router.get("/status")
@@ -46,7 +46,7 @@ def info(db: Session = Depends(get_db), me=Depends(require("super_admin"))):
 @router.post("/reset")
 def reset(db: Session = Depends(get_db), me=Depends(demo_or_super)):
     out = D.reset_demo(db)
-    log(db, me, "demo.reset", "school", out.get("school"), deleted=out.get("deleted"), seconds=out.get("seconds"))
+    log(db, me, "showcase.reset", "school", out.get("school"), deleted=out.get("deleted"), seconds=out.get("seconds"))
     db.commit()
     return out
 
@@ -57,10 +57,10 @@ def _learner(db, me):
     if me.role == "super_admin":
         u = db.query(User).filter(User.email == D.STUDENT).first()
         if not u:
-            raise HTTPException(404, "The demo student does not exist yet")
+            raise HTTPException(404, "The showcase student does not exist yet")
         return u
     if me.email != D.STUDENT:
-        raise HTTPException(403, "Journeys are for the demo student")
+        raise HTTPException(403, "Not allowed for your account")
     return me
 
 

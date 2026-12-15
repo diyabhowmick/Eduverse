@@ -23,13 +23,17 @@ from .models import (Base, Book, ChapterAttempt, ChapterQuestion, ClassBook, Cla
 from .models_board import Board
 from .security import hash_pw
 
-SCHOOL = "EduVerse Demo School"
-PASSWORD = "Demo@1234"
-STUDENT, TEACHER, ADMIN, REVIEWER = ("demo.student@eduverse.local", "demo.teacher@eduverse.local",
-                                     "demo.admin@eduverse.local", "demo.reviewer@eduverse.local")
-CLASSMATES = [("demo.mate1@eduverse.local", "Arjun R", 3), ("demo.mate2@eduverse.local", "Meera K", 2), ("demo.mate3@eduverse.local", "Farhan A", 1)]
-PEOPLE = [(STUDENT, "Ananya Rao", "student"), (TEACHER, "Lakshmi Teacher", "teacher"), (ADMIN, "Demo Admin", "admin"),
-          (REVIEWER, "Demo Reviewer", "reviewer")]
+SCHOOL = "Sunrise Public School"
+PASSWORD = "Learn@1234"
+STUDENT, TEACHER, ADMIN, REVIEWER = ("ananya@eduverse.local", "lakshmi@eduverse.local", "ravi@eduverse.local", "meena@eduverse.local")
+CLASSMATES = [("arjun@eduverse.local", "Arjun R", 3), ("meera@eduverse.local", "Meera K", 2), ("farhan@eduverse.local", "Farhan A", 1)]
+PEOPLE = [(STUDENT, "Ananya Rao", "student"), (TEACHER, "Lakshmi Iyer", "teacher"), (ADMIN, "Ravi Kumar", "admin"),
+          (REVIEWER, "Meena Raghavan", "reviewer")]
+# v69 first seeded these under other addresses; a seed moves those accounts over, so nothing is duplicated
+OLD_EMAILS = {"demo.student@eduverse.local": STUDENT, "demo.teacher@eduverse.local": TEACHER, "demo.admin@eduverse.local": ADMIN,
+              "demo.reviewer@eduverse.local": REVIEWER, "demo.mate1@eduverse.local": "arjun@eduverse.local",
+              "demo.mate2@eduverse.local": "meera@eduverse.local", "demo.mate3@eduverse.local": "farhan@eduverse.local"}
+CURATED = "EduVerse curated"
 # Kept out of a reset: the cost record and the tamper-evident log.
 KEEP = {"users", "audit_logs", "ai_usage"}
 
@@ -190,17 +194,17 @@ def seed_showcase(db: Session, book: Book) -> int:
         anchor = _anchor(book, kid)
         for style, text in styles.items():
             e = db.query(Explanation).filter(Explanation.anchor == anchor, Explanation.style == style, Explanation.level == 1,
-                                             Explanation.source == "prepared", Explanation.model == "demo showcase").first()
+                                             Explanation.source == "prepared", Explanation.model.in_((CURATED, "demo showcase"))).first()
             if not e:
                 # the showcase answer is the one served: any other live candidate for this place steps aside
                 for old in db.query(Explanation).filter(Explanation.anchor == anchor, Explanation.style == style, Explanation.level == 1,
                                                         Explanation.status.in_(("candidate", "final"))):
                     old.status = "retired"
                 e = Explanation(scope="book", anchor=anchor, level=1, style=style, lang="English", book_id=book.id, term=term,
-                                text=text, model="demo showcase", source="prepared", status="final")
+                                text=text, model=CURATED, source="prepared", status="final")
                 db.add(e); db.flush(); n += 1
             else:
-                e.text, e.status = text, "final"
+                e.text, e.status, e.model = text, "final", CURATED
             if not db.query(Drawing).filter(Drawing.explanation_id == e.id).first():
                 db.add(Drawing(explanation_id=e.id, term=term, kind="figure", script="{}", svg=DRAWINGS[term], width=560, height=340,
                                status="approved", checks=[], reviewed_at=datetime.utcnow()))
@@ -284,29 +288,34 @@ def _user(db, email, name, role, school_id=None, class_id=None, roll=""):
 
 def seed_demo(db: Session) -> dict:
     """Idempotent: running it again changes nothing that is already in place."""
+    for old, new in OLD_EMAILS.items():
+        u = db.query(User).filter(User.email == old).first()
+        if u and not db.query(User).filter(User.email == new).first():
+            u.email, u.password_hash = new, hash_pw(PASSWORD); u.token_version = (u.token_version or 0) + 1
+    db.flush()
     book = demo_book(db)
     s = school(db)
     if not s:
         plan = db.query(Plan).order_by(Plan.id.desc()).first()
         s = School(name=SCHOOL, board="Tamil Nadu State Board", medium="English", city="Bengaluru", academic_year="2026-27",
-                   plan_id=plan.id if plan else None, seats=50, contact_name="Demo Admin", contact_email=ADMIN, is_demo=True)
+                   plan_id=plan.id if plan else None, seats=50, contact_name="Ravi Kumar", contact_email=ADMIN, is_demo=True)
         db.add(s); db.flush()
-    s.status = "active"
+    s.status, s.name, s.contact_name, s.contact_email = "active", SCHOOL, "Ravi Kumar", ADMIN
     s.rules = {**(s.rules or {}), "youtube": {"enabled": True, "off_in_exams": True}, "photo_avatars": {"enabled": True}}
     feats = db.get(Setting, "features")
     if feats is not None:
         feats.value = {**(feats.value or {}), "drawings_to_students": True}
     else:
         db.add(Setting(key="features", value={"drawings_to_students": True}))
-    teacher = _user(db, TEACHER, "Lakshmi Teacher", "teacher", s.id)
-    _user(db, ADMIN, "Demo Admin", "admin", s.id)
-    _user(db, REVIEWER, "Demo Reviewer", "reviewer")
+    teacher = _user(db, TEACHER, "Lakshmi Iyer", "teacher", s.id)
+    _user(db, ADMIN, "Ravi Kumar", "admin", s.id)
+    _user(db, REVIEWER, "Meena Raghavan", "reviewer")
     db.flush()
     cls = db.query(ClassRoom).filter(ClassRoom.school_id == s.id, ClassRoom.grade == "8", ClassRoom.section == "A").first()
     if not cls:
-        cls = ClassRoom(school_id=s.id, grade="8", section="A", class_teacher="Lakshmi Teacher")
+        cls = ClassRoom(school_id=s.id, grade="8", section="A", class_teacher="Lakshmi Iyer")
         db.add(cls); db.flush()
-    cls.teacher_id = teacher.id
+    cls.teacher_id, cls.class_teacher = teacher.id, "Lakshmi Iyer"
     stu = _user(db, STUDENT, "Ananya Rao", "student", s.id, cls.id, "8A01")
     mates = [(_user(db, e, n, "student", s.id, cls.id, f"8A0{i + 2}"), score) for i, (e, n, score) in enumerate(CLASSMATES)]
     db.flush()
