@@ -3,6 +3,8 @@
 // move the page instead. Pen, highlighter, line, arrow, box, circle and text. Zoom with the buttons, Ctrl and the
 // mouse wheel or two fingers; move the page with the hand, the space bar, the middle mouse button or the wheel.
 // Strokes are vectors on a 1600 x 1100 page, so they stay sharp at any zoom. Boards save themselves.
+// v69: pictures (paste with Ctrl+V, drop a file, or pick one), moved and resized with the Select tool; and Speak to type,
+// which writes what the learner says onto the page as text (the browser's own speech recognition).
 import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -11,14 +13,38 @@ import { Page, Icon, useToast, useLayer, ask } from '../../ui'
 import '../../whiteboard.css'
 
 const W = 1600, H = 1100
-const INKS = ['#1b1d22', '#e0212f', '#1e4f9a', '#1f7a4d', '#7a3fb0', '#9a5b00']
-const MARKS = ['#ffd84d', '#7ee0a0', '#7cc4ff', '#ff9ec4']
+const INKS = ['#1b1d22', '#e0212f', '#ff7a59', '#2f6fde', '#1fa774', '#8b5cf6', '#e83e8c']
+const MARKS = ['#ffd84d', '#7ee0a0', '#7cc4ff', '#ff9ec4', '#c9a7ff']
 const SIZES = { pen: [2, 4, 8], hl: [14, 24, 36], text: [24, 36, 56], shape: [2, 4, 8] }
 const PAPERS = [['plain', 'Plain'], ['lines', 'Lines'], ['grid', 'Grid'], ['dots', 'Dots']]
 const SHAPES = ['line', 'arrow', 'rect', 'ellipse']
-const TOOLS = [['pen', 'pen', 'Pen (P)'], ['hl', 'marker', 'Highlighter (H)'], ['line', 'shline', 'Line (L)'], ['arrow', 'sharrow', 'Arrow (A)'],
+const TOOLS = [['select', 'select', 'Select and move pictures (V)'], ['pen', 'pen', 'Pen (P)'], ['hl', 'marker', 'Highlighter (H)'], ['line', 'shline', 'Line (L)'], ['arrow', 'sharrow', 'Arrow (A)'],
   ['rect', 'shrect', 'Box (R)'], ['ellipse', 'shcircle', 'Circle (O)'], ['text', 'textT', 'Text (T)'], ['erase', 'eraser', 'Eraser (E)'], ['hand', 'hand', 'Move the page (space)']]
-const KEYS = { p: 'pen', h: 'hl', l: 'line', a: 'arrow', r: 'rect', o: 'ellipse', t: 'text', e: 'erase' }
+const KEYS = { v: 'select', p: 'pen', h: 'hl', l: 'line', a: 'arrow', r: 'rect', o: 'ellipse', t: 'text', e: 'erase' }
+const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null
+
+// ---------- pictures: loaded once, drawn when ready; the editor redraws when one arrives ----------
+const IMGS = new Map(), imgWaiters = new Set()
+function imgFor(src) {
+  let im = IMGS.get(src)
+  if (!im) { im = new Image(); im.onload = () => imgWaiters.forEach(f => f()); im.src = src; IMGS.set(src, im) }
+  return im.complete && im.naturalWidth ? im : null
+}
+const box = s => { const [x1, y1, , x2, y2] = s.p; return [Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)] }
+// shrink a picture in the browser before it is sent: at most 1600 px on its long side
+async function shrink(file) {
+  const url = URL.createObjectURL(file)
+  try {
+    const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url })
+    const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight))
+    const w = Math.round(im.naturalWidth * k), h = Math.round(im.naturalHeight * k)
+    if (k === 1 && file.size < 1.5e6 && /png|jpeg|webp|gif/.test(file.type)) return { blob: file, w, h }
+    const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, 0, 0, w, h)
+    const png = file.type === 'image/png'
+    const blob = await new Promise(ok => c.toBlob(ok, png ? 'image/png' : 'image/jpeg', 0.86))
+    return { blob: blob.size > 3.8e6 ? await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.8)) : blob, w, h }
+  } finally { URL.revokeObjectURL(url) }
+}
 const ERASE_R = 14, PAD = 14
 const sizeKind = t => SHAPES.includes(t) ? 'shape' : t === 'hl' ? 'hl' : t === 'text' ? 'text' : 'pen'
 
@@ -69,7 +95,11 @@ export function drawStroke(ctx, s) {
   const p = s.p, n = p.length / 3
   if (!n) return
   ctx.save(); setup(ctx, s)
-  if (s.t === 'text') {
+  if (s.t === 'img') {
+    const [x, y, w, h] = box(s), im = imgFor(s.u)
+    if (im) ctx.drawImage(im, x, y, w, h)
+    else { ctx.fillStyle = '#f1f3f7'; ctx.fillRect(x, y, w, h); ctx.strokeStyle = '#d5d9e2'; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h) }
+  } else if (s.t === 'text') {
     ctx.font = `${s.s}px Arial, Helvetica, sans-serif`; ctx.textBaseline = 'top'
     textLines(s).forEach((l, i) => ctx.fillText(l, p[0], p[1] + i * s.s * LINE_H))
   } else if (SHAPES.includes(s.t)) {
@@ -105,6 +135,7 @@ const segHit = (ax, ay, bx, by, x, y, r2) => {
 }
 function hits(s, x, y) {
   const r = ERASE_R + s.s / 2, r2 = r * r, p = s.p
+  if (s.t === 'img') { const [bx, by, bw, bh] = box(s); return x >= bx && x <= bx + bw && y >= by && y <= by + bh }
   if (s.t === 'text') {
     const ls = textLines(s), w = Math.max(...ls.map(l => l.length)) * s.s * .56, h = ls.length * s.s * LINE_H
     return x >= p[0] - ERASE_R && x <= p[0] + w + ERASE_R && y >= p[1] - ERASE_R && y <= p[1] + h + ERASE_R
@@ -140,6 +171,10 @@ export function BoardEditor({ id, onClose, readOnly = false, source }) {
   const [state, setState] = useState('saved')
   const [zoom, setZoom] = useState(1)
   const [typing, setTyping] = useState(null)          // {x, y} on the page while a text box is open
+  const [sel, setSel] = useState(-1)                   // the picture picked with Select, by its index on the page
+  const [voice, setVoice] = useState(null)             // Speak to type: { text } while listening
+  const [dropping, setDropping] = useState(false)
+  const rec = useRef(null), fileIn = useRef(), lastAt = useRef(null)
   const [, bump] = useState(0)
   const hist = useRef({ undo: [], redo: [] })
   const stage = useRef(), bgC = useRef(), inkC = useRef(), liveC = useRef(), textRef = useRef()
@@ -153,7 +188,7 @@ export function BoardEditor({ id, onClose, readOnly = false, source }) {
   const pagesRef = useRef(pages); pagesRef.current = pages
   const pgRef = useRef(pg); pgRef.current = pg
   const paperRef = useRef('plain')
-  const setTool = t => { commitText(); setToolState(t) }
+  const setTool = t => { commitText(); setSel(-1); setToolState(t) }
 
   useEffect(() => {
     api(source || `/api/student/boards/${id}`).then(x => { setB(x); rev.current = x.rev; paperRef.current = x.paper; setPages(x.data?.length ? x.data : [{ strokes: [] }]) })
@@ -234,6 +269,7 @@ export function BoardEditor({ id, onClose, readOnly = false, source }) {
     size_(); const ro = new ResizeObserver(size_); ro.observe(stage.current); return () => ro.disconnect()
   }, [b, size_])
   useLayoutEffect(() => { redrawInk() }, [pages, pg, redrawInk])
+  useEffect(() => { const f = () => { drawn.current = { pg: -1, arr: null }; redrawInk() }; imgWaiters.add(f); return () => imgWaiters.delete(f) }, [redrawInk])
 
   // ---- saving ----
   const save = useCallback(async (extra = {}) => {
@@ -294,6 +330,16 @@ export function BoardEditor({ id, onClose, readOnly = false, source }) {
     if (L.stroke) drawStroke(p, L.stroke)
     if (L.erase && L.at) { p.strokeStyle = '#7d838f'; p.lineWidth = 1.5 / v.k; p.beginPath(); p.arc(L.at[0], L.at[1], ERASE_R, 0, 7); p.stroke() }
   }
+  const handle = () => 22 / view.current.k              // the resize corner, in page units
+  // the picked picture: a dashed outline and a corner to drag
+  useEffect(() => {
+    const c = liveC.current; if (!c || live.current) return
+    const v = view.current; ctxOf(c, false).clearRect(0, 0, v.cw, v.ch)
+    const s = pages[pg]?.strokes[sel]; if (!s || s.t !== 'img') return
+    const p = ctxOf(c), [x, y, w, h] = box(s), hs = handle()
+    p.save(); p.strokeStyle = '#e0212f'; p.lineWidth = 2 / v.k; p.setLineDash([8 / v.k, 6 / v.k]); p.strokeRect(x, y, w, h); p.setLineDash([])
+    p.fillStyle = '#fff'; p.beginPath(); p.arc(x + w, y + h, hs / 2, 0, 7); p.fill(); p.stroke(); p.restore()
+  })
   const eraseAt = (x, y) => {
     const L = live.current, cur = pagesRef.current[pgRef.current].strokes, kept = cur.filter(s => !hits(s, x, y))
     if (kept.length !== cur.length) { L.hit = true; const next = pagesRef.current.map((p, i) => i === pgRef.current ? { strokes: kept } : p); pagesRef.current = next; setPages(next) }
@@ -326,6 +372,18 @@ export function BoardEditor({ id, onClose, readOnly = false, source }) {
     const palm = e.pointerType === 'touch' && penSeen && !finger
     if (readOnly || tool === 'hand' || space.current || e.button === 1 || palm) { live.current = { id: e.pointerId, pan: [sx, sy], from: [view.current.tx, view.current.ty], touch: e.pointerType === 'touch' }; return }
     const [x, y] = pos(e), rubber = tool === 'erase' || (e.buttons & 32) || e.button === 5
+    lastAt.current = [x, y]
+    if (tool === 'select') {
+      const strokes = pagesRef.current[pg].strokes, cur = strokes[sel]
+      if (cur?.t === 'img') {
+        const [bx, by, bw, bh] = box(cur)
+        if (Math.hypot(x - (bx + bw), y - (by + bh)) <= handle()) { live.current = { id: e.pointerId, resize: sel, from: [x, y], orig: cur, touch: e.pointerType === 'touch' }; return }
+      }
+      let i = strokes.length - 1; while (i >= 0 && !(strokes[i].t === 'img' && hits(strokes[i], x, y))) i--
+      setSel(i)
+      if (i >= 0) live.current = { id: e.pointerId, drag: i, from: [x, y], orig: strokes[i], touch: e.pointerType === 'touch' }
+      return
+    }
     if (rubber) { live.current = { id: e.pointerId, erase: true, before: pagesRef.current[pg].strokes, at: [x, y], touch: e.pointerType === 'touch' }; eraseAt(x, y) }
     else if (tool === 'text') { live.current = null; setTyping({ x, y }); return }
     else if (SHAPES.includes(tool)) live.current = { id: e.pointerId, touch: e.pointerType === 'touch', stroke: { t: tool, c: ink, s: SIZES.shape[size], p: [x, y, 0.5, x, y, 0.5] } }
@@ -344,6 +402,15 @@ export function BoardEditor({ id, onClose, readOnly = false, source }) {
     const L = live.current; if (!L || L.id !== e.pointerId) return
     e.preventDefault()
     if (L.pan) { const [sx, sy] = local(e); panBy(sx - L.pan[0], sy - L.pan[1]); L.pan = [sx, sy]; return }
+    if (L.drag !== undefined || L.resize !== undefined) {
+      const [x, y] = pos(e), o = L.orig, [x1, y1, , x2, y2] = o.p
+      let np
+      if (L.drag !== undefined) { const dx = x - L.from[0], dy = y - L.from[1]; np = [x1 + dx, y1 + dy, .5, x2 + dx, y2 + dy, .5] }
+      else { const [bx, by, bw, bh] = box(o), w = Math.max(40, bw + (x - L.from[0])); np = [bx, by, .5, bx + w, by + w * bh / bw, .5] }
+      const i = L.drag ?? L.resize, strokes = pagesRef.current[pgRef.current].strokes.slice(); strokes[i] = { ...o, p: np.map(n => +(+n).toFixed(1)) }
+      const next = pagesRef.current.map((pp, j) => j === pgRef.current ? { strokes } : pp); pagesRef.current = next; setPages(next); L.moved = true
+      return
+    }
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : []
     for (const ev of (evs.length ? evs : [e])) {
       const [x, y] = pos(ev)
@@ -362,6 +429,7 @@ export function BoardEditor({ id, onClose, readOnly = false, source }) {
     live.current = null
     const c = liveC.current, v = view.current; ctxOf(c, false).clearRect(0, 0, v.cw, v.ch)
     if (L.pan) return
+    if (L.drag !== undefined || L.resize !== undefined) { if (L.moved) { const before = pagesRef.current[pg].strokes.map((s, i) => i === (L.drag ?? L.resize) ? L.orig : s); setStrokes(pagesRef.current[pg].strokes, true, before) } bump(n => n + 1); return }
     if (L.erase) { if (L.hit) setStrokes(pagesRef.current[pg].strokes, true, L.before) }
     else if (SHAPES.includes(L.stroke.t)) { const p = L.stroke.p; if (Math.hypot(p[3] - p[0], p[4] - p[1]) > 3) setStrokes([...pagesRef.current[pg].strokes, L.stroke]) }
     else setStrokes([...pagesRef.current[pg].strokes, L.stroke])
@@ -388,6 +456,7 @@ export function BoardEditor({ id, onClose, readOnly = false, source }) {
       else if (mod && (key === '=' || key === '+')) { e.preventDefault(); zoomAt(1.25, view.current.cw / 2, view.current.ch / 2) }
       else if (mod && key === '-') { e.preventDefault(); zoomAt(0.8, view.current.cw / 2, view.current.ch / 2) }
       else if (mod && key === '0') { e.preventDefault(); fitView() }
+      else if (!mod && !readOnly && (e.key === 'Delete' || e.key === 'Backspace') && sel >= 0) { e.preventDefault(); setStrokes(pagesRef.current[pg].strokes.filter((_, i) => i !== sel)); setSel(-1) }
       else if (!mod && !readOnly && KEYS[key]) setTool(KEYS[key])
     }
     const ku = e => { if (e.key === ' ') space.current = false }
@@ -399,6 +468,64 @@ export function BoardEditor({ id, onClose, readOnly = false, source }) {
   }, [save])
   useEffect(() => { const prev = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = prev; cancelAnimationFrame(frame.current) } }, [])
 
+  // ---- pictures: paste, drop or pick ----
+  const centre = () => { const v = view.current; return [(v.cw / 2 - v.tx) / v.k, (v.ch / 2 - v.ty) / v.k] }
+  async function addPicture(file, at) {
+    if (readOnly || !file || !/^image\//.test(file.type)) return
+    if (pagesRef.current.reduce((n, p) => n + p.strokes.filter(s => s.t === 'img').length, 0) >= 40) return toast('A board can hold up to 40 pictures', true)
+    setState('saving')
+    try {
+      const { blob, w, h } = await shrink(file)
+      const f = new FormData(); f.append('file', blob, 'picture')
+      const r = await api(`/api/student/boards/${id}/images`, { method: 'POST', form: f })
+      const [cx, cy] = at || centre(), k = Math.min(1, (W * 0.5) / w, (H * 0.5) / h), bw = w * k, bh = h * k
+      const s = { t: 'img', c: '#000000', s: 1, p: [cx - bw / 2, cy - bh / 2, .5, cx + bw / 2, cy + bh / 2, .5].map(n => +n.toFixed(1)), u: r.src }
+      const strokes = [...pagesRef.current[pgRef.current].strokes, s]
+      setStrokes(strokes); setToolState('select'); setSel(strokes.length - 1)
+    } catch (e) { setState('error'); toast(e.message, true) }
+  }
+  useEffect(() => {
+    if (readOnly) return
+    const onPaste = e => {
+      if (typing || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return
+      const items = [...(e.clipboardData?.items || [])], img = items.find(i => i.type.startsWith('image/'))
+      if (img) { e.preventDefault(); addPicture(img.getAsFile()); return }
+      const text = e.clipboardData?.getData('text/plain')
+      if (text?.trim()) { e.preventDefault(); placeText(text, lastAt.current || centre()) }
+    }
+    addEventListener('paste', onPaste); return () => removeEventListener('paste', onPaste)
+  })
+  const onDrop = e => { e.preventDefault(); setDropping(false); const f = [...(e.dataTransfer?.files || [])].find(x => x.type.startsWith('image/')); if (f) { const [sx, sy] = local(e), v = view.current; addPicture(f, [(sx - v.tx) / v.k, (sy - v.ty) / v.k]) } }
+
+  // ---- Speak to type: what the learner says goes on the page as text ----
+  function placeText(text, at) {
+    const x = String(text).trim().slice(0, 500); if (!x) return
+    const [px, py] = at
+    setStrokes([...pagesRef.current[pgRef.current].strokes, { t: 'text', c: ink, s: SIZES.text[size], p: [+px.toFixed(1), +py.toFixed(1), 0.5], x }])
+    lastAt.current = [px, py + SIZES.text[size] * LINE_H * (x.split('\n').length + 0.4)]   // the next one goes underneath
+  }
+  function speak() {
+    if (voice) { rec.current?.stop(); return }
+    if (!SR) return toast('Speak to type works in Chrome and Edge. Type with the Text tool instead.', true)
+    commitText()
+    const r = new SR(); rec.current = r
+    r.lang = 'en-IN'; r.interimResults = true; r.continuous = true
+    let done = '', at = lastAt.current || [W * 0.08, H * 0.1]
+    r.onresult = e => {
+      let interim = ''
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript
+        if (e.results[i].isFinal) { done += t; placeText(t.charAt(0).toUpperCase() + t.slice(1).trim(), at); at = lastAt.current } else interim += t
+      }
+      setVoice({ text: interim, said: done })
+    }
+    r.onerror = e => { if (e.error !== 'no-speech' && e.error !== 'aborted') toast(e.error === 'not-allowed' ? 'Allow the microphone to speak to type' : 'Could not hear that. Try again.', true) }
+    r.onend = () => { setVoice(null); rec.current = null }
+    setVoice({ text: '', said: '' })
+    try { r.start() } catch { setVoice(null) }
+  }
+  useEffect(() => () => rec.current?.abort(), [])
+
   // ---- pages, paper, title, sharing, export ----
   const addPage = () => { commitText(); const next = [...pagesRef.current, { strokes: [] }]; if (next.length > 30) return toast('A board can have up to 30 pages', true); pagesRef.current = next; setPages(next); setPg(next.length - 1); changed() }
   const dropPage = async () => {
@@ -407,7 +534,7 @@ export function BoardEditor({ id, onClose, readOnly = false, source }) {
     const next = pagesRef.current.filter((_, i) => i !== pg); pagesRef.current = next; hist.current = { undo: [], redo: [] }
     setPages(next); setPg(Math.max(0, pg - 1)); changed()
   }
-  const goPage = n => { commitText(); setPg(n) }
+  const goPage = n => { commitText(); setSel(-1); setPg(n) }
   const setPaper = k => { paperRef.current = k; setB(x => ({ ...x, paper: k })); redrawBg(); clearTimeout(timer.current); save({ paper: k }) }
   const commitTitle = () => { clearTimeout(timer.current); save({ title: b.title }) }
   const share = on => { setB(x => ({ ...x, shared: on })); clearTimeout(timer.current); save({ shared: on }).then(() => toast(on ? 'Your class teacher can see this board now' : 'This board is private again')) }
@@ -441,10 +568,15 @@ export function BoardEditor({ id, onClose, readOnly = false, source }) {
       {!readOnly && <div className="wb-seg">
         {TOOLS.map(([k, ic, l]) => <button key={k} className={tool === k ? 'on' : ''} onClick={() => setTool(k)} aria-pressed={tool === k} title={l} aria-label={l}><Icon n={ic} s={19} /></button>)}
       </div>}
-      {!readOnly && tool !== 'erase' && tool !== 'hand' && <>
+      {!readOnly && tool !== 'erase' && tool !== 'hand' && tool !== 'select' && <>
         <div className="wb-seg wb-colours">{colours.map(c => <button key={c} className={colour === c ? 'on' : ''} onClick={() => setColour(c)} aria-label={'Colour ' + c} aria-pressed={colour === c}><i style={{ background: c }} /></button>)}</div>
         <div className="wb-seg">{SIZES[kind].map((_, i) => <button key={i} className={size === i ? 'on' : ''} onClick={() => setSize(i)} aria-label={['Thin', 'Medium', 'Thick'][i]} title={kind === 'text' ? ['Small', 'Medium', 'Large'][i] : ['Thin', 'Medium', 'Thick'][i]}>
           {kind === 'text' ? <b style={{ fontSize: 11 + i * 4, color: colour }}>A</b> : <i className="wb-dot" style={{ width: 4 + i * 5, height: 4 + i * 5, background: colour, opacity: tool === 'hl' ? .6 : 1 }} />}</button>)}</div></>}
+      {!readOnly && <div className="wb-seg wb-extra">
+        <button onClick={() => fileIn.current?.click()} aria-label="Add a picture" title="Add a picture (or paste one with Ctrl+V)"><Icon n="image" s={19} /></button>
+        <button className={voice ? 'on rec' : ''} onClick={speak} aria-pressed={!!voice} aria-label={voice ? 'Stop speaking' : 'Speak to type'} title="Speak to type: say it and it is written on the page"><Icon n="mic" s={19} /></button>
+        <input ref={fileIn} type="file" accept="image/*" hidden onChange={e => { addPicture(e.target.files[0]); e.target.value = '' }} />
+      </div>}
       {!readOnly && <div className="wb-seg">
         <button onClick={undo} disabled={!hist.current.undo.length} aria-label="Undo" title="Undo (Ctrl+Z)"><Icon n="undo" s={18} /></button>
         <button onClick={redo} disabled={!hist.current.redo.length} aria-label="Redo" title="Redo (Ctrl+Y)"><Icon n="redo" s={18} /></button>
@@ -459,7 +591,13 @@ export function BoardEditor({ id, onClose, readOnly = false, source }) {
       {!readOnly && penSeen && <label className="wb-finger" title="With a pen in use, one finger moves the page and your palm is ignored, unless this is on">
         <input type="checkbox" checked={finger} onChange={e => setFinger(e.target.checked)} />Finger draws too</label>}
     </div>
-    <div className="wb-stage" ref={stage}>
+    <div className={'wb-stage' + (dropping ? ' drop' : '')} ref={stage} onDragOver={e => { if (!readOnly && [...(e.dataTransfer?.items || [])].some(i => i.kind === 'file')) { e.preventDefault(); setDropping(true) } }}
+      onDragLeave={() => setDropping(false)} onDrop={readOnly ? undefined : onDrop}>
+      {dropping && <div className="wb-dropmsg"><Icon n="image" s={28} />Drop the picture on the page</div>}
+      {voice && <div className="wb-voice" role="status"><span className="wb-voice-dot" /><b>Listening…</b><span>{voice.text || 'Say what to write. It goes on the page as you speak.'}</span>
+        <button className="btn sm" onClick={speak}>Done</button></div>}
+      {sel >= 0 && pages[pg]?.strokes[sel]?.t === 'img' && !readOnly && <div className="wb-selbar">Drag to move · corner to resize
+        <button className="btn sm" onClick={() => { setStrokes(pagesRef.current[pg].strokes.filter((_, i) => i !== sel)); setSel(-1) }}><Icon n="trash" s={14} />Remove</button></div>}
       {!b && <div className="wb-loading">Opening board…</div>}
       <canvas ref={bgC} /><canvas ref={inkC} />
       <canvas ref={liveC} className={'wb-live tool-' + (readOnly ? 'hand' : tool)} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}

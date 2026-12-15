@@ -113,3 +113,14 @@ def test_teacher_sees_only_shared_boards_of_own_class(env):
     for f in (lambda: R.class_board(hidden["id"], db, t1), lambda: R.class_board(shown["id"], db, t2), lambda: R.class_boards(5, db, t2)):
         with pytest.raises(HTTPException):
             f()
+
+
+def test_pictures_keep_a_box_and_a_link_to_their_own_file():
+    good = {"t": "img", "p": [10, 20, 0.5, 410, 320, 0.5], "u": "/api/boards/7/images/" + "a" * 32 + ".png"}
+    out = B.clean_pages([{"strokes": [good]}])
+    assert out[0]["strokes"][0]["u"] == good["u"] and len(out[0]["strokes"][0]["p"]) == 6
+    for bad in ("https://evil.example/x.png", "/api/boards/7/images/../../x.png", "javascript:alert(1)"):
+        with pytest.raises(B.BoardError):
+            B.clean_pages([{"strokes": [{**good, "u": bad}]}])
+    with pytest.raises(B.BoardError):
+        B.clean_pages([{"strokes": [good] * (B.MAX_IMAGES + 1)}])

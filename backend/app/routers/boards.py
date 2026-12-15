@@ -1,5 +1,7 @@
 """Whiteboard routes (v58): a learner's scribble boards, private to them."""
-from fastapi import APIRouter, Depends, HTTPException
+import uuid
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi.responses import Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -100,7 +102,75 @@ def save_board(bid: int, x: BoardIn, db: Session = Depends(get_db), me=Depends(s
 @router.delete("/{bid}")
 def delete_board(bid: int, db: Session = Depends(get_db), me=Depends(student)):
     db.delete(_mine(db, me, bid)); db.commit()
+    try:
+        from ..storage import get_storage
+        get_storage().delete_prefix(f"boards/{bid}/")
+    except Exception:
+        pass
     return {"ok": True}
+
+
+# ---------- pictures pasted on a board (v69) ----------
+IMG_TYPES = {"png": "image/png", "jpg": "image/jpeg", "webp": "image/webp", "gif": "image/gif"}
+
+
+def _sniff(data: bytes) -> str | None:
+    if data[:8] == b"\x89PNG\r\n\x1a\n": return "png"
+    if data[:3] == b"\xff\xd8\xff": return "jpg"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP": return "webp"
+    if data[:6] in (b"GIF87a", b"GIF89a"): return "gif"
+    return None
+
+
+@router.post("/{bid}/images")
+async def add_image(bid: int, file: UploadFile = File(...), db: Session = Depends(get_db), me=Depends(student)):
+    """A picture pasted, dropped or picked onto a board. The browser shrinks it first; the file is checked by its
+    bytes, not its name, and kept in storage next to the board."""
+    from .. import hardening as H
+    H.guard(f"boardimg:{me.id}", 30, 60, "That is a lot of pictures in a minute.")
+    _mine(db, me, bid)
+    data = await file.read(4 * 1048576 + 1)
+    if len(data) > 4 * 1048576:
+        raise HTTPException(413, "That picture is larger than 4 MB")
+    kind = _sniff(data)
+    if not kind:
+        raise HTTPException(422, "Only PNG, JPEG, WebP or GIF pictures can go on a board")
+    from ..storage import get_storage
+    name = f"{uuid.uuid4().hex}.{kind}"
+    get_storage().put(f"boards/{bid}/{name}", data)
+    return {"src": f"/api/boards/{bid}/images/{name}"}
+
+
+prouter = APIRouter(tags=["boards"])
+
+
+@prouter.get("/api/boards/{bid}/images/{name}")
+def board_image(bid: int, name: str, request: Request, db: Session = Depends(get_db)):
+    """A board's picture, for its owner, or for the class teacher of a board shared with them. Signed in by the
+    session cookie, since the browser loads it as a picture."""
+    from ..security import user_from_token, COOKIE
+    if not B.IMG_SRC.match(f"/api/boards/{bid}/images/{name}"):
+        raise HTTPException(404, "Not found")
+    auth = request.headers.get("authorization", "")
+    tok = auth[7:] if auth.lower().startswith("bearer ") else request.cookies.get(COOKIE, "")
+    if not tok:
+        raise HTTPException(401, "Sign in required")
+    me = user_from_token(tok, db)
+    b = db.get(Board, bid)
+    if not b:
+        raise HTTPException(404, "Not found")
+    ok = b.user_id == me.id
+    if not ok and me.role == "teacher" and b.shared:
+        u = db.get(User, b.user_id); c = db.get(ClassRoom, u.class_id) if u and u.class_id else None
+        ok = bool(c and c.teacher_id == me.id)
+    if not ok:
+        raise HTTPException(404, "Not found")
+    from ..storage import get_storage
+    try:
+        data = get_storage().get(f"boards/{bid}/{name}")
+    except Exception:
+        raise HTTPException(404, "Not found")
+    return Response(data, media_type=IMG_TYPES[name.rsplit(".", 1)[1]], headers={"Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff"})
 
 
 # ---------- a class teacher reads the boards their students chose to share ----------

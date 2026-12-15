@@ -136,6 +136,7 @@ app.include_router(universe_routes.rv)
 app.include_router(portrait_routes.router)
 app.include_router(board_routes.router)
 app.include_router(board_routes.trouter)
+app.include_router(board_routes.prouter)
 app.include_router(video_routes.router)
 app.include_router(demo_routes.router)
 

@@ -9,6 +9,9 @@ MAX_STROKES = 4000                    # per page
 MAX_POINTS = 120_000                  # per board, a point is x, y, pressure
 MAX_THUMB = 80_000
 MAX_BOARDS = 200
+MAX_IMAGES = 40                       # pictures pasted on one board (v69); the files live in storage, the page keeps a link
+import re as _re
+IMG_SRC = _re.compile(r"^/api/boards/\d+/images/[a-f0-9]{32}\.(jpg|png|webp|gif)$")
 
 
 class BoardError(Exception):
@@ -41,9 +44,20 @@ def clean_pages(pages):
             if not isinstance(s, dict):
                 raise BoardError("A stroke is not in the expected shape")
             t = s.get("t", "pen")
-            if t not in TOOLS + SHAPES + ("text",):
+            if t not in TOOLS + SHAPES + ("text", "img"):
                 raise BoardError("Unknown tool on a stroke")
             p = s.get("p", [])
+            if t == "img":                                         # a pasted picture: its box and the link to its file
+                src = str(s.get("u") or "")
+                if not IMG_SRC.match(src) or not isinstance(p, list) or len(p) != 6:
+                    raise BoardError("A picture on the board is not in the expected shape")
+                try:
+                    box = [round(max(-W, min(2 * W, float(p[i]))), 1) if i % 3 == 0 else round(max(-H, min(2 * H, float(p[i]))), 1) if i % 3 == 1 else 0.5
+                           for i in range(6)]
+                except (TypeError, ValueError):
+                    raise BoardError("A picture has a position that is not a number")
+                kept.append({"t": "img", "c": "#000000", "s": 1, "p": box, "u": src})
+                continue
             if not isinstance(p, list) or len(p) < 3 or len(p) % 3:
                 continue                                           # a dot with no points: drop it
             if (t in SHAPES and len(p) != 6) or (t == "text" and len(p) != 3):
@@ -68,6 +82,8 @@ def clean_pages(pages):
                 row["x"] = text
             kept.append(row)
         out.append({"strokes": kept})
+    if sum(1 for pg in out for s in pg["strokes"] if s["t"] == "img") > MAX_IMAGES:
+        raise BoardError(f"A board can hold up to {MAX_IMAGES} pictures")
     if total > MAX_POINTS:
         raise BoardError("This board is full. Start a new board")
     return out

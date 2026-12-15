@@ -12,7 +12,9 @@ Turn it on with `EDUVERSE_DEMO=1`. Real books and the live AI are not touched; d
 7. **Universe: links that explain themselves.** Each new link shows why it exists ("Light → Photosynthesis: plants use light energy to make food"). A link into another subject is the big moment: the map pulls back and says "Your Maths just helped you in Computers". A finished journey ends on a card with ideas understood and links made, plus Play again.
 8. **Data and AI stars from "Attention Is All You Need" (Vaswani et al., 2017).** Twelve curated stars in Computers > Data and AI (Neural networks, Word embeddings, Softmax, Attention, Scaled dot-product attention, Self-attention, Multi-head attention, Positional encoding, Encoder and decoder, Recurrent neural networks, Transformer, Machine translation) with 18 links, including into school Maths (Probability, Exponents, Square roots) and Languages (Parts of speech). A third journey, "How AI reads a sentence", walks eight of them. Reviewers can edit them like any curated star.
 
-Tests: 226 passed (5 new in test_demo.py).
+9. **Whiteboard: friendlier, with pictures and speech.** Soft stage with dots, floating white toolbars, bigger colour pebbles, brighter inks. **Pictures:** paste with Ctrl+V, drop a file, or use the picture button. The browser shrinks it, the server checks the bytes and keeps it with the board, and only the owner (or the class teacher of a shared board) can load it. The Select tool (V) moves and resizes pictures; Delete removes one. Up to 40 per board. **Speak to type:** tap the mic and speak; each sentence is written on the page where you last tapped, one under another (Chrome and Edge). Pasting plain text puts it on the page as well.
+
+Tests: 227 passed (6 new).
 
 # v68 (14 Dec): A tab says so when another tab signs in as someone else
 
