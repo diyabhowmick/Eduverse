@@ -12,8 +12,9 @@
 @keyframes ed-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3.5px)}}
 @keyframes ed-shadow{0%,100%{transform:scaleX(1);opacity:.28}50%{transform:scaleX(.82);opacity:.18}}
 .eddie-svg .ed-eyes{transition:transform .25s ease-out}
-.eddie-svg .ed-eyes path{transform-origin:50px 40px;animation:ed-blink 5.5s infinite}
-@keyframes ed-blink{0%,93%,100%{transform:scaleY(1)}95.5%{transform:scaleY(.1)}}
+/* blink: the timer is in blink.js (irregular, shared with Page Eddie); the lids squash around the eyes' own centre */
+.eddie-svg .ed-lids{transform-origin:50px 40px;transition:transform 45ms ease-in-out}
+.eddie-svg .ed-lids.shut{transform:scaleY(.1)}
 .eddie-svg .ed-bulb,.eddie-svg .ed-bulb-glow{animation:ed-bulb 2.4s ease-in-out infinite}
 @keyframes ed-bulb{0%,100%{opacity:1}50%{opacity:.55}}
 .eddie-svg .ed-arm-r{transform-origin:72px 74px}
@@ -156,7 +157,6 @@
 .eddie-svg .ed-mouth{transform-box:fill-box;transform-origin:center}
 .eddie-svg.talking .ed-mouth{opacity:.95;animation:ed-talk .18s ease-in-out infinite alternate}
 @keyframes ed-talk{from{transform:scale(1.4,1.2)}to{transform:scale(2.2,3.4)}}
-.eddie-svg.talking .ed-eyes path{animation:none}
 @media (min-width:901px) and (max-height:820px){.eddie.perch.peeking .ed-hear{display:none}.eddie.perch.peeking .ed-bubble{width:300px;max-width:300px;padding:12px 14px}.eddie.perch.peeking .ed-say{font-size:13.5px}}
 
 

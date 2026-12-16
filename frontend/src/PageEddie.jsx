@@ -8,6 +8,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { api } from './api'
+import { useBlink } from './blink'
 import './page-eddie.css'
 
 // EddieBuddy already has an Eddie on these pages: student Home (its chat Eddie; /picture shows Home underneath), the
@@ -27,39 +28,6 @@ function useImmersive() {
     return () => o.disconnect()
   }, [])
   return on
-}
-
-// Blinking: closed for 110ms, open for a random 2.6 to 4.4 s, and about one blink in three is a double (the second
-// starts 220ms after the first). Irregular on purpose: a fixed interval looks mechanical.
-const SHUT_MS = 110, OPEN_MIN = 2600, OPEN_MAX = 4400, DOUBLE_EVERY = 1 / 3, DOUBLE_GAP = 220
-function useMedia(q) {
-  const [on, setOn] = useState(() => matchMedia(q).matches)
-  useEffect(() => { const m = matchMedia(q); const f = () => setOn(m.matches); m.addEventListener('change', f); f(); return () => m.removeEventListener('change', f) }, [q])
-  return on
-}
-function useTabVisible() {
-  const [on, setOn] = useState(() => document.visibilityState === 'visible')
-  useEffect(() => { const f = () => setOn(document.visibilityState === 'visible'); document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f) }, [])
-  return on
-}
-function useBlink(active) {
-  const [shut, setShut] = useState(false)
-  useEffect(() => {
-    if (!active) return
-    let t
-    const rest = () => { t = setTimeout(() => blink(false), OPEN_MIN + Math.random() * (OPEN_MAX - OPEN_MIN)) }
-    const blink = second => {
-      setShut(true)
-      t = setTimeout(() => {
-        setShut(false)
-        if (!second && Math.random() < DOUBLE_EVERY) t = setTimeout(() => blink(true), DOUBLE_GAP - SHUT_MS)
-        else rest()
-      }, SHUT_MS)
-    }
-    rest()
-    return () => { clearTimeout(t); setShut(false) }   // tab hidden, pose changed, or he left: stop, eyes open
-  }, [active])
-  return shut
 }
 
 // [pose, line], keyed by portal, then by the first path segment after the portal ('' is the portal's home).
@@ -145,8 +113,6 @@ export default function PageEddie({ portal, base }) {
   const [shutReady, setShutReady] = useState('')
   const shutImg = useRef(null)
   useEffect(() => { shutImg.current?.decode?.().then(() => setShutReady(pose), () => {}) }, [pose])
-  const still = useMedia('(prefers-reduced-motion: reduce)')
-  const looking = useTabVisible()
 
   // The student chat: closed | open | max | min, as on Home. Home's data is fetched the first time it opens.
   const [chat, setChatState] = useState('closed')
@@ -161,7 +127,7 @@ export default function PageEddie({ portal, base }) {
   }
 
   const chatting = student && chat !== 'closed' && d
-  const shut = useBlink(!off && !chatting && !still && looking && ready === pose && shutReady === pose)
+  const shut = useBlink(!off && !chatting && ready === pose && shutReady === pose)   // blink.js adds: tab visible, no reduced motion
 
   if (off || broken === pose) return null
   return <>

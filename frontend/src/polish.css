@@ -549,13 +549,11 @@ body{
 .home .eh-t p{margin:2px 0 0;font-size:14px;line-height:1.45;color:var(--ink)}
 .home .eh-t a{color:var(--red-ink);font-weight:650;text-decoration:underline;text-underline-offset:2px}
 .home .eh-strip .btn{flex:none}
-/* his blink (about every 4.4s) and a 2.5px bob over 3.6s, this Eddie's own: EddieBot's float is off here, the bob is
+/* a 2.5px bob over 3.6s, this Eddie's own (he blinks like every EddieBot, blink.js): EddieBot's float is off here, the bob is
    on the wrapper so it is 2.5 screen px at any size. Stopped for reduced motion, as eddie.css stops every Eddie. */
 .home .eh-bot .eddie-svg .ed-float{animation:none}
 .home .eh-bot{animation:eh-bob 3.6s ease-in-out infinite}
-.home .eh-bot .eddie-svg .ed-eyes path{transform-box:fill-box;transform-origin:center;animation:eh-blink 4.4s infinite}
 @keyframes eh-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
-@keyframes eh-blink{0%,96%,100%{transform:scaleY(1)}98%{transform:scaleY(.07)}}
 @media (prefers-reduced-motion:reduce){.home .eh-bot,.home .eh-bot *{animation:none!important}}
 
 /* the exam as a plan: the days large, the date, how far through the book */

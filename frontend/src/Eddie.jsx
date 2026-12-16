@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import './eddie.css'
+import { useBlinker } from './blink'
 import { eddie } from './eddieBus'
 import { play, buzz } from './sound'
 import { LAUNCH } from './Launch'
@@ -75,6 +76,10 @@ function answerFor(q, portal) {
 
 export function EddieBot({ size = 76, look = { x: 0, y: 0 }, waving, flying, walking, jet = true, mood = '', talking, baby }) {
   const u = useId().replace(/:/g, '')
+  // Blinks on the shared irregular timer (blink.js), not while talking: with the mouth moving, a blink as well is too
+  // busy at the small sizes he is drawn. The class is set on the lids directly, so a blink never re-renders the SVG.
+  const lids = useRef(null)
+  useBlinker(!talking, shut => lids.current?.classList.toggle('shut', shut))
   if (EDDIE_IMG) return <img src={EDDIE_IMG} alt="" width={size} height={size} style={{ objectFit: 'contain' }} />
   const ex = look.x * 3.2, ey = look.y * 2.4, U = id => `url(#${u}${id})`
   return <svg className={'eddie-svg' + (baby ? ' baby' : '') + (waving ? ' waving' : '') + (flying ? ' flying' : '') + (walking ? ' walking' : '') + (mood ? ' mood-' + mood : '') + (talking ? ' talking' : '')} width={size} height={size * 1.12} viewBox="0 0 100 112" aria-hidden="true" style={{ overflow: 'visible' }}>
@@ -119,8 +124,10 @@ export function EddieBot({ size = 76, look = { x: 0, y: 0 }, waving, flying, wal
       <rect x="21" y="22" width="58" height="36" rx="17" fill={U('visor')} />
       <path d="M27 30c4-4 10-5 16-5" stroke="rgba(255,255,255,.18)" strokeWidth="2.6" strokeLinecap="round" fill="none" />
       <g className="ed-eyes" transform={`translate(${ex} ${ey})`}>
-        <g filter={U('glow')} opacity=".9"><path d={EYES[mood] || EYES.idle} stroke="#FF6A74" strokeWidth="4" strokeLinecap="round" fill="none" /></g>
-        <path d={EYES[mood] || EYES.idle} stroke="#FFE3E5" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+        <g className="ed-lids" ref={lids}>
+          <g filter={U('glow')} opacity=".9"><path d={EYES[mood] || EYES.idle} stroke="#FF6A74" strokeWidth="4" strokeLinecap="round" fill="none" /></g>
+          <path d={EYES[mood] || EYES.idle} stroke="#FFE3E5" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+        </g>
       </g>
       <ellipse cx="50" cy="51" rx="3" ry="1.2" fill="#FF6A74" opacity=".5" className="ed-mouth" />
       {baby && <><ellipse cx="29" cy="50" rx="4.2" ry="2.6" fill="#FF7A8A" opacity=".55" /><ellipse cx="71" cy="50" rx="4.2" ry="2.6" fill="#FF7A8A" opacity=".55" /></>}
