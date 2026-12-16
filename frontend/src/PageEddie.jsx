@@ -14,6 +14,20 @@ import './page-eddie.css'
 // reader (ReaderEddie) and the test result. While this is false Page Eddie stays off them, so two never overlap.
 export const REPLACE_BUDDY = false
 const BUDDY_PAGES = { student: ['', 'picture', 'read', 'result'] }
+// While a test is being taken he is gone altogether. The chapter test is its own route; the mock exam runner opens over
+// the exam pack page and marks <body data-immersive> for as long as it is on screen (it hides the menus the same way).
+const TEST_PAGES = { student: ['test'] }
+function useImmersive() {
+  const get = () => 'immersive' in document.body.dataset
+  const [on, setOn] = useState(get)
+  useEffect(() => {
+    const o = new MutationObserver(() => setOn(get()))
+    o.observe(document.body, { attributes: true, attributeFilter: ['data-immersive'] })
+    setOn(get())
+    return () => o.disconnect()
+  }, [])
+  return on
+}
 
 // [pose, line], keyed by portal, then by the first path segment after the portal ('' is the portal's home).
 const PAGES = {
@@ -75,7 +89,8 @@ export default function PageEddie({ portal, base }) {
   const seg = loc.pathname.slice(base.length + 1).split('/')[0]
   const key = portal + '/' + seg
   const [pose, line] = PAGES[portal]?.[seg] || FALLBACK
-  const off = !REPLACE_BUDDY && (BUDDY_PAGES[portal] || []).includes(seg)
+  const testing = useImmersive() || (TEST_PAGES[portal] || []).includes(seg)
+  const off = testing || (!REPLACE_BUDDY && (BUDDY_PAGES[portal] || []).includes(seg))
   const student = portal === 'student'
 
   const [hidden, setHidden] = useState(hiddenSet)
@@ -98,7 +113,7 @@ export default function PageEddie({ portal, base }) {
   const setChat = s => { setChatState(s); if (s === 'closed') setTimeout(() => document.querySelector('.pe-bot')?.focus({ preventScroll: true }), 0) }
   const [d, setD] = useState(null)
   const load = () => api('/api/student/home').then(setD)
-  useEffect(() => { if (off) setChatState('closed') }, [off])   // the page's own Eddie takes over
+  useEffect(() => { if (off) setChatState('closed') }, [off])   // a test starts, or the page's own Eddie takes over
   const tap = () => {
     if (!student) return hide(false)                      // staff have no chat: tapping brings the line back
     ;(d ? Promise.resolve() : load()).then(() => setChat('open')).catch(() => {})
