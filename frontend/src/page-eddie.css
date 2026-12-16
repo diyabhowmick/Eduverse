@@ -13,6 +13,11 @@
   -webkit-tap-highlight-color:transparent}
 .pe-bot:focus-visible{outline:3px solid var(--red,#c8102e);outline-offset:4px}
 .pe-float{display:block;will-change:transform;animation:pe-float 4.2s ease-in-out infinite alternate}
+/* blinking: the closed-eye frame lies exactly over the open one; only opacity changes (PageEddie.jsx) */
+.pe-float{position:relative}
+.pe-shut{position:absolute;left:0;top:0;opacity:0}
+.pe-float.shut .pe-shut{opacity:1}
+.pe-float.shut .pe-open{opacity:0}
 .pe-img{display:block;height:176px;width:auto;user-select:none;-webkit-user-drag:none;transform-origin:50% 100%;will-change:transform;
   filter:drop-shadow(0 10px 14px rgba(0,0,0,.18));animation:pe-breathe 3.4s ease-in-out infinite alternate}
 

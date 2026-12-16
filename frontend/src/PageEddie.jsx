@@ -29,6 +29,39 @@ function useImmersive() {
   return on
 }
 
+// Blinking: closed for 110ms, open for a random 2.6 to 4.4 s, and about one blink in three is a double (the second
+// starts 220ms after the first). Irregular on purpose: a fixed interval looks mechanical.
+const SHUT_MS = 110, OPEN_MIN = 2600, OPEN_MAX = 4400, DOUBLE_EVERY = 1 / 3, DOUBLE_GAP = 220
+function useMedia(q) {
+  const [on, setOn] = useState(() => matchMedia(q).matches)
+  useEffect(() => { const m = matchMedia(q); const f = () => setOn(m.matches); m.addEventListener('change', f); f(); return () => m.removeEventListener('change', f) }, [q])
+  return on
+}
+function useTabVisible() {
+  const [on, setOn] = useState(() => document.visibilityState === 'visible')
+  useEffect(() => { const f = () => setOn(document.visibilityState === 'visible'); document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f) }, [])
+  return on
+}
+function useBlink(active) {
+  const [shut, setShut] = useState(false)
+  useEffect(() => {
+    if (!active) return
+    let t
+    const rest = () => { t = setTimeout(() => blink(false), OPEN_MIN + Math.random() * (OPEN_MAX - OPEN_MIN)) }
+    const blink = second => {
+      setShut(true)
+      t = setTimeout(() => {
+        setShut(false)
+        if (!second && Math.random() < DOUBLE_EVERY) t = setTimeout(() => blink(true), DOUBLE_GAP - SHUT_MS)
+        else rest()
+      }, SHUT_MS)
+    }
+    rest()
+    return () => { clearTimeout(t); setShut(false) }   // tab hidden, pose changed, or he left: stop, eyes open
+  }, [active])
+  return shut
+}
+
 // [pose, line], keyed by portal, then by the first path segment after the portal ('' is the portal's home).
 const PAGES = {
   student: {
@@ -107,6 +140,14 @@ export default function PageEddie({ portal, base }) {
   const img = useRef(null)
   useEffect(() => { if (img.current?.complete && img.current.naturalWidth) setReady(pose) }, [pose])
 
+  // The closed-eye frame sits on top of the open one in the same box; only opacity changes, never the src, so a blink
+  // can never flash while an image decodes. The timer waits until both frames are decoded.
+  const [shutReady, setShutReady] = useState('')
+  const shutImg = useRef(null)
+  useEffect(() => { shutImg.current?.decode?.().then(() => setShutReady(pose), () => {}) }, [pose])
+  const still = useMedia('(prefers-reduced-motion: reduce)')
+  const looking = useTabVisible()
+
   // The student chat: closed | open | max | min, as on Home. Home's data is fetched the first time it opens.
   const [chat, setChatState] = useState('closed')
   // closing the chat hands focus back to Eddie, as closing Home's chat hands it to the ledge
@@ -119,8 +160,10 @@ export default function PageEddie({ portal, base }) {
     ;(d ? Promise.resolve() : load()).then(() => setChat('open')).catch(() => {})
   }
 
-  if (off || broken === pose) return null
   const chatting = student && chat !== 'closed' && d
+  const shut = useBlink(!off && !chatting && !still && looking && ready === pose && shutReady === pose)
+
+  if (off || broken === pose) return null
   return <>
     {chatting && <Suspense fallback={null}><EddieBuddy d={d} running={openTest()} onNamed={load} size={chat} setSize={setChat} /></Suspense>}
     {!chatting && <div className="peddie" data-pose={pose}>
@@ -131,7 +174,8 @@ export default function PageEddie({ portal, base }) {
         </div>}
         <button type="button" className="pe-bot" onClick={tap} onKeyDown={e => { if (e.key === 'Escape' && showBubble) { e.preventDefault(); hide() } }}
           aria-label={student ? 'Chat with Eddie' : 'Eddie'} aria-describedby={showBubble ? 'pe-line' : undefined}>
-          <span className="pe-float"><img ref={img} className="pe-img" src={`/eddie/eddie-${pose}.webp`} alt="" draggable="false" decoding="async" onLoad={() => setReady(pose)} onError={() => setBroken(pose)} /></span>
+          <span className={'pe-float' + (shut ? ' shut' : '')}><img ref={img} className="pe-img pe-open" src={`/eddie/eddie-${pose}.webp`} alt="" draggable="false" decoding="async" onLoad={() => setReady(pose)} onError={() => setBroken(pose)} />
+            <img ref={shutImg} className="pe-img pe-shut" src={`/eddie/blink/eddie-${pose}.webp`} alt="" draggable="false" decoding="async" /></span>
         </button>
       </div>
     </div>}
