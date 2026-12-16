@@ -3,6 +3,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { auth } from './api'
 import { Icon, Sheet } from './ui'
 import ErrorBoundary from './ErrorBoundary'
+import PageEddie from './PageEddie'
 
 export function ZLogo({ theme }) {
   return <img className="zlogo-img" src={theme === 'dark' ? '/brand/zprox_logo_dark.png' : '/brand/zprox_logo_light.png'} alt="zPROx.AI" />
@@ -81,6 +82,7 @@ export default function Layout({ nav, base, role, loginPath, counts = {}, badge,
           <button type="button" onClick={signOut}><Icon n="out" /><span>Sign out</span><span className="muted" style={{ marginLeft: 'auto', fontSize: 12 }}>{user?.email}</span></button>
         </div>
       </Sheet>}
+      <PageEddie portal={portal} base={base} />
     </div>
   )
 }

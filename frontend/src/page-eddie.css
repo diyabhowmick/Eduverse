@@ -1,0 +1,46 @@
+/* Page Eddie (PageEddie.jsx). Fixed, so he never moves the page's layout. Every animation is transform or opacity,
+   which the compositor runs on its own: smooth on a low-end phone. The wrapper takes no pointer events; only Eddie's
+   button and his bubble do, so the page behind stays clickable around him.
+   z-index 40: above the phone tab bar (30), below Eddie's chat box (45), dialogs (50) and sheets (60). */
+.peddie{position:fixed;right:24px;bottom:20px;z-index:40;pointer-events:none;
+  right:max(24px,calc(env(safe-area-inset-right) + 12px))}
+.pe-rise{position:relative;display:flex;flex-direction:column;align-items:flex-end}
+.pe-rise:not(.in){opacity:0}
+.pe-rise:not(.in) *{pointer-events:none!important}   /* not clickable until he is visible */
+.pe-rise.in{animation:pe-rise .55s cubic-bezier(.2,.8,.3,1) both}
+
+.pe-bot{pointer-events:auto;display:block;padding:0;border:0;background:none;cursor:pointer;border-radius:24px;line-height:0;
+  -webkit-tap-highlight-color:transparent}
+.pe-bot:focus-visible{outline:3px solid var(--red,#c8102e);outline-offset:4px}
+.pe-float{display:block;will-change:transform;animation:pe-float 4.2s ease-in-out infinite alternate}
+.pe-img{display:block;height:176px;width:auto;user-select:none;-webkit-user-drag:none;transform-origin:50% 100%;will-change:transform;
+  filter:drop-shadow(0 10px 14px rgba(0,0,0,.18));animation:pe-breathe 3.4s ease-in-out infinite alternate}
+
+/* the bubble sits above his shoulder, to his left */
+.pe-bubble{pointer-events:auto;position:absolute;right:58px;bottom:150px;width:max-content;max-width:min(240px,calc(100vw - 110px));
+  display:flex;align-items:flex-start;gap:6px;padding:10px 8px 10px 14px;border-radius:14px 14px 4px 14px;
+  background:var(--bg,#fff);color:var(--ink,#1f2937);border:1px solid var(--line,rgba(0,0,0,.1));
+  box-shadow:0 12px 30px -12px rgba(0,0,0,.3);font-size:13px;line-height:1.4}
+.pe-bubble span{flex:1}
+.pe-x{flex:none;width:22px;height:22px;margin:-3px 0 0;padding:0;border:0;border-radius:50%;background:none;color:var(--ink-3,#6b7280);
+  font-size:17px;line-height:22px;cursor:pointer}
+.pe-x:hover{background:var(--line,rgba(0,0,0,.08));color:var(--ink,#1f2937)}
+
+@keyframes pe-rise{from{opacity:0;transform:translate3d(0,28px,0)}to{opacity:1;transform:none}}
+@keyframes pe-float{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,-8px,0)}}
+@keyframes pe-breathe{from{transform:scale(1)}to{transform:scale(1.018)}}
+@keyframes pe-fade{from{opacity:0}to{opacity:1}}
+
+/* phones: above the bottom tab bar, and a little smaller so he does not cover the page */
+@media (max-width:900px){
+  .peddie{bottom:calc(78px + env(safe-area-inset-bottom));right:max(12px,calc(env(safe-area-inset-right) + 8px))}
+  .pe-img{height:128px}
+  .pe-bubble{right:44px;bottom:110px}
+}
+
+/* Reduced motion: no float, no breathing, and no rise; the pose fades in. These outrank styles.css's global
+   "animation:none!important" (same !important, higher specificity), so the fade survives it. */
+@media (prefers-reduced-motion:reduce){
+  .peddie .pe-float,.peddie .pe-img{animation:none!important}
+  .peddie .pe-rise.in{animation:pe-fade .4s ease-out both!important}
+}
