@@ -24,6 +24,8 @@ const TEST_PAGES = { student: ['test'] }
 // road alike) has him on the moon and in its encouragement card, so a third in the corner would be too many. The book
 // picker at /map has none of its own, so he stays there.
 const OWN_EDDIE = { student: ['map/'] }
+// How long he waits after a route change before rising, so a redirect beats him (see `due` below).
+const APPEAR_MS = 350
 function useImmersive() {
   const get = () => 'immersive' in document.body.dataset
   const [on, setOn] = useState(get)
@@ -143,6 +145,18 @@ export default function PageEddie({ portal, base }) {
   const img = useRef(null)
   useEffect(() => { const i = img.current; if (i?.complete && i.naturalWidth) { setRatio(i.naturalWidth / i.naturalHeight); setReady(pose) } }, [pose])
 
+  // He also waits a moment after arriving on a page (APPEAR_MS), so a page the student is only passing through, such as
+  // the map picker redirecting to their one book, never shows him at all: the redirect lands first and the wait starts
+  // again, or he is turned off there. Keyed on the pose, so moving between pages where he looks the same (Home and its
+  // picture sheet) never hides him again. Cleared before paint, so coming back to a pose he wore a moment ago waits too.
+  const [due, setDue] = useState('')
+  useLayoutEffect(() => {
+    setDue('')
+    if (off) return
+    const t = setTimeout(() => setDue(pose), APPEAR_MS)
+    return () => clearTimeout(t)
+  }, [pose, off])
+
   // The closed-eye frame sits on top of the open one in the same box; only opacity changes, never the src, so a blink
   // can never flash while an image decodes. The timer waits until both frames are decoded.
   const [shutReady, setShutReady] = useState('')
@@ -189,7 +203,7 @@ export default function PageEddie({ portal, base }) {
   return <>
     {chatting && <Suspense fallback={null}><EddieBuddy d={d} running={openTest()} onNamed={load} size={chat} setSize={setChat} face={`/eddie/head/eddie-${face}.webp`} /></Suspense>}
     {!chatting && <div className="peddie" ref={wrap} data-pose={pose} data-size={size} style={{ '--pe-h': SIZES[size] + 'px', '--pe-ratio': ratio }}>
-      <div className={'pe-rise' + (ready === pose ? ' in' : '')} key={pose}>
+      <div className={'pe-rise' + (ready === pose && due === pose ? ' in' : '')} key={pose}>
         {showBubble && <div className={'pe-bubble ' + side} id="pe-line" ref={bubble}>
           <span>{line}</span>
           <button type="button" className="pe-x" tabIndex={-1} aria-hidden="true" title="Hide" onClick={() => hide()}>×</button>
