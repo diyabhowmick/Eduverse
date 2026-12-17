@@ -2,13 +2,27 @@
    the app changes. The old Continue card (the hero, until Part 2) and Today's plan keep their own styles from
    polish.css, which key off .home and .hg-l: the page and the first column still carry those classes. */
 
-.hm{--hm-card:#F8F4F8;--hm-pink:#FCEEF4;--hm-sq:#FDE6EC;--hm-red:#EA0312;--hm-ink:#141218;--hm-mute:#7A7682;
+.hm{--hm-card:#F8F4F8;--hm-pink:#FCEEF4;--hm-sq:#FDE6EC;--hm-red:#EA0312;--hm-fill:#EA0312;--hm-ink:#141218;--hm-mute:#7A7682;
   --hm-line:rgba(20,18,24,.09);--hm-shadow:0 6px 22px rgba(70,30,70,.07);--hm-gap:19px;
   display:flex;flex-direction:column;gap:var(--hm-gap);color:var(--hm-ink)}
-/* the page sits on a soft lilac-to-pink gradient (light theme only; dark keeps its own background) */
+/* the page sits on a soft lilac-to-pink gradient. It is .main's background (the scroller around the page), so it is
+   set there, only while it holds Home. */
 :root:not([data-theme=dark]) .main:has(.page.hm){background:linear-gradient(115deg,#F2F1FE 0%,#F6DBE9 100%)}
-[data-theme=dark] .hm{--hm-card:var(--panel);--hm-pink:#2A1C26;--hm-sq:#3A1F2A;--hm-ink:var(--ink);--hm-mute:var(--ink-3);
-  --hm-line:var(--line);--hm-shadow:none}
+
+/* ---------- dark (Layout.jsx's data-theme="dark" on <html>): the light palette mirrored, value for value. Red as text
+   and glyphs lightens (--hm-red) so it reads on dark; red as a fill (--hm-fill: buttons, the week's bars) stays. ---------- */
+[data-theme=dark] .main:has(.page.hm){background:linear-gradient(115deg,#141221 0%,#201523 100%)}
+[data-theme=dark] .hm{--hm-card:#1E1B2A;--hm-pink:#2B1B26;--hm-sq:#3A1F28;--hm-red:#FF5A6A;--hm-ink:#F2EFF5;--hm-mute:#A09AAC;
+  --hm-line:rgba(255,255,255,.09);--hm-shadow:0 6px 22px rgba(0,0,0,.22)}
+/* a shadow barely shows on dark: a hairline border keeps the cards apart (dark only) */
+[data-theme=dark] .hm .hm-card,[data-theme=dark] .hm .hm-hero > .card{border:1px solid rgba(255,255,255,.06)}
+[data-theme=dark] .hm .hm-hero > .card{background:var(--hm-card);color:var(--hm-ink)}   /* the demo student's Unit test card */
+[data-theme=dark] .hm a.hm-card:hover,[data-theme=dark] .hm button.hm-card:hover{box-shadow:0 8px 26px rgba(0,0,0,.35)}
+[data-theme=dark] .hm-sq.white{background:var(--hm-sq)}   /* the trophy's tile: lighter than its card, as white is on pink */
+[data-theme=dark] .hm-chip{background:rgba(255,255,255,.1);box-shadow:none}
+[data-theme=dark] .hm-bars i.none{background:rgba(255,255,255,.2)}
+/* the covers are dark artwork: on the dark card a faint light edge keeps their outline (Book3D's own shading kept) */
+[data-theme=dark] .hm-book .b3-cv{box-shadow:inset 4px 0 0 rgba(255,255,255,.06),inset 7px 0 6px -4px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.16)}
 .hm .hello{margin-bottom:0}
 .hm .hm-note{margin:0}
 
@@ -34,7 +48,7 @@
 .hm-stat .hm-sq{width:32px;height:32px;border-radius:10px}
 .hm-stat b{display:block;font-size:14px;font-weight:700;color:var(--hm-ink)}
 .hm-stat small{display:block;font-size:10.5px;color:var(--hm-mute)}
-.hm-stat.fill .hm-sq{background:var(--hm-red);color:#fff}   /* today's goal reached */
+.hm-stat.fill .hm-sq{background:var(--hm-fill);color:#fff}   /* today's goal reached */
 
 /* ---------- the hero (Home.jsx's Hero): a 7:1 red banner. A size container, so cqw is 1% of its width and every
    position and size below scales with it. Nothing clips: Eddie may overhang the bottom edge. ---------- */
@@ -101,7 +115,6 @@
 .hm-when{display:flex;align-items:center;gap:5px}
 .hm-chip{padding:5px 12px;border:0;border-radius:999px;background:#fff;color:var(--hm-ink);font:inherit;font-size:12px;font-weight:700;
   cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-[data-theme=dark] .hm-chip{background:var(--control)}
 .hm-say{margin:10px 0 0;font-size:12.5px;line-height:1.45;color:var(--hm-mute)}
 
 .hm-wh{display:flex;align-items:baseline;gap:10px}
@@ -111,10 +124,9 @@
 .hm-bars div{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px}
 .hm-bars i{display:block;width:min(20px,70%);border-radius:7px;background:#E6D3DF}
 .hm-bars i.none{width:6px;height:6px;border-radius:50%;background:#CFCAD4}   /* a day with no practice: a dot on the baseline */
-.hm-bars .on i:not(.none){background:var(--hm-red)}   /* every day with practice */
+.hm-bars .on i:not(.none){background:var(--hm-fill)}   /* every day with practice */
 .hm-bars span{font-size:11px;color:var(--hm-mute)}
 .hm-bars .on span{font-weight:700;color:var(--hm-ink)}
-[data-theme=dark] .hm-bars i{background:var(--line-2)}
 
 /* ---------- My books ---------- */
 .hm-link{font-size:12.5px;font-weight:600;color:var(--hm-mute);text-decoration:none}
@@ -132,7 +144,7 @@
 .hm-grid > .hm-col:last-child{container-type:inline-size}
 .hm-cheer .hm-ht b{white-space:normal}
 .hm-cheer .hm-muted{line-height:1.35}
-.hm-round{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--hm-red);color:#fff}
+.hm-round{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--hm-fill);color:#fff}
 /* in a narrow column (the third column is ~210px on a 1280px screen) the trophy and the arrow share the top row and the
    text takes the card's full width beneath them, instead of wrapping a word to a line between them */
 @container (max-width:260px){
