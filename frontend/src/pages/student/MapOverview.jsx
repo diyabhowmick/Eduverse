@@ -69,91 +69,172 @@ function Eddie({ pose, className = '' }) {
   )
 }
 
-/* ---------------- 1. Hero ---------------- */
+/* ---------------- The sky, behind both dark bands ---------------- */
 
-// A fixed star field: seeded, so it is the same on every visit and every render.
-function starField(n) {
-  let a = 1234567
+// A gradient corner to corner, three nebula blooms and a star field, drawn at the band's real size so the blooms sit
+// at the right places and the stars come out at one per 900 square pixels whatever the width.
+const SKY = ['#160E2A', '#251543', '#191033']
+// [colour, alpha, x as a share of the width, y as a share of the height, radius as a multiple of the height]
+const BLOOMS = [['#9442EB', 0.38, 0.18, 0.5, 1.5], ['#5C6BFA', 0.22, 0.62, 0.3, 1.2], ['#EB4785', 0.18, 0.92, 0.8, 1.1]]
+const PX_PER_STAR = 900
+
+// One fixed pool of stars, seeded, in 0..1 coordinates. A band uses the first n, so the same stars stay put on every
+// render and a wider band only adds stars rather than reshuffling them.
+const STAR_POOL = (() => {
+  let a = 20250917
   const r = () => { a = (a * 16807) % 2147483647; return a / 2147483647 }
-  return Array.from({ length: n }, (_, i) => ({ x: r() * 1000, y: r() * 320, s: 0.6 + r() * 1.6, o: 0.35 + r() * 0.6, tw: i % 4 === 0, d: r() * 4 }))
-}
-const STARS = starField(70)
+  return Array.from({ length: 4000 }, () => ({ x: r(), y: r(), r: 0.4 + r() * 1.3, o: 0.2 + r() * 0.65, tw: r() < 0.12, d: r() * 5 }))
+})()
 
-function Stars() {
+function Sky() {
+  const ref = useRef(null)
+  const [box, setBox] = useState(null)
+  const k = useId().replace(/:/g, '')
+  useLayoutEffect(() => {
+    const band = ref.current?.parentElement
+    if (!band) return
+    const fit = () => setBox(b => (b && b.w === band.clientWidth && b.h === band.clientHeight ? b : { w: band.clientWidth, h: band.clientHeight }))
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(band)
+    return () => ro.disconnect()
+  }, [])
+  if (!box || !box.w || !box.h) return <svg ref={ref} className="lm-sky" aria-hidden="true" />
+  const { w, h } = box
+  const n = Math.min(STAR_POOL.length, Math.round((w * h) / PX_PER_STAR))
   return (
-    <svg className="lm-stars" viewBox="0 0 1000 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      {STARS.map((s, i) => (
-        <circle key={i} cx={s.x} cy={s.y} r={s.s} fill="#fff" opacity={s.o}
-          className={s.tw ? 'tw' : undefined} style={s.tw ? { animationDelay: `${s.d}s` } : undefined} />
-      ))}
+    <svg ref={ref} className="lm-sky" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
+      <defs>
+        <linearGradient id={`sk${k}`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor={SKY[0]} /><stop offset=".5" stopColor={SKY[1]} /><stop offset="1" stopColor={SKY[2]} />
+        </linearGradient>
+        {BLOOMS.map(([c, al, x, y, rr], i) => (
+          <radialGradient key={i} id={`nb${k}${i}`} gradientUnits="userSpaceOnUse" cx={x * w} cy={y * h} r={rr * h}>
+            <stop offset="0" stopColor={c} stopOpacity={al} /><stop offset="1" stopColor={c} stopOpacity="0" />
+          </radialGradient>
+        ))}
+      </defs>
+      <rect width={w} height={h} fill={`url(#sk${k})`} />
+      {BLOOMS.map((_, i) => <rect key={i} width={w} height={h} fill={`url(#nb${k}${i})`} />)}
+      <g fill="#fff">
+        {STAR_POOL.slice(0, n).map((s, i) => (
+          <circle key={i} cx={(s.x * w).toFixed(1)} cy={(s.y * h).toFixed(1)} r={s.r.toFixed(2)} fillOpacity={s.o.toFixed(2)}
+            className={s.tw ? 'tw' : undefined} style={s.tw ? { animationDelay: `${s.d.toFixed(2)}s` } : undefined} />
+        ))}
+      </g>
     </svg>
   )
 }
 
+/* ---------------- Lit spheres ---------------- */
+
+// [base, rim] for each state
+const ORB = { done: ['#B81C2B', '#FF6B6B'], current: ['#6B38DB', '#B885FF'], ahead: ['#524D6B', '#9994B8'] }
+const R = 24, R_CURRENT = 26.5   // the current stop is about 10% larger, no more
+// A colour with every channel multiplied by k: 1.9 is the lit side, 0.35 the shadowed edge.
+const shade = (hex, k) => '#' + [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k)).toString(16).padStart(2, '0')).join('')
+
+function Sphere({ state, r = state === 'current' ? R_CURRENT : R }) {
+  const k = useId().replace(/:/g, '')
+  const [base, rim] = ORB[state] || ORB.ahead
+  const g = 2.1 * r                    // the outer glow's radius, and so the drawing's extent
+  const ring = 1.52 * r, ringY = ring * 0.3
+  return (
+    <svg className="lj-sphere" width={2 * g} height={2 * g} viewBox={`${-g} ${-g} ${2 * g} ${2 * g}`} aria-hidden="true">
+      <defs>
+        <radialGradient id={`gl${k}`} gradientUnits="userSpaceOnUse" cx="0" cy="0" r={g}>
+          <stop offset="0" stopColor={rim} stopOpacity=".42" /><stop offset="1" stopColor={rim} stopOpacity="0" />
+        </radialGradient>
+        {/* lit from up and to the left */}
+        <radialGradient id={`bd${k}`} gradientUnits="userSpaceOnUse" cx={-0.34 * r} cy={-0.4 * r} r={1.5 * r}>
+          <stop offset="0" stopColor={shade(base, 1.9)} /><stop offset=".55" stopColor={base} /><stop offset="1" stopColor={shade(base, 0.35)} />
+        </radialGradient>
+      </defs>
+      <circle className="lj-glow" r={g} fill={`url(#gl${k})`} />
+      {/* the planet's ring: the far half behind the body, the near half in front of it */}
+      {state === 'current' && <ellipse transform="rotate(-22)" rx={ring} ry={ringY} fill="none" stroke="#B885FF" strokeOpacity=".95" strokeWidth="7.5" />}
+      <circle r={r} fill={`url(#bd${k})`} stroke={rim} strokeOpacity=".85" strokeWidth="1.6" />
+      <ellipse cx={-0.3 * r} cy={-0.42 * r} rx={0.17 * r} ry={0.1 * r} fill="#fff" fillOpacity=".30" />
+      {state === 'current' && <>
+        <path transform="rotate(-22)" d={`M ${-ring} 0 A ${ring} ${ringY} 0 0 0 ${ring} 0`} fill="none" stroke="#B885FF" strokeOpacity=".95" strokeWidth="7.5" strokeLinecap="round" />
+        <path d={`M ${-0.26 * r} ${-0.36 * r} L ${0.42 * r} 0 L ${-0.26 * r} ${0.36 * r} Z`} fill="#fff" fillOpacity=".95" strokeLinejoin="round" />
+      </>}
+      {state === 'done' && <g transform={`translate(${0.74 * r} ${-0.74 * r})`}>
+        <circle r={0.38 * r} fill="#22C55E" stroke="#1A1238" strokeWidth="2" />
+        <path d={`M ${-0.17 * r} 0 L ${-0.04 * r} ${0.13 * r} L ${0.18 * r} ${-0.13 * r}`} fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      </g>}
+    </svg>
+  )
+}
+
+/* ---------------- 1. Hero ---------------- */
+
+// A small dim purple moon with craters and a soft glow, about 86px across.
 function Moon() {
   const k = useId().replace(/:/g, '')
+  const r = 43, g = 62
   return (
-    <svg className="lm-moon" viewBox="0 0 200 200" aria-hidden="true">
+    <svg className="lm-moon" width={2 * g} height={2 * g} viewBox={`${-g} ${-g} ${2 * g} ${2 * g}`} aria-hidden="true">
       <defs>
-        <radialGradient id={`mg${k}`} cx="38%" cy="35%" r="75%">
-          <stop offset="0" stopColor="#FFF6D6" /><stop offset=".55" stopColor="#FFD877" /><stop offset="1" stopColor="#E9A73B" />
+        <radialGradient id={`mgl${k}`} gradientUnits="userSpaceOnUse" cx="0" cy="0" r={g}>
+          <stop offset=".55" stopColor="#9A86E0" stopOpacity=".35" /><stop offset="1" stopColor="#9A86E0" stopOpacity="0" />
         </radialGradient>
-        <mask id={`mm${k}`}>
-          <rect width="200" height="200" fill="#fff" />
-          <circle cx="128" cy="72" r="82" fill="#000" />
-        </mask>
+        <radialGradient id={`mbd${k}`} gradientUnits="userSpaceOnUse" cx={-0.34 * r} cy={-0.4 * r} r={1.5 * r}>
+          <stop offset="0" stopColor="#A496D6" /><stop offset=".55" stopColor="#5E4F93" /><stop offset="1" stopColor="#241B42" />
+        </radialGradient>
       </defs>
-      <circle cx="100" cy="100" r="90" fill={`url(#mg${k})`} mask={`url(#mm${k})`} />
-      <g fill="#D9932C" opacity=".35" mask={`url(#mm${k})`}>
-        <circle cx="38" cy="120" r="7" /><circle cx="70" cy="165" r="5" /><circle cx="52" cy="150" r="3.5" />
+      <circle r={g} fill={`url(#mgl${k})`} />
+      <circle r={r} fill={`url(#mbd${k})`} stroke="#B3A3EB" strokeOpacity=".45" strokeWidth="1.4" />
+      <g fill="#2A2050" fillOpacity=".45">
+        <ellipse cx="-14" cy="-6" rx="8" ry="6.5" /><ellipse cx="12" cy="10" rx="6" ry="5" /><ellipse cx="-4" cy="22" rx="4.5" ry="3.6" />
+        <ellipse cx="20" cy="-16" rx="3.6" ry="3" /><ellipse cx="-24" cy="14" rx="3" ry="2.5" />
       </g>
+      <ellipse cx={-0.3 * r} cy={-0.42 * r} rx={0.17 * r} ry={0.1 * r} fill="#fff" fillOpacity=".22" />
     </svg>
   )
 }
 
 function Ring({ percent }) {
   const k = useId().replace(/:/g, '')
-  const R = 52, C = 2 * Math.PI * R
+  const RR = 52, C = 2 * Math.PI * RR
   const p = Math.max(0, Math.min(100, percent))
   return (
     <div className="lm-ring" role="img" aria-label={`${p}% of the book done`}>
       <svg viewBox="0 0 128 128">
         <defs>
           <linearGradient id={`rg${k}`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#5EE7FF" /><stop offset="1" stopColor="#B57BFF" />
+            <stop offset="0" stopColor="#61C7FF" /><stop offset="1" stopColor="#B885FF" />
           </linearGradient>
         </defs>
-        <circle cx="64" cy="64" r={R} fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="11" />
-        <circle cx="64" cy="64" r={R} fill="none" stroke={`url(#rg${k})`} strokeWidth="11" strokeLinecap="round"
+        <circle cx="64" cy="64" r={RR} fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="11" />
+        <circle cx="64" cy="64" r={RR} fill="none" stroke={`url(#rg${k})`} strokeWidth="11" strokeLinecap="round"
           strokeDasharray={C} strokeDashoffset={C * (1 - p / 100)} transform="rotate(-90 64 64)" />
       </svg>
-      <span><b>{p}%</b><small>complete</small></span>
+      <b>{p}%</b>
     </div>
   )
 }
 
 function Hero({ data, passed, tests, minutes }) {
   return (
-    <section className="lm-hero">
-      <Stars />
+    <section className="lm-hero lm-band">
+      <Sky />
+      <Link className="lm-red" to="/student/progress">View details</Link>
       <div className="lm-hero-eddie">
-        <div className="lm-say">Let's build your skills!</div>
         <div className="lm-perch">
           <Moon />
           <Eddie pose="waving" className="lm-sitter" />
         </div>
+        <div className="lm-say">Let's build your skills!</div>
       </div>
       <div className="lm-hero-progress">
         <h2>Your Progress</h2>
-        <div className="lm-hero-row">
-          <Ring percent={data.percent} />
-          <dl className="lm-stats">
-            <div><dt>Stops done</dt><dd>{data.done}<small> / {data.total}</small></dd></div>
-            {tests > 0 && <div><dt>Unit tests passed</dt><dd>{passed}<small> / {tests}</small></dd></div>}
-            {minutes != null && <div><dt>Time spent</dt><dd>{spent(minutes)}</dd></div>}
-          </dl>
-        </div>
-        <Link className="lm-btn ghost" to="/student/progress">View details</Link>
+        <Ring percent={data.percent} />
+        <dl className="lm-stats">
+          <div><dt>Stops done</dt><dd>{data.done}<small> / {data.total}</small></dd></div>
+          {tests > 0 && <div><dt>Unit tests passed</dt><dd>{passed}<small> / {tests}</small></dd></div>}
+          {minutes != null && <div><dt>Time spent</dt><dd>{spent(minutes)}</dd></div>}
+        </dl>
       </div>
     </section>
   )
@@ -161,8 +242,19 @@ function Hero({ data, passed, tests, minutes }) {
 
 /* ---------------- 2. The journey ---------------- */
 
-function Tick() {
-  return <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+// The stretch of road into a stop: thick and glowing where the student has been, a dim dotted line ahead.
+function Road({ lit, children }) {
+  return (
+    <i className={'lj-link' + (lit ? ' lit' : '')}>
+      <svg width="100%" height="14" aria-hidden="true">
+        {lit ? <>
+          <line x1="0" y1="7" x2="100%" y2="7" stroke="rgba(97,199,255,.22)" strokeWidth="13" strokeLinecap="round" />
+          <line x1="0" y1="7" x2="100%" y2="7" stroke="rgba(199,240,255,.95)" strokeWidth="4" strokeLinecap="round" />
+        </> : <line x1="0" y1="7" x2="100%" y2="7" stroke="rgba(179,163,235,.55)" strokeWidth="5" strokeDasharray="2 15" strokeLinecap="round" />}
+      </svg>
+      {children}
+    </i>
+  )
 }
 
 function Trophy() {
@@ -203,16 +295,17 @@ function Journey({ id, data, stops }) {
     if (el && me && el.scrollWidth > el.clientWidth) el.scrollLeft = me.offsetLeft + me.offsetWidth / 2 - el.clientWidth / 2
   }, [start])
 
-  // The line into stop j glows once the student has reached it.
+  // The road into stop j glows once the student has reached it.
   const behind = j => j <= at
 
   return (
-    <section className="lm-journey">
+    <section className="lm-journey lm-band">
+      <Sky />
       <div className="lj-intro">
         <span className="lj-pill">{data.book.title}</span>
         <h2>Your Learning Journey</h2>
         <p>Each section you read lights up the road a little further towards the trophy.</p>
-        <Link className="lm-btn" to={{ search: "?view=road" }}>View full roadmap</Link>
+        <Link className="lm-btn" to={{ search: '?view=road' }}>View full roadmap</Link>
       </div>
       <div className="lj-track" ref={track}>
         <div className="lj-row">
@@ -220,7 +313,7 @@ function Journey({ id, data, stops }) {
             const st = stopState(s)
             const j = start + i
             return [
-              i > 0 && <i key={'l' + j} className={'lj-link' + (behind(j) ? ' lit' : '')} />,
+              i > 0 && <Road key={'l' + j} lit={behind(j)} />,
               <div key={s.id} className={'lj-stop ' + st}>
                 <div className="lj-card">
                   <small>Unit {s.ch.number} · {s.number}</small>
@@ -232,14 +325,13 @@ function Journey({ id, data, stops }) {
                 <div className="lj-slot">
                   <button className="lj-orb" onClick={() => nav(readUrl(id, s))}
                     aria-label={`${s.number} ${s.title}: ${st === 'done' ? 'done' : st === 'current' ? 'you are here' : 'still ahead'}. Open it`}>
-                    {st === 'done' && <span className="lj-badge"><Tick /></span>}
-                    {st === 'current' && <svg className="lj-play" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4.5v11l9-5.5z" fill="#fff" /></svg>}
+                    <Sphere state={st} />
                   </button>
                 </div>
               </div>,
             ]
           })}
-          <i className={'lj-link' + (behind(n) ? ' lit' : '')}>{after > 0 && <em>+{after} more</em>}</i>
+          <Road lit={behind(n)}>{after > 0 && <em>+{after} more</em>}</Road>
           <div className="lj-stop end">
             <div className="lj-card ghost"><small>End of the book</small></div>
             <div className="lj-slot"><Trophy /></div>
@@ -251,6 +343,10 @@ function Journey({ id, data, stops }) {
 }
 
 /* ---------------- 3. Three cards ---------------- */
+
+function Tick() {
+  return <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+}
 
 function unitState(ch, data) {
   if (ch.complete) return 'done'
@@ -275,7 +371,6 @@ function Units({ data }) {
           })}
         </ol>
       </div>
-      <p className="lu-key"><span><i className="done" />Done</span><span><i className="current" />Now</span><span><i className="ahead" />Ahead</span></p>
     </section>
   )
 }
