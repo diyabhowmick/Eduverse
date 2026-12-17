@@ -26,14 +26,29 @@ const readUrl = (bookId, s) => `/student/read/${bookId}?ch=${s.ch.number}&sec=${
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`
 const spent = m => (m < 60 ? `${m} min` : `${Math.floor(m / 60)}h ${m % 60 ? `${m % 60}m` : ''}`.trim())
 
+/* Which stop the student is at, over the book's stops in track order: the first stop not done after the furthest one
+   that is done, or the first stop if none is done, or -1 when the furthest done stop is the last one (the book is
+   finished and the trophy is the marker). A stop skipped before it stays unread: it is not done, and it is not current. */
+export function currentIndex(stops) {
+  if (!stops.length) return -1
+  let lastDone = -1
+  stops.forEach((s, i) => { if (s.done) lastDone = i })
+  if (lastDone < 0) return 0
+  if (lastDone === stops.length - 1) return -1
+  return stops.findIndex((s, i) => i > lastDone && !s.done)
+}
+
 export default function MapOverview({ id, data, minutes }) {
-  const stops = useMemo(() => data.chapters.flatMap(ch => ch.sections.map(s => ({
-    ...s, ch, current: s.id === data.current?.section,
-  }))), [data])
+  const stops = useMemo(() => {
+    const all = data.chapters.flatMap(ch => ch.sections.map(s => ({ ...s, ch })))
+    const at = currentIndex(all)
+    return all.map((s, i) => ({ ...s, current: i === at }))
+  }, [data])
   const tests = data.chapters.filter(c => c.test.questions > 0)
   // A unit test counts as passed once it earns a star, the same line the road draws between gold and "attempted".
   const passed = tests.filter(c => c.test.stars > 0).length
-  const here = stops.find(s => stopState(s) === 'current') || stops.find(s => s.current) || stops[stops.length - 1]
+  // Recommended next keeps the server's choice, the first section not yet read, as before.
+  const here = stops.find(s => s.id === data.current?.section) || stops[stops.length - 1]
 
   return (
     <div className="page lm">
@@ -280,18 +295,21 @@ function Journey({ id, data, stops }) {
   const nav = useNavigate()
   const track = useRef(null)
   const n = stops.length
-  // Where the student is: the current stop, or past the last one when every stop is done.
-  const cur = stops.findIndex(s => stopState(s) === 'current')
+  // Where the student is: the current stop, or past the last one when the book is finished.
+  const cur = stops.findIndex(s => s.current)
   const at = cur < 0 ? n : cur
-  // Five stops centred on the student, clamped at the ends of the book.
-  const start = Math.max(0, Math.min(at - Math.floor(WINDOW / 2), n - WINDOW))
+  // At most five stops, centred on the student and clamped at the ends of the book.
+  const start = n <= WINDOW ? 0 : Math.max(0, Math.min(at - 2, n - WINDOW))
   const shown = stops.slice(start, start + WINDOW)
   const after = n - (start + shown.length)
+  // The trophy only when the window reaches the last stop: anywhere else it would say the end is one step away.
+  const trophy = after === 0
 
-  // The state at the right-hand end of each gap: the shown stops, then the trophy, which counts as reached only when
-  // every stop in the book is done. A segment is lit when the stop it leads to is done or current.
-  const ends = [...shown.map(stopState), at >= n ? 'done' : 'ahead']
-  const lit = i => ends[i + 1] === 'done' || ends[i + 1] === 'current'
+  // Segment k runs from the k-th shown stop to the next one (or to the trophy). It is lit when the stop it leads to is
+  // at or before the student, so the cyan runs unbroken up to the current planet and never past it. The segment into
+  // the trophy (index n) is lit only when every stop is done, not merely the last one.
+  const allDone = n > 0 && stops.every(s => s.done)
+  const lit = k => (start + k + 1 < n ? start + k + 1 <= at : allDone)
 
   // The road is drawn from the spheres' measured centres (relative to the track, scroll included), so it follows the
   // layout at any width. Nothing is drawn until they are measured. The same pass decides whether the track needs a
@@ -344,6 +362,7 @@ function Journey({ id, data, stops }) {
           </svg>
         )}
         <div className="lj-row" ref={row}>
+          {start > 0 && <div className="lj-edge"><small className="lj-more">+{start} earlier</small></div>}
           {shown.map((s, i) => {
             const st = stopState(s)
             const j = start + i
@@ -366,11 +385,14 @@ function Journey({ id, data, stops }) {
               </div>,
             ]
           })}
-          <i className="lj-gap">{after > 0 && <em>+{after} more</em>}</i>
-          <div className="lj-stop end">
-            <div className="lj-card ghost"><small>End of the book</small></div>
-            <div className="lj-slot"><Trophy /></div>
-          </div>
+          {trophy && <>
+            <i className="lj-gap" />
+            <div className="lj-stop end">
+              <div className="lj-card"><b>End of the book</b></div>
+              <div className="lj-slot"><Trophy /></div>
+            </div>
+          </>}
+          {after > 0 && <div className="lj-edge"><small className="lj-more">+{after} more</small></div>}
         </div>
       </div>
     </section>
