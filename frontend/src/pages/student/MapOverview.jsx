@@ -242,19 +242,19 @@ function Hero({ data, passed, tests, minutes }) {
 
 /* ---------------- 2. The journey ---------------- */
 
-// The stretch of road into a stop: thick and glowing where the student has been, a dim dotted line ahead.
-function Road({ lit, children }) {
-  return (
-    <i className={'lj-link' + (lit ? ' lit' : '')}>
-      <svg width="100%" height="14" aria-hidden="true">
-        {lit ? <>
-          <line x1="0" y1="7" x2="100%" y2="7" stroke="rgba(97,199,255,.22)" strokeWidth="13" strokeLinecap="round" />
-          <line x1="0" y1="7" x2="100%" y2="7" stroke="rgba(199,240,255,.95)" strokeWidth="4" strokeLinecap="round" />
-        </> : <line x1="0" y1="7" x2="100%" y2="7" stroke="rgba(179,163,235,.55)" strokeWidth="5" strokeDasharray="2 15" strokeLinecap="round" />}
-      </svg>
-      {children}
-    </i>
-  )
+// The road between two sphere centres: it leaves each planet heading slightly up and arrives at the next slightly down.
+// The handles are 80px long, or 35% of the gap when the stops are closer than that allows, so it never overshoots.
+function curve(p, q) {
+  const d = Math.min(80, (q.x - p.x) * 0.35)
+  return `M ${p.x},${p.y} C ${p.x + d},${p.y - 18} ${q.x - d},${q.y + 18} ${q.x},${q.y}`
+}
+
+// Thick and glowing where the student has been, a dim dotted line ahead.
+function Segment({ d, lit }) {
+  return lit ? <>
+    <path d={d} fill="none" stroke="rgba(97,199,255,.22)" strokeWidth="13" strokeLinecap="round" />
+    <path d={d} fill="none" stroke="rgba(199,240,255,.95)" strokeWidth="4" strokeLinecap="round" />
+  </> : <path d={d} fill="none" stroke="rgba(179,163,235,.55)" strokeWidth="5" strokeDasharray="2 15" strokeLinecap="round" />
 }
 
 function Trophy() {
@@ -288,15 +288,45 @@ function Journey({ id, data, stops }) {
   const shown = stops.slice(start, start + WINDOW)
   const after = n - (start + shown.length)
 
+  // The state at the right-hand end of each gap: the shown stops, then the trophy, which counts as reached only when
+  // every stop in the book is done. A segment is lit when the stop it leads to is done or current.
+  const ends = [...shown.map(stopState), at >= n ? 'done' : 'ahead']
+  const lit = i => ends[i + 1] === 'done' || ends[i + 1] === 'current'
+
+  // The road is drawn from the spheres' measured centres (relative to the track, scroll included), so it follows the
+  // layout at any width. Nothing is drawn until they are measured. The same pass decides whether the track needs a
+  // scrollbar: only when its content is genuinely wider than it.
+  const row = useRef(null)
+  const [pts, setPts] = useState(null)
+  const [scrolls, setScrolls] = useState(false)
+  const ids = shown.map(s => s.id).join('|')
+  useLayoutEffect(() => {
+    const el = track.current, r = row.current
+    if (!el || !r) return
+    const measure = () => {
+      const t = el.getBoundingClientRect()
+      setPts({
+        c: [...r.querySelectorAll('.lj-slot')].map(s => {
+          const b = s.getBoundingClientRect()
+          return { x: Math.round(b.left + b.width / 2 - t.left + el.scrollLeft), y: Math.round(b.top + b.height / 2 - t.top + el.scrollTop) }
+        }),
+        h: r.offsetTop + r.offsetHeight,
+      })
+      setScrolls(el.scrollWidth > el.clientWidth + 2)
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el); ro.observe(r)
+    addEventListener('resize', measure)
+    return () => { ro.disconnect(); removeEventListener('resize', measure) }
+  }, [ids])
+
   // On a narrow screen the track scrolls sideways; open it with the student's stop in view.
   useLayoutEffect(() => {
     const el = track.current
     const me = el?.querySelector('.lj-stop.current')
-    if (el && me && el.scrollWidth > el.clientWidth) el.scrollLeft = me.offsetLeft + me.offsetWidth / 2 - el.clientWidth / 2
-  }, [start])
-
-  // The road into stop j glows once the student has reached it.
-  const behind = j => j <= at
+    if (el && me && scrolls) el.scrollLeft = me.offsetLeft + me.offsetWidth / 2 - el.clientWidth / 2
+  }, [start, scrolls])
 
   return (
     <section className="lm-journey lm-band">
@@ -307,13 +337,18 @@ function Journey({ id, data, stops }) {
         <p>Each section you read lights up the road a little further towards the trophy.</p>
         <Link className="lm-btn" to={{ search: '?view=road' }}>View full roadmap</Link>
       </div>
-      <div className="lj-track" ref={track}>
-        <div className="lj-row">
+      <div className="lj-track" ref={track} style={{ overflowX: scrolls ? 'auto' : 'hidden' }}>
+        {pts && pts.c.length > 1 && (
+          <svg className="lj-road" width={pts.c[pts.c.length - 1].x + 10} height={pts.h} aria-hidden="true">
+            {pts.c.slice(1).map((q, i) => <Segment key={i} d={curve(pts.c[i], q)} lit={lit(i)} />)}
+          </svg>
+        )}
+        <div className="lj-row" ref={row}>
           {shown.map((s, i) => {
             const st = stopState(s)
             const j = start + i
             return [
-              i > 0 && <Road key={'l' + j} lit={behind(j)} />,
+              i > 0 && <i key={'g' + j} className="lj-gap" />,
               <div key={s.id} className={'lj-stop ' + st}>
                 <div className="lj-card">
                   <small>Unit {s.ch.number} · {s.number}</small>
@@ -331,7 +366,7 @@ function Journey({ id, data, stops }) {
               </div>,
             ]
           })}
-          <Road lit={behind(n)}>{after > 0 && <em>+{after} more</em>}</Road>
+          <i className="lj-gap">{after > 0 && <em>+{after} more</em>}</i>
           <div className="lj-stop end">
             <div className="lj-card ghost"><small>End of the book</small></div>
             <div className="lj-slot"><Trophy /></div>
