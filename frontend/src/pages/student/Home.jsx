@@ -5,9 +5,10 @@ import { useLoad, Page, Ring, Icon, Sheet, Field, useToast, plural } from '../..
 import { openPath } from './common'
 import Book3D from '../../Book3D'
 import '../../study.css'
-import EddieBuddy, { PlanList, planFor } from '../../EddieBuddy'
+import { PlanList, planFor } from '../../EddieBuddy'
 import { EddieBot } from '../../Eddie'
 import { callName } from '../../callname'
+import { eddie } from '../../eddieBus'
 
 const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }
 // minutes left are quoted only from this many up: under it the sections alone ("1 section left"), on the strip and
@@ -180,38 +181,6 @@ function MyBooks({ d }) {
       {d.store_on && <Link className="btn sm" to="/student/store">Browse the store</Link>}</div></div>
 }
 
-// Eddie on a ledge along the bottom of Home, the one Eddie on the page. He has no legs, so he waddles (EddieBot's
-// walking): in from off the left edge to the middle, stops, happy eyes, waves and says hello with an offer of help,
-// holds it about ten seconds, the words fade, and he carries on off the right edge. Out of sight he goes back to the
-// left, so the loop reads as crossing the page, never pacing back. About 25 seconds a loop. Tap him and his chat box
-// opens; the mic opens it already listening. Reduced motion: he stands at the middle, waving, the words shown, nothing
-// moving. On a phone only the mic stays (a character covering the page is worse than none), and it opens the box too.
-const WALK = 4200, TALK = 10000, FADE = 400, REST = 3400
-function Ledge({ first, onTap, onMic }) {
-  const calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
-  const [st, setSt] = useState(calm ? 'talk' : 'start')            // start (off the left) | in | talk | fade | out (to off the right) | gone
-  useEffect(() => {
-    if (calm) return
-    let t, alive = true
-    const go = (s, ms, next) => { if (alive) { setSt(s); t = setTimeout(next, ms) } }
-    const loop = () => go('in', WALK, () => go('talk', TALK, () => go('fade', FADE, () => go('out', WALK, () => go('start', REST, loop)))))
-    t = setTimeout(loop, 800)
-    return () => { alive = false; clearTimeout(t) }
-  }, [calm])
-  const mid = st === 'in' || st === 'talk' || st === 'fade', walking = st === 'in' || st === 'out'
-  // 'start' snaps him back off the left edge with no transition, while he is out of sight past the right one
-  const left = mid ? 'calc(50% - 30px)' : st === 'out' ? 'calc(100% + 24px)' : '-84px'
-  return <div className="ledge">
-    <div className="ledge-ed" style={{ left, transitionDuration: walking ? WALK + 'ms' : '0ms' }}>
-      {(st === 'talk' || st === 'fade') && <div className={'ed-bubble peek ledge-say' + (st === 'fade' ? ' out' : '')} role="status">Hi {first}! Need a hand with anything? Tap me.</div>}
-      <button type="button" className="ledge-bot" onClick={onTap} aria-label="Chat with Eddie" tabIndex={mid ? 0 : -1}>
-        <EddieBot size={56} jet={false} walking={walking} waving={st === 'talk'} mood={st === 'talk' || st === 'fade' ? 'happy' : ''} /></button>
-    </div>
-    <button type="button" className="bd-mic ledge-mic" onClick={onMic} aria-label="Talk to Eddie" title="Talk to Eddie">
-      <svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V7a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zM6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3" /></svg></button>
-  </div>
-}
-
 function GoalSheet({ d, onClose, onSaved }) {
   const [goal, setGoal] = useState(d.goal_minutes); const [date, setDate] = useState(d.exam_date); const [err, setErr] = useState('')
   const [nick, setNick] = useState(d.me.profile?.nickname || '')
@@ -254,9 +223,6 @@ export default function Home() {
   const day = new Date().toDateString(), [filled] = useState(() => localStorage.getItem('ev_goal_fill'))
   const fill = !!d && d.today_minutes >= d.goal_minutes && filled !== day
   useEffect(() => { if (fill) localStorage.setItem('ev_goal_fill', day) }, [fill, day])
-  // Eddie's chat box: closed | open | max | min. hear: bumped by the ledge's mic, so the box opens listening.
-  const [chat, setChatState] = useState('closed'); const [hear, setHear] = useState(0)
-  const setChat = s => { setChatState(s); if (s === 'closed') { setHear(0); setTimeout(() => document.querySelector('.ledge-mic')?.focus(), 0) } }
   if (!d) return <Page title="Home"><div className="empty">Loading</div></Page>
   const first = callName(d.me.name, d.me.profile || {})
   const running = openTest()
@@ -271,7 +237,7 @@ export default function Home() {
   // Today's plan without what the page already shows; an empty plan is no card at all
   const planSkip = ['exam', 'goal', ...(running ? ['test'] : reading && reading === c ? ['read'] : [])]
   const planRows = plan.filter(i => !planSkip.includes(i.id))
-  const ask = () => setChat(chat === 'max' ? 'max' : 'open')    // the same as tapping the walking Eddie
+  const ask = () => eddie.emit('chat')    // the same as tapping Page Eddie in the corner: his chat opens (PageEddie.jsx)
   return (
     <div className="page home">
       <div className="hello">
@@ -324,8 +290,6 @@ export default function Home() {
           <div className="suggest">{d.practice.map(s => <Link key={s.book_id + s.chapter} to={`/student/exam/${s.book_id}?tab=practice&chapter=${encodeURIComponent(s.chapter)}`}>
             <b>{s.chapter}</b><span className="muted" style={{ fontSize: 12.5 }}>{s.pack}</span><span className="pct">{s.accuracy}% right in {plural(s.tried, 'try', 'tries')}</span></Link>)}</div></div>}
       </div>
-      <Ledge first={first} onTap={() => setChat(chat === 'max' ? 'max' : 'open')} onMic={() => { setChat(chat === 'max' ? 'max' : 'open'); setHear(n => n + 1) }} />
-      {chat !== 'closed' && <EddieBuddy d={d} running={running} onNamed={reload} size={chat} setSize={setChat} listen={hear} />}
       {goalOpen && <GoalSheet d={d} onClose={() => setGoalOpen(false)} onSaved={() => { setGoalOpen(false); toast('Saved'); reload() }} />}
     </div>
   )

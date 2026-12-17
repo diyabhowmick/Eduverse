@@ -7,14 +7,16 @@
 //  - Motion is transform and opacity only (page-eddie.css). With reduced motion he only fades.
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { api } from './api'
+import { api, auth } from './api'
+import { callName } from './callname'
+import { eddie } from './eddieBus'
 import { useBlink } from './blink'
 import './page-eddie.css'
 
-// EddieBuddy already has an Eddie on these pages: student Home (its chat Eddie; /picture shows Home underneath), the
-// reader (ReaderEddie) and the test result. While this is false Page Eddie stays off them, so two never overlap.
+// EddieBuddy already has an Eddie on these pages: the reader (ReaderEddie) and the test result. While this is false
+// Page Eddie stays off them, so two never overlap. Home has no Eddie of its own any more: Page Eddie is the one there.
 export const REPLACE_BUDDY = false
-const BUDDY_PAGES = { student: ['', 'picture', 'read', 'result'] }
+const BUDDY_PAGES = { student: ['read', 'result'] }
 // While a test is being taken he is gone altogether. The chapter test is its own route; the mock exam runner opens over
 // the exam pack page and marks <body data-immersive> for as long as it is on screen (it hides the menus the same way).
 const TEST_PAGES = { student: ['test'] }
@@ -30,9 +32,13 @@ function useImmersive() {
   return on
 }
 
-// [pose, line], keyed by portal, then by the first path segment after the portal ('' is the portal's home).
+// [pose, line], keyed by portal, then by the first path segment after the portal ('' is the portal's home). A line can
+// be a function of the student's name.
+const HOME = ['waving', name => `Hi ${name}! Tap me whenever you need a hand.`]
 const PAGES = {
   student: {
+    '': HOME,
+    picture: HOME,   // Home, with the picture sheet over it
     universe: ['hologram', 'Every star is something you have learned. Tap one to see what it links to.'],
     map: ['detective', "Let's track down what to learn next."],
     books: ['books-hug', 'All your books in one place. Pick up where you left off?'],
@@ -112,7 +118,8 @@ export default function PageEddie({ portal, base }) {
   const loc = useLocation()
   const seg = loc.pathname.slice(base.length + 1).split('/')[0]
   const key = portal + '/' + seg
-  const [pose, line] = PAGES[portal]?.[seg] || FALLBACK
+  const [pose, said] = PAGES[portal]?.[seg] || FALLBACK
+  const line = typeof said === 'function' ? said(callName(auth.user()?.name)) : said
   const testing = useImmersive() || (TEST_PAGES[portal] || []).includes(seg)
   const off = testing || (!REPLACE_BUDDY && (BUDDY_PAGES[portal] || []).includes(seg))
   const student = portal === 'student'
@@ -143,11 +150,16 @@ export default function PageEddie({ portal, base }) {
   const setChat = s => { setChatState(s); if (s === 'closed') setTimeout(() => document.querySelector('.pe-bot')?.focus({ preventScroll: true }), 0) }
   const [d, setD] = useState(null)
   const load = () => api('/api/student/home').then(setD)
+  const [face, setFace] = useState(pose)   // the pose he wore when tapped: the chat carries that face
   useEffect(() => { if (off) setChatState('closed') }, [off])   // a test starts, or the page's own Eddie takes over
   const tap = () => {
     if (!student) return hide(false)                      // staff have no chat: tapping brings the line back
-    ;(d ? Promise.resolve() : load()).then(() => setChat('open')).catch(() => {})
+    setFace(pose)
+    ;(d ? Promise.resolve() : load()).then(() => setChat(c => (c === 'max' ? 'max' : 'open'))).catch(() => {})
   }
+  // Home's "Ask Eddie" opens the same chat as tapping him
+  const tapRef = useRef(tap); tapRef.current = tap
+  useEffect(() => eddie.on('chat', () => { if (student) tapRef.current() }), [student])
 
   const chatting = student && chat !== 'closed' && d
   const size = usePageSize(loc.pathname)
@@ -170,7 +182,7 @@ export default function PageEddie({ portal, base }) {
 
   if (off || broken === pose) return null
   return <>
-    {chatting && <Suspense fallback={null}><EddieBuddy d={d} running={openTest()} onNamed={load} size={chat} setSize={setChat} /></Suspense>}
+    {chatting && <Suspense fallback={null}><EddieBuddy d={d} running={openTest()} onNamed={load} size={chat} setSize={setChat} face={`/eddie/head/eddie-${face}.webp`} /></Suspense>}
     {!chatting && <div className="peddie" ref={wrap} data-pose={pose} data-size={size} style={{ '--pe-h': SIZES[size] + 'px', '--pe-ratio': ratio }}>
       <div className={'pe-rise' + (ready === pose ? ' in' : '')} key={pose}>
         {showBubble && <div className={'pe-bubble ' + side} id="pe-line" ref={bubble}>

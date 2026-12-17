@@ -85,6 +85,16 @@
 .eb-body .bd-bubble{flex:none;max-height:42%;overflow-y:auto;font-size:15px}
 .ebox.max .eb-body,.ebox.max .eb-foot{width:min(760px,100%);margin:0 auto}
 .ebox.max .bd-m{font-size:14.5px}
+/* the box as a conversation (EddieBuddy.jsx, ChatThread): his face in the header and beside each of his messages, his
+   messages in a light bubble on the left, the student's in red on the right. Scoped to .ebox: the reader and the test
+   result keep their own layout. */
+.eb-avatar{display:block;width:40px;height:40px;border-radius:50%;object-fit:cover;background:var(--panel);box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--line)}
+.ebox .bd-chat{display:block;overflow-y:auto}
+.ebox .bd-list{display:flex;flex-direction:column;gap:10px;padding-bottom:4px}
+.ebox .bd-row{display:flex;align-items:flex-end;gap:8px;max-width:88%}
+.ebox .bd-av{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;object-fit:cover;overflow:hidden;background:var(--panel)}
+.ebox .bd-row .bd-m.bot{max-width:none;background:var(--panel);color:var(--ink);border-radius:14px 14px 14px 4px}
+.ebox .bd-m.me{max-width:80%}
 .eb-foot{flex:none;display:grid;gap:8px;padding:8px 16px 16px}
 .eb-foot .bd-chips,.eb-foot .bd-note{padding-left:0;margin:0}
 .ebox-pill{position:fixed;z-index:45;right:24px;bottom:156px;   /* above the ledge's mic, which rides up to 142px from the bottom at the end of the page */

@@ -263,6 +263,29 @@ export function Talk({ c }) {
   </>
 }
 
+// The chat box's conversation: his greeting first, then the thread, then what he is saying now (typing out, or the
+// dots while he thinks). His messages carry his face on the left in a light bubble; the student's sit on the right in
+// red. The same text, in the same order, as Talk shows; only the layout differs. Talk stays as it is for the reader.
+function ChatThread({ c, face, hello }) {
+  const list = useRef(null)
+  // the newest message stays in view as an answer types out and grows
+  useEffect(() => {
+    const box = c.threadEl.current, el = list.current; if (!box || !el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(() => { box.scrollTop = box.scrollHeight }); ro.observe(el); return () => ro.disconnect()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const avatar = face ? <img className="bd-av" src={face} alt="" width="28" height="28" draggable="false" />
+    : <span className="bd-av"><EddieBot size={22} jet={false} /></span>
+  const last = c.thread[c.thread.length - 1]?.who
+  const live = c.busy || !c.thread.length || last === 'eddie'   // otherwise his last words are already in the thread
+  return <div className="bd-thread bd-chat" ref={c.threadEl}><div className="bd-list" ref={list}>
+    {c.thread.length > 0 && hello && <div className="bd-row">{avatar}<div className="bd-m bot">{hello}</div></div>}
+    {c.past.map((m, i) => m.who === 'me' ? <div key={i} className="bd-m me">{m.text}</div>
+      : <div key={i} className="bd-row">{avatar}<div className="bd-m bot">{m.text}</div></div>)}
+    {live && <div className="bd-row">{avatar}<div className="bd-m bot" aria-live="polite">
+      {c.busy ? <span className="bd-dots"><i /><i /><i /></span> : <>{c.text}{c.shown < c.say.length && <i className="bd-caret" />}</>}</div></div>}
+  </div></div>
+}
+
 // Today's plan, as a checklist: Home shows it under Continue reading. skip: ids of steps another card on the page
 // already shows, so the list does not say them twice. Only the list hides them: plan keeps every step, which is what
 // Eddie reads out and knows about. The count is of the rows shown, so it always matches what the student can see; with
@@ -287,7 +310,8 @@ const Svg = ({ d }) => <svg viewBox="0 0 24 24"><path d={d} /></svg>
 // and closed. size: 'open' | 'max' | 'min', and setSize('closed') closes it. listen: bumped by the ledge's mic to open
 // the box already listening. On a phone it is a full-height sheet. The thread and its sending are useEddieChat's, the
 // same as the reader's Eddie; it is kept in sessionStorage for the sitting (see keep).
-export default function EddieBuddy({ d, running, onNamed, size, setSize, listen }) {
+// face: the round head of the pose Page Eddie wore when he was tapped (/eddie/head/), so the chat is with that Eddie.
+export default function EddieBuddy({ d, running, onNamed, size, setSize, listen, face }) {
   const [nick, setNick] = useState(null)
   const first = nick || callName(d.me.name, d.me.profile || {})
   const plan = useMemo(() => planFor(d, running), [d, running])
@@ -329,7 +353,8 @@ export default function EddieBuddy({ d, running, onNamed, size, setSize, listen 
   return (
     <section ref={box} className={'ebox' + (max ? ' max' : '') + (c.talking ? ' is-talking' : '') + (c.listening ? ' is-listening' : '')} role="dialog" aria-label="Chat with Eddie">
       <header className="eb-head">
-        <span className="eb-face"><EddieBot size={38} jet={false} mood={c.mood} talking={c.talking} /></span>
+        <span className="eb-face">{face ? <img className="eb-avatar" src={face} alt="" width="40" height="40" draggable="false" />
+          : <EddieBot size={38} jet={false} mood={c.mood} talking={c.talking} />}</span>
         <div className="eb-who"><b>Eddie</b><span>your EduVerse guide</span></div>
         <Tools c={c} replay={() => c.talk(c.say || helloText(d, first, plan), { log: false })} />
         <div className="eb-win">
@@ -338,7 +363,7 @@ export default function EddieBuddy({ d, running, onNamed, size, setSize, listen 
           <button type="button" className="bd-icon" onClick={() => setSize('closed')} aria-label="Close the chat" title="Close"><Svg d={ICON.x} /></button>
         </div>
       </header>
-      <div className="eb-body"><Talk c={c} /></div>
+      <div className="eb-body"><ChatThread c={c} face={face} hello={helloText(d, first, plan)} /></div>
       <div className="eb-foot">
         {!c.thread.length && <div className="bd-chips">{['What should I study today?', 'Explain photosynthesis simply', 'Give me a quick quiz question'].map(s =>
           <button key={s} type="button" className="chip" onClick={() => c.ask(s)}>{s}</button>)}</div>}
