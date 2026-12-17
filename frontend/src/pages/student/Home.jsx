@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../../api'
 import { useLoad, Page, Icon, Sheet, Field, useToast, plural } from '../../ui'
 import { openPath } from './common'
-import Book3D, { CoverArt } from '../../Book3D'
+import Book3D, { CoverArt, tintOf } from '../../Book3D'
 import '../../study.css'
 import EddieBuddy from '../../EddieBuddy'
 import { useBlink } from '../../blink'
@@ -28,7 +28,8 @@ const ago = t => { if (!t) return ''; const n = Math.floor((new Date(new Date().
 /* The hero: the book being read, on a red banner (public/home/hero-bg.png, 7:1). Everything is placed in percentages of
    the hero's width (cqw: it is a size container) so it scales as one picture. On the left the book's cover stands on a
    glowing pedestal (public/home/pedestal.png), the dark generic cover when it has no image, so the pedestal is never
-   empty; then what to continue, and when it was last read; the book's progress as a donut over the Continue button;
+   empty. The book is turned in space in CSS, on whichever cover it has (home.css: the hero's book): a spine in a dark
+   shade of the book's tint, a shadow falling right, and the pedestal's light on it; then what to continue, and when it was last read; the book's progress as a donut over the Continue button;
    and Eddie, thumbs up, free to overhang the bottom edge rather than be cut off by it (hidden below 1100px). */
 const PED = 1100 / 340                                   // pedestal.png's width over its height
 function Hero({ b, at }) {
@@ -45,7 +46,7 @@ function Hero({ b, at }) {
   const C = 2 * Math.PI * 50
   return <Link ref={el} className="hm-heroc" to={openPath(b)} aria-label={`Continue ${sec ? `${sec.number} ${sec.title}` : b.title}, ${pct}% of ${b.title} read`}>
     <img className="hm-ped" src="/home/pedestal.png" alt="" draggable="false" style={{ '--ped': PED }} />
-    <span className="hm-cover" style={{ '--k': k }} aria-hidden="true"><CoverArt b={b} /></span>
+    <span className="hm-bk" style={{ '--k': k, '--tint': tintOf(b).c }} aria-hidden="true"><span className="hm-cover"><span className="hm-face"><CoverArt b={b} /></span></span></span>
     <span className="hm-hero-t">
       <span className="hm-hero-k">Continue Learning</span>
       <span className="hm-hero-h">{sec ? `${sec.number} ${sec.title}` : b.title}</span>
@@ -72,16 +73,19 @@ const GLYPH = {
   trophy: 'M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4',
   arrow: 'M5 12h14M13 6l6 6-6 6',
   chevron: 'M9 5l7 7-7 7',
-  map: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14',
-  test: 'M9 4h6l1 2h3v15H5V6h3zM9 13l2 2 4-4',
-  progress: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  pin: 'M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+  progress: 'M4 20V10M10 20V4M16 20v-7M22 20H2',   // a bar chart
   clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
   flame: 'M12 21c4 0 7-3 7-7 0-5-5-6-4-11-4 2-6 5-6 8-1-1-2-2-2-4-2 2-2 4-2 7 0 4 3 7 7 7z',
   check: 'M4 12l5 5L20 6',
 }
-const Glyph = ({ n, s = 18 }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+const Glyph = ({ n, s = 18, w = 2 }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w}
   strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d={GLYPH[n]} /></svg>
 // A pink square with a red glyph, the icon every new card leads with.
+// The stat row's icons stand on the card itself: the clock and the check as thin outlines, the flame in full colour.
+const Flame = () => <svg className="hm-flame" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  <defs><linearGradient id="hm-fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#FF5A1F" /><stop offset="1" stopColor="#FFA41B" /></linearGradient></defs>
+  <path fill="url(#hm-fl)" d={GLYPH.flame} /><path fill="#FFD25A" d="M12 21c-2 0-3.5-1.5-3.5-3.4 0-2 1.6-3 2.3-4.6.9 1.3 2.4 1.6 2.4 0 1.6 1.2 2.3 2.7 2.3 4.6 0 1.9-1.5 3.4-3.5 3.4z" /></svg>
 const Sq = ({ n, white }) => <span className={'hm-sq' + (white ? ' white' : '')}><Glyph n={n} /></span>
 const cards = n => `${n} ${n === 1 ? 'Card' : 'Cards'}`
 
@@ -278,9 +282,9 @@ export default function Home() {
   // The quick actions: Unit test only when there is an untested unit (reading.untested). Due Today is not one: its card
   // is right below, with the same count and the same way in.
   const actions = [
-    untested && reading && { k: 'test', to: `/student/test/${reading.id}/${untested.chapter}`, t: 'Unit Test', s: plural(untested.questions, 'Question'), g: 'test' },
+    untested && reading && { k: 'test', to: `/student/test/${reading.id}/${untested.chapter}`, t: 'Unit Test', s: plural(untested.questions, 'Question'), g: 'calendar' },
     { k: 'progress', to: '/student/progress', t: 'Your Progress', s: overall != null ? `${overall}% across ${texts.length} books` : 'See how you are doing', g: 'progress' },
-    { k: 'map', to: '/student/map', t: 'Learning Map', s: 'Explore', g: 'map' },
+    { k: 'map', to: '/student/map', t: 'Learning Map', s: 'Explore', g: 'pin' },
   ].filter(Boolean)
   return (
     <div className="page home hm">
@@ -293,9 +297,9 @@ export default function Home() {
       {/* the day in three numbers, three small cards side by side */}
       <div className="hm-stats">
         <button type="button" className={'hm-card hm-stat' + (fill ? ' fill' : '')} onClick={() => setGoalOpen(true)} title="Change today's goal">
-          <Sq n="clock" /><span><b>{d.today_minutes} / {d.goal_minutes} min</b><small>Today's Goal</small></span></button>
-        <div className="hm-card hm-stat"><Sq n="flame" /><span><b>{d.streak ? plural(d.streak, 'day') : 'Start today'}</b><small>{d.streak ? 'streak' : 'a streak starts with one day'}</small></span></div>
-        <div className="hm-card hm-stat"><Sq n="check" /><span><b>{d.today_questions}</b><small>Practised today</small></span></div>
+          <span className="hm-ic"><Glyph n="clock" s={22} w={1.6} /></span><span><b>{d.today_minutes} / {d.goal_minutes} min</b><small>Today's Goal</small></span></button>
+        <div className="hm-card hm-stat"><span className="hm-ic"><Flame /></span><span><b>{d.streak ? plural(d.streak, 'day') : 'Start today'}</b><small>{d.streak ? 'streak' : 'a streak starts with one day'}</small></span></div>
+        <div className="hm-card hm-stat"><span className="hm-ic"><Glyph n="check" s={22} w={1.6} /></span><span><b>{d.today_questions}</b><small>Practised today</small></span></div>
       </div>
 
       {/* the hero: still the old one (Part 2 replaces it), stretched to the content width */}

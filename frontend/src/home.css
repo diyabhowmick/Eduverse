@@ -14,10 +14,11 @@
 [data-theme=dark] .main:has(.page.hm){background:linear-gradient(115deg,#141221 0%,#201523 100%)}
 [data-theme=dark] .hm{--hm-card:#1E1B2A;--hm-pink:#2B1B26;--hm-sq:#3A1F28;--hm-red:#FF5A6A;--hm-ink:#F2EFF5;--hm-mute:#A09AAC;
   --hm-line:rgba(255,255,255,.09);--hm-shadow:0 6px 22px rgba(0,0,0,.22)}
-/* a shadow barely shows on dark: a hairline border keeps the cards apart (dark only) */
-[data-theme=dark] .hm .hm-card,[data-theme=dark] .hm .hm-hero > .card{border:1px solid rgba(255,255,255,.06)}
+/* a shadow barely shows on dark: a hairline keeps the cards apart (dark only). An inset shadow, not a border, so the
+   cards keep their light-mode size */
+[data-theme=dark] .hm .hm-card,[data-theme=dark] .hm .hm-hero > .card{box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),var(--hm-shadow)}
 [data-theme=dark] .hm .hm-hero > .card{background:var(--hm-card);color:var(--hm-ink)}   /* the demo student's Unit test card */
-[data-theme=dark] .hm a.hm-card:hover,[data-theme=dark] .hm button.hm-card:hover{box-shadow:0 8px 26px rgba(0,0,0,.35)}
+[data-theme=dark] .hm a.hm-card:hover,[data-theme=dark] .hm button.hm-card:hover{box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 8px 26px rgba(0,0,0,.35)}
 [data-theme=dark] .hm-sq.white{background:var(--hm-sq)}   /* the trophy's tile: lighter than its card, as white is on pink */
 [data-theme=dark] .hm-chip{background:rgba(255,255,255,.1);box-shadow:none}
 [data-theme=dark] .hm-bars i.none{background:rgba(255,255,255,.2)}
@@ -44,11 +45,12 @@
 
 /* ---------- stat row: three small cards, left-aligned ---------- */
 .hm-stats{display:flex;flex-wrap:wrap;gap:12px}
-.hm-stat{display:flex;align-items:center;gap:10px;padding:10px 16px 10px 10px}
-.hm-stat .hm-sq{width:32px;height:32px;border-radius:10px}
+.hm-stat{display:flex;align-items:center;gap:12px;min-width:172px;padding:12px 30px 12px 18px}
+/* the icons stand on the card, no tile: the clock and the check thin outlines in the text colour, the flame in colour */
+.hm-ic{flex:none;display:grid;place-items:center;width:24px;height:24px;color:var(--hm-ink)}
 .hm-stat b{display:block;font-size:14px;font-weight:700;color:var(--hm-ink)}
 .hm-stat small{display:block;font-size:10.5px;color:var(--hm-mute)}
-.hm-stat.fill .hm-sq{background:var(--hm-fill);color:#fff}   /* today's goal reached */
+.hm-stat.fill .hm-ic{color:var(--hm-fill)}   /* today's goal reached */
 
 /* ---------- the hero (Home.jsx's Hero): a 7:1 red banner. A size container, so cqw is 1% of its width and every
    position and size below scales with it. Nothing clips: Eddie may overhang the bottom edge. ---------- */
@@ -59,10 +61,26 @@
 .hm-heroc:focus-visible{outline:3px solid var(--hm-red);outline-offset:3px}
 /* the pedestal: its left edge at 4%, its glow on the bottom edge, 11% wide */
 .hm-ped{position:absolute;left:4cqw;bottom:0;width:11cqw;height:auto;pointer-events:none;user-select:none}
-/* the book stands on the pedestal's top surface (about a quarter of the way down pedestal.png), centred on it */
-.hm-cover{position:absolute;left:calc(9.5cqw - 3.5cqw);bottom:calc(11cqw / var(--ped,3.235) * .74);width:7cqw;aspect-ratio:150/206;
-  overflow:hidden;border-radius:2px 6px 6px 2px;background:#111317;box-shadow:inset 3px 0 0 rgba(255,255,255,.08),0 6px 14px rgba(0,0,0,.45)}
-.hm-cover .b3-pat,.hm-cover .b3-foot{display:none}
+/* the pedestal's light: a wide warm glow behind it, and (::after, over the book) the light rising onto the book's foot */
+.hm-heroc::before,.hm-heroc::after{content:'';position:absolute;pointer-events:none;mix-blend-mode:screen}
+.hm-heroc::before{left:-2cqw;width:23cqw;bottom:0;height:11cqw;border-radius:0 0 0 22px;
+  background:radial-gradient(ellipse 48% 55% at 50% 78%,rgba(255,170,150,.55),rgba(255,70,70,.22) 45%,rgba(255,40,40,0) 75%)}
+.hm-heroc::after{left:calc(9.5cqw - 5cqw);width:10cqw;bottom:calc(11cqw / var(--ped,3.235) * .74 - 1cqw);height:5cqw;
+  background:radial-gradient(ellipse 50% 60% at 50% 85%,rgba(255,200,180,.45),rgba(255,120,100,0) 70%)}
+/* the book stands on the pedestal's top surface (about a quarter of the way down pedestal.png), centred on it, turned
+   in space: perspective on the wrapper, the cover turned about its right edge, a spine on its left edge in a dark shade
+   of the book's tint, and a shadow falling right */
+.hm-bk{position:absolute;left:calc(9.5cqw - 3.5cqw);bottom:calc(11cqw / var(--ped,3.235) * .74);width:7cqw;aspect-ratio:150/206;
+  perspective:900px;filter:drop-shadow(1.3cqw .6cqw .8cqw rgba(35,0,5,.6))}
+.hm-bk::before{content:'';position:absolute;left:15%;right:-45%;bottom:-.4cqw;height:1.4cqw;border-radius:50%;
+  background:radial-gradient(ellipse at 40% 50%,rgba(30,0,4,.6),rgba(30,0,4,0) 70%)}   /* where the book meets the pedestal */
+.hm-cover{position:absolute;inset:0;transform:rotateY(-18deg) rotateX(2deg);transform-origin:right center}
+.hm-cover::before{content:'';position:absolute;top:0;bottom:0;right:calc(100% - 1px);width:7px;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--tint,#E0212F) 16%,#060607),color-mix(in srgb,var(--tint,#E0212F) 30%,#141418) 70%,rgba(255,255,255,.18));
+  clip-path:polygon(0 3%,100% 0,100% 100%,0 97%)}   /* skewed to meet the cover: its outer edge, further back, is shorter */
+.hm-face{position:absolute;inset:0;overflow:hidden;border-radius:1px 6px 6px 1px;background:#111317;box-shadow:inset 3px 0 0 rgba(255,255,255,.08)}
+.hm-face .b3-pat,.hm-face .b3-foot{display:none}
+.hm-face .b3-img{object-fit:cover}
 .hm-hero-t{position:absolute;left:19cqw;top:50%;transform:translateY(-50%);width:calc(64cqw - 19cqw - 80px);display:flex;flex-direction:column;gap:4px}
 .hm-hero-k{font-size:17px;color:rgba(255,255,255,.95)}
 .hm-hero-h{font-size:26px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -77,7 +95,8 @@
 @media (max-width:1100px){.hm-hero-eddie{display:none}}
 
 /* ---------- quick actions: equal cards across the width ---------- */
-.hm-actions{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:var(--hm-gap)}
+/* each about as wide as when there were four (324px), from the left; the row ends short rather than stretch them */
+.hm-actions{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,324px));justify-content:start;gap:var(--hm-gap)}
 .hm-action{display:flex;align-items:center;gap:12px;padding:12px 14px}
 .hm-action .hm-ht b{color:var(--hm-ink)}
 .hm-chev{flex:none;display:grid;color:var(--hm-mute)}
@@ -138,6 +157,10 @@
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}   /* two lines, so "Social Science" fits */
 .hm-book small{font-size:11px;color:var(--hm-mute);white-space:nowrap}
 .hm-book.soon{opacity:.6}
+/* each face of a cover clips what is printed on it: at this size the inside title page's board name is wider than the
+   book and showed beside it, over the next cover */
+.hm-book .b3-face,.hm-book .b3-cv{overflow:hidden}
+.hm-book .b3-img{object-fit:cover}
 
 /* ---------- column 3: the encouragement, and Eddie ---------- */
 .hm-cheer{display:flex;align-items:center;gap:12px}
