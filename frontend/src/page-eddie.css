@@ -3,7 +3,8 @@
    button and his bubble do, so the page behind stays clickable around him.
    z-index 40: above the phone tab bar (30), below Eddie's chat box (45), dialogs (50) and sheets (60). */
 .peddie{position:fixed;right:24px;bottom:20px;z-index:40;pointer-events:none;
-  right:max(24px,calc(env(safe-area-inset-right) + 12px))}
+  right:max(24px,calc(env(safe-area-inset-right) + 12px));
+  --pe-hh:var(--pe-h,160px);--pe-w:calc(var(--pe-hh) * var(--pe-ratio,1))}   /* --pe-h: roomy, normal or tight (PageEddie.jsx) */
 .pe-rise{position:relative;display:flex;flex-direction:column;align-items:flex-end}
 .pe-rise:not(.in){opacity:0}
 .pe-rise:not(.in) *{pointer-events:none!important}   /* not clickable until he is visible */
@@ -18,14 +19,21 @@
 .pe-shut{position:absolute;left:0;top:0;opacity:0}
 .pe-float.shut .pe-shut{opacity:1}
 .pe-float.shut .pe-open{opacity:0}
-.pe-img{display:block;height:176px;width:auto;user-select:none;-webkit-user-drag:none;transform-origin:50% 100%;will-change:transform;
+.pe-img{display:block;height:var(--pe-hh);width:auto;user-select:none;-webkit-user-drag:none;transform-origin:50% 100%;will-change:transform;
   filter:drop-shadow(0 10px 14px rgba(0,0,0,.18));animation:pe-breathe 3.4s ease-in-out infinite alternate}
 
-/* the bubble sits above his shoulder, to his left */
-.pe-bubble{pointer-events:auto;position:absolute;right:58px;bottom:150px;width:max-content;max-width:min(240px,calc(100vw - 110px));
-  display:flex;align-items:flex-start;gap:6px;padding:10px 8px 10px 14px;border-radius:14px 14px 4px 14px;
+/* The bubble never crosses him. Above: its bottom edge 24px over the top of his head (its tail clear of the float and the
+   breathing), right-aligned just inside his right edge, tail pointing down at the middle of his head. Left: when there
+   is no room above (PageEddie.jsx decides), beside him at head height, tail pointing at him. */
+.pe-bubble{pointer-events:auto;position:absolute;width:max-content;
+  display:flex;align-items:flex-start;gap:6px;padding:10px 8px 10px 14px;border-radius:14px;
   background:var(--bg,#fff);color:var(--ink,#1f2937);border:1px solid var(--line,rgba(0,0,0,.1));
   box-shadow:0 12px 30px -12px rgba(0,0,0,.3);font-size:13px;line-height:1.4}
+.pe-bubble.above{right:8px;bottom:calc(100% + 24px);max-width:min(240px,calc(100vw - 32px))}
+.pe-bubble.left{right:calc(100% + 14px);bottom:calc(var(--pe-hh) * .45);max-width:min(240px,calc(100vw - var(--pe-w) - 48px))}
+.pe-bubble:after{content:"";position:absolute;width:12px;height:12px;background:inherit;border:inherit;border-top:0;border-left:0}
+.pe-bubble.above:after{bottom:-7px;right:clamp(14px,calc(var(--pe-w) / 2 - 8px - 6px),calc(100% - 26px));transform:rotate(45deg)}
+.pe-bubble.left:after{right:-7px;bottom:16px;transform:rotate(-45deg)}
 .pe-bubble span{flex:1}
 .pe-x{flex:none;width:22px;height:22px;margin:-3px 0 0;padding:0;border:0;border-radius:50%;background:none;color:var(--ink-3,#6b7280);
   font-size:17px;line-height:22px;cursor:pointer}
@@ -36,11 +44,10 @@
 @keyframes pe-breathe{from{transform:scale(1)}to{transform:scale(1.018)}}
 @keyframes pe-fade{from{opacity:0}to{opacity:1}}
 
-/* phones: above the bottom tab bar, and a little smaller so he does not cover the page */
+/* phones: above the bottom tab bar, and scaled down so he does not cover the page */
 @media (max-width:900px){
   .peddie{bottom:calc(78px + env(safe-area-inset-bottom));right:max(12px,calc(env(safe-area-inset-right) + 8px))}
-  .pe-img{height:128px}
-  .pe-bubble{right:44px;bottom:110px}
+  .peddie{--pe-hh:calc(var(--pe-h,160px) * .7273)}   /* 128 of 176, as before */
 }
 
 /* Reduced motion: no float, no breathing, and no rise; the pose fades in. These outrank styles.css's global

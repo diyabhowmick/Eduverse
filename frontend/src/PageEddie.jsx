@@ -5,7 +5,7 @@
 //    from the keyboard. The bubble's line is the button's description for screen readers.
 //  - Only the current page's pose is loaded. No preloading.
 //  - Motion is transform and opacity only (page-eddie.css). With reduced motion he only fades.
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { api } from './api'
 import { useBlink } from './blink'
@@ -70,6 +70,29 @@ const PAGES = {
 }
 const FALLBACK = ['waving', "Hi! I'm Eddie. I'm here if you need me."]
 
+// His height follows how full the page is: the main area's scrollHeight over its clientHeight. Phones scale whichever
+// size is chosen (page-eddie.css). Measured when the route changes, once more 700ms later for content that loads late,
+// then frozen until the next route change: he never resizes while someone is reading, scrolling or writing a note.
+const SIZES = { roomy: 210, normal: 160, tight: 118 }
+const LATE_MS = 700
+function fullness() {
+  const ratio = el => (el && el.clientHeight ? el.scrollHeight / el.clientHeight : 1)
+  // .main scrolls on desktop; where the document scrolls instead, that is the one that counts
+  const r = Math.max(ratio(document.querySelector('.main')), ratio(document.scrollingElement))
+  return r <= 1.05 ? 'roomy' : r <= 1.8 ? 'normal' : 'tight'
+}
+function usePageSize(path) {
+  const [size, setSize] = useState('normal')
+  useEffect(() => {
+    let raf2
+    const raf1 = requestAnimationFrame(() => { raf2 = requestAnimationFrame(() => setSize(fullness())) })   // after it has rendered
+    const late = setTimeout(() => setSize(fullness()), LATE_MS)
+    return () => { cancelAnimationFrame(raf1); cancelAnimationFrame(raf2); clearTimeout(late) }   // nothing after that
+  }, [path])
+  return size
+}
+const BUBBLE_GAP = 24   // bubble to the top of his head: the tail (10px) clears the float (8px) and the breathing (4px)
+
 // Students tap him for the same chat the Eddie on Home opens. Loaded only when first opened.
 const EddieBuddy = lazy(() => import('./EddieBuddy'))
 
@@ -106,7 +129,7 @@ export default function PageEddie({ portal, base }) {
   const [ready, setReady] = useState('')
   const [broken, setBroken] = useState('')   // a pose that failed to load: no invisible button left in the corner
   const img = useRef(null)
-  useEffect(() => { if (img.current?.complete && img.current.naturalWidth) setReady(pose) }, [pose])
+  useEffect(() => { const i = img.current; if (i?.complete && i.naturalWidth) { setRatio(i.naturalWidth / i.naturalHeight); setReady(pose) } }, [pose])
 
   // The closed-eye frame sits on top of the open one in the same box; only opacity changes, never the src, so a blink
   // can never flash while an image decodes. The timer waits until both frames are decoded.
@@ -127,20 +150,36 @@ export default function PageEddie({ portal, base }) {
   }
 
   const chatting = student && chat !== 'closed' && d
+  const size = usePageSize(loc.pathname)
+  // the pose's width over its height, so the bubble's tail can point at the middle of his head
+  const [ratio, setRatio] = useState(1)
+  const onLoad = e => { const i = e.currentTarget; if (i.naturalHeight) setRatio(i.naturalWidth / i.naturalHeight); setReady(pose) }
+
+  // The bubble goes above him; if there is not room between the top of his head and the top of the window, to his left.
+  // Worked out before paint, so it never shows in one place and jumps to the other.
+  const wrap = useRef(null), bubble = useRef(null)
+  const [side, setSide] = useState('above')
+  const [vh, setVh] = useState(innerHeight)
+  useEffect(() => { const f = () => setVh(innerHeight); addEventListener('resize', f); return () => removeEventListener('resize', f) }, [])
+  useLayoutEffect(() => {
+    if (!wrap.current || !bubble.current) return
+    const room = wrap.current.getBoundingClientRect().top - BUBBLE_GAP - 8
+    setSide(bubble.current.offsetHeight <= room ? 'above' : 'left')
+  }, [size, line, showBubble, vh, ready, chatting, off])
   const shut = useBlink(!off && !chatting && ready === pose && shutReady === pose)   // blink.js adds: tab visible, no reduced motion
 
   if (off || broken === pose) return null
   return <>
     {chatting && <Suspense fallback={null}><EddieBuddy d={d} running={openTest()} onNamed={load} size={chat} setSize={setChat} /></Suspense>}
-    {!chatting && <div className="peddie" data-pose={pose}>
+    {!chatting && <div className="peddie" ref={wrap} data-pose={pose} data-size={size} style={{ '--pe-h': SIZES[size] + 'px', '--pe-ratio': ratio }}>
       <div className={'pe-rise' + (ready === pose ? ' in' : '')} key={pose}>
-        {showBubble && <div className="pe-bubble" id="pe-line">
+        {showBubble && <div className={'pe-bubble ' + side} id="pe-line" ref={bubble}>
           <span>{line}</span>
           <button type="button" className="pe-x" tabIndex={-1} aria-hidden="true" title="Hide" onClick={() => hide()}>×</button>
         </div>}
         <button type="button" className="pe-bot" onClick={tap} onKeyDown={e => { if (e.key === 'Escape' && showBubble) { e.preventDefault(); hide() } }}
           aria-label={student ? 'Chat with Eddie' : 'Eddie'} aria-describedby={showBubble ? 'pe-line' : undefined}>
-          <span className={'pe-float' + (shut ? ' shut' : '')}><img ref={img} className="pe-img pe-open" src={`/eddie/eddie-${pose}.webp`} alt="" draggable="false" decoding="async" onLoad={() => setReady(pose)} onError={() => setBroken(pose)} />
+          <span className={'pe-float' + (shut ? ' shut' : '')}><img ref={img} className="pe-img pe-open" src={`/eddie/eddie-${pose}.webp`} alt="" draggable="false" decoding="async" onLoad={onLoad} onError={() => setBroken(pose)} />
             <img ref={shutImg} className="pe-img pe-shut" src={`/eddie/blink/eddie-${pose}.webp`} alt="" draggable="false" decoding="async" /></span>
         </button>
       </div>
