@@ -86,3 +86,82 @@ export function Trophy({ muted }) {
     </svg>
   )
 }
+
+/* ---------------- The full road's sky props (LearningMap.jsx's RoadMap) ---------------- */
+// Each is its own small SVG, absolutely placed with its centre at (x, y) in the road's coordinates.
+
+// The moon's body: lit from the upper left, the same purples as the overview's moon.
+export const MOON = ['#856BB3', '#38295C']
+
+// A dim purple moon with four craters and a soft glow.
+export function SpaceMoon({ x, y, r }) {
+  const k = 'mn' + useId().replace(/:/g, '')
+  const g = 1.7 * r
+  return (
+    <svg className="lmr-prop lmr-moon" width={2 * g} height={2 * g} viewBox={`${-g} ${-g} ${2 * g} ${2 * g}`}
+      style={{ left: x - g, top: y - g }} aria-hidden="true" focusable="false">
+      <defs>
+        <radialGradient id={k + 'g'} gradientUnits="userSpaceOnUse" cx="0" cy="0" r={g}>
+          <stop offset="0" stopColor="rgb(158,107,242)" stopOpacity=".30" /><stop offset="1" stopColor="rgb(158,107,242)" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={k + 'b'} cx="36%" cy="32%" r="75%">
+          <stop offset="0" stopColor={MOON[0]} /><stop offset="1" stopColor={MOON[1]} />
+        </radialGradient>
+      </defs>
+      <circle r={g} fill={`url(#${k}g)`} />
+      <circle r={r} fill={`url(#${k}b)`} />
+      <g fill="rgba(0,0,0,0.16)">
+        <ellipse cx={-0.32 * r} cy={-0.18 * r} rx={0.2 * r} ry={0.16 * r} />
+        <ellipse cx={0.3 * r} cy={0.22 * r} rx={0.15 * r} ry={0.12 * r} />
+        <ellipse cx={-0.08 * r} cy={0.52 * r} rx={0.11 * r} ry={0.09 * r} />
+        <ellipse cx={0.42 * r} cy={-0.38 * r} rx={0.09 * r} ry={0.07 * r} />
+      </g>
+    </svg>
+  )
+}
+
+// Ringed planets' [body, ring] colours, picked by the road's seeded generator.
+export const PLANET_HUES = [['#3FB8AF', '#A8F0E6'], ['#E8955A', '#FFD3A8'], ['#7C8CF8', '#C9D0FF'], ['#D9659E', '#FFC2DE']]
+
+// A ringed planet, drawn faint (alpha) so it sits behind the road: the ring's far half behind the body, near half in front.
+export function RingedPlanet({ x, y, r, hue, alpha }) {
+  const k = 'rp' + useId().replace(/:/g, '')
+  const [body, ring] = hue
+  const w = 1.9 * r, h = 1.1 * r, rx = 1.75 * r, ry = 0.42 * r
+  return (
+    <svg className="lmr-prop" width={2 * w} height={2 * h} viewBox={`${-w} ${-h} ${2 * w} ${2 * h}`}
+      style={{ left: x - w, top: y - h, opacity: alpha }} aria-hidden="true" focusable="false">
+      <defs>
+        <radialGradient id={k} cx="36%" cy="32%" r="75%">
+          <stop offset="0" stopColor={shade(body, 1.5)} /><stop offset=".55" stopColor={body} /><stop offset="1" stopColor={shade(body, 0.35)} />
+        </radialGradient>
+      </defs>
+      <ellipse transform="rotate(-16)" rx={rx} ry={ry} fill="none" stroke={ring} strokeOpacity=".8" strokeWidth={0.16 * r} />
+      <circle r={r} fill={`url(#${k})`} />
+      <path transform="rotate(-16)" d={`M ${-rx} 0 A ${rx} ${ry} 0 0 0 ${rx} 0`} fill="none" stroke={ring} strokeOpacity=".8" strokeWidth={0.16 * r} strokeLinecap="round" />
+    </svg>
+  )
+}
+
+// A small rocket with a fading trail, nose along angle (degrees clockwise from straight up), its direction of travel.
+export function Rocket({ x, y, angle }) {
+  const k = 'rk' + useId().replace(/:/g, '')
+  return (
+    <svg className="lmr-prop lmr-rocket" width="200" height="200" viewBox="-100 -100 200 200"
+      style={{ left: x - 100, top: y - 100 }} aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id={k} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity=".5" /><stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <g transform={`rotate(${angle.toFixed(1)})`}>
+        <path d="M -2.5 26 L 2.5 26 L 1 96 L -1 96 Z" fill={`url(#${k})`} />
+        <path d="M -6 22 Q 0 42 6 22 Z" fill="#FFB547" />
+        <path d="M -3 22 Q 0 32 3 22 Z" fill="#FFF0A8" />
+        <path d="M -9 6 L -17 24 L -8 20 Z M 9 6 L 17 24 L 8 20 Z" fill="#E0212F" />
+        <path d="M 0 -30 C 13 -18 12 8 9 22 L -9 22 C -12 8 -13 -18 0 -30 Z" fill="#ECE8F7" />
+        <circle cy="-8" r="5" fill="#61C7FF" stroke="#4A3B7A" strokeWidth="2" />
+      </g>
+    </svg>
+  )
+}

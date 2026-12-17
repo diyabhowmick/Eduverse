@@ -162,9 +162,22 @@
 /* ---------- the full road (?view=road, RoadMap in LearningMap.jsx), in the same space ---------- */
 /* the canvas keeps the map's box (rounded, its height, scrolling vertically); only its inside changes */
 .lmr .map-scroll{background:var(--lm-space-3);scrollbar-color:rgba(255,255,255,.25) transparent}
-/* .map-fit gets the 135deg gradient and the nebula as an inline background, sized to its height */
-.lmr-stars{position:absolute;left:0;pointer-events:none;display:block}
-.lmr-moon{position:absolute;pointer-events:none;display:block}
+/* the 135deg gradient; the nebula, stars, glow-stars, planets, moons and rockets are drawn over it by RoadMap's <Sky> */
+.lmr .map-fit{background:var(--lm-space-135)}
+.lmr .map-road .lmr-sky{position:absolute;left:0;pointer-events:none;display:block}
+.lmr .map-road .lmr-defs{position:absolute;width:0;height:0;overflow:hidden}
+.lmr .map-road .lmr-prop{position:absolute;pointer-events:none;display:block}
+.lmr .map-road .lmr-rocket{opacity:.85}
+
+/* Eddie beside the current planet: the glow behind the road, the drone and his bubble over everything else */
+.lmr-eddie-glow{position:absolute;width:300px;height:300px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle closest-side,rgba(148,102,250,.32),rgba(148,102,250,0))}
+.lmr .map-road .lmr-eddie{position:absolute;display:block;width:180px;height:150px;aspect-ratio:auto;z-index:4;pointer-events:none}
+.lmr-bubble{position:absolute;width:238px;height:56px;box-sizing:border-box;padding:0 14px;border-radius:16px;z-index:4;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(255,255,255,.94);
+  color:#1A1238;font-size:12.5px;font-weight:700;line-height:1.35;white-space:nowrap;box-shadow:0 8px 22px rgba(10,5,30,.35)}
+.lmr-bubble:after{content:"";position:absolute;top:100%;left:var(--tail);margin-left:-11px;border:11px solid transparent;
+  border-top:18px solid rgba(255,255,255,.94);border-bottom:0}
 
 /* styles.css pins every svg in the road's box to its top-left corner; the planets, trophies and avatar sit in their own */
 .lmr .map-road .lj-sphere{left:50%;top:50%}
@@ -181,16 +194,17 @@
 .lmr-stop:hover .lj-sphere{filter:brightness(1.12)}
 .lmr-stop:focus-visible,.lmr-test:focus-visible{outline:2px solid rgb(var(--lm-cyan));outline-offset:4px}
 
-/* section labels: a glass card beside the stop (side chosen in LearningMap.jsx's cardLeft) */
+/* section labels: a glass card beside the stop (placed by RoadMap). The road's cards have no backdrop blur, which is
+   recomputed every frame while the canvas scrolls; the white tint sits on a dark base instead, dimming the stars behind. */
 .lmr-tag{position:absolute;width:206px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:6px}
-.lmr-label{width:100%;height:34px;box-sizing:border-box;padding:0 12px;border-radius:12px;background:rgba(255,255,255,.13);
+.lmr-label{width:100%;height:34px;box-sizing:border-box;padding:0 12px;border-radius:12px;background:linear-gradient(rgba(255,255,255,.13),rgba(255,255,255,.13)),rgba(26,16,56,.55);
   border:1px solid rgba(255,255,255,.26);color:#fff;font-weight:700;font-size:12px;line-height:32px;white-space:nowrap;overflow:hidden;
-  text-overflow:ellipsis;cursor:pointer;backdrop-filter:blur(4px)}
-.lmr-tag.current .lmr-label{background:rgba(255,255,255,.20)}
+  text-overflow:ellipsis;cursor:pointer}
+.lmr-tag.current .lmr-label{background:linear-gradient(rgba(255,255,255,.20),rgba(255,255,255,.20)),rgba(26,16,56,.55)}
 
-/* unit cards: opposite side from the stop's label, vertically centred on the road */
+/* unit cards: beside their unit's first stop, opposite its label where there is room (placed in RoadMap) */
 .lmr-unit{position:absolute;width:214px;height:52px;box-sizing:border-box;padding:0 12px;border-radius:14px;z-index:3;display:flex;align-items:center;gap:10px;
-  background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.22);color:#fff;backdrop-filter:blur(4px)}
+  background:linear-gradient(rgba(255,255,255,.10),rgba(255,255,255,.10)),rgba(26,16,56,.55);border:1px solid rgba(255,255,255,.22);color:#fff}
 .lmr-unit .num{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:rgba(148,102,242,.95);font-weight:700;font-size:13px}
 .lmr-unit .tt{display:flex;flex-direction:column;min-width:0;line-height:1.25}
 .lmr-unit b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -209,8 +223,8 @@
 
 /* "You", directly beneath the current planet */
 .lmr-you{position:absolute;transform:translateX(-50%);z-index:3;width:74px;height:36px;box-sizing:border-box;border-radius:18px;padding:0 10px 0 5px;
-  display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.32);color:#fff;font-weight:700;
-  font-size:12px;pointer-events:none;backdrop-filter:blur(4px)}
+  display:flex;align-items:center;gap:7px;background:linear-gradient(rgba(255,255,255,.18),rgba(255,255,255,.18)),rgba(26,16,56,.55);border:1px solid rgba(255,255,255,.32);color:#fff;font-weight:700;
+  font-size:12px;pointer-events:none}
 .lmr-you-face{flex:none;width:26px;height:26px;border-radius:50%;overflow:hidden;background:linear-gradient(165deg,#5C97F5,#2450A8)}
 .lmr-you-face>svg{width:100%;height:100%;display:block}
 
