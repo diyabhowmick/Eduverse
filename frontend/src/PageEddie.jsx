@@ -22,7 +22,7 @@ const BUDDY_PAGES = { student: ['read', 'result'] }
 const TEST_PAGES = { student: ['test'] }
 // Pages that draw their own Eddies, as path prefixes after the portal. The whole Learning map (/map and /map/..., overview
 // and road alike) has him on the moon and in its encouragement card, so a third in the corner would be too many.
-const OWN_EDDIE = { student: ['map/'] }
+const OWN_EDDIE = { student: ['map/', '/', 'picture/'] }   // '/' is Home itself (rest ''); picture/ is Home under its sheet
 // How long he waits after a route change before rising, so a redirect beats him (see `due` below).
 const APPEAR_MS = 350
 function useImmersive() {

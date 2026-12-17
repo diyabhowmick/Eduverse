@@ -1,14 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../api'
 import { useLoad, Page, Ring, Icon, Sheet, Field, useToast, plural } from '../../ui'
 import { openPath } from './common'
 import Book3D from '../../Book3D'
 import '../../study.css'
-import { PlanList, planFor } from '../../EddieBuddy'
-import { EddieBot } from '../../Eddie'
+import EddieBuddy, { PlanList, planFor } from '../../EddieBuddy'
+import { useBlink } from '../../blink'
 import { callName } from '../../callname'
-import { eddie } from '../../eddieBus'
+import '../../home.css'
 
 const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }
 // minutes left are quoted only from this many up: under it the sections alone ("1 section left"), on the strip and
@@ -49,29 +49,69 @@ function ContinueCard({ b, at }) {
 const revMin = due => Math.max(2, Math.round(Math.min(due, 20) * 1.3))   // a session is at most 20 cards
 const DUE = { mistake: ['mistake', n => `${n} wrong`], saved: ['saved', n => n === 1 ? 'not sure' : `${n} not sure`],
   word: ['word', n => n === 1 ? 'to recall' : `${n} to recall`], note: ['notes', n => n === 1 ? '1 note' : `${n} notes`] }
-// The first card Revise would deal (study.summary's first), face up above the topics: its question, and its answer
-// a tap away. Grading stays on Revise, where the whole session is.
-function FirstCard({ c }) {
-  const [shown, setShown] = useState(false)
-  return <div className="due-first"><div className="df-k">{c.where || 'First card'}</div>
-    <p className="df-q">{c.front}</p>
-    {shown ? <p className="df-a">{c.back || 'No answer saved on this card.'}</p>
-      : <button type="button" className="linkbtn" onClick={() => setShown(true)} aria-expanded="false">Show the answer</button>}</div>
+// The glyphs the new cards use that ui.jsx's Icon set does not have, drawn the same way (24px box, 2px round stroke).
+const GLYPH = {
+  calendar: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
+  trophy: 'M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4',
+  arrow: 'M5 12h14M13 6l6 6-6 6',
+  chevron: 'M9 5l7 7-7 7',
+  map: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14',
+  test: 'M9 4h6l1 2h3v15H5V6h3zM9 13l2 2 4-4',
+  progress: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  cards: 'M8 4h12v13H8zM4 8v12h12',
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
+  flame: 'M12 21c4 0 7-3 7-7 0-5-5-6-4-11-4 2-6 5-6 8-1-1-2-2-2-4-2 2-2 4-2 7 0 4 3 7 7 7z',
+  check: 'M4 12l5 5L20 6',
 }
-function DueToday({ r }) {
-  const due = r?.due || 0, groups = r?.groups || [], first = r?.first?.[0]
-  return <div className="card hc"><div className="card-h"><h3>Due today</h3><span className="sub">{due ? plural(due, 'card') : ''}</span></div>
-    <div className="card-b">{!due ? <div className="muted">Nothing to revise today.</div> : <>
-      {first && <FirstCard key={first.id} c={first} />}
-      {groups.length > 0 ? <ul className="due-list">{groups.map(g => <li key={g.kind + g.where}><i className={'due-dot ' + (DUE[g.kind] || DUE.note)[0]} />
-        <span className="due-w">{g.where}</span><span className="due-n">{(DUE[g.kind] || DUE.note)[1](g.count)}</span></li>)}</ul>
-        : <div className="muted">{plural(due, 'card')} to revise</div>}
-      <Link className="btn sm" to="/student/revise">{due > 1 ? `Do all ${due}` : 'Revise it'} · about {revMin(due)} min</Link></>}</div></div>
+const Glyph = ({ n, s = 18 }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+  strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d={GLYPH[n]} /></svg>
+// A pink square with a red glyph, the icon every new card leads with.
+const Sq = ({ n, white }) => <span className={'hm-sq' + (white ? ' white' : '')}><Glyph n={n} /></span>
+const cards = n => `${n} ${n === 1 ? 'Card' : 'Cards'}`
+
+// The first card Revise would deal (study.summary's first), face up: its question in bold, any further lines of it (the
+// options) as plain lines, and its answer a tap away. Grading stays on Revise, where the whole session is.
+function QuickCheck({ c }) {
+  const [shown, setShown] = useState(false)
+  const [q, ...opts] = String(c.front || '').split('\n').map(l => l.trim()).filter(Boolean)
+  return <div className="hm-qc">
+    <div className="hm-muted">Quick check - {c.where || 'first card'}</div>
+    <p className="hm-q">{q}</p>
+    {opts.map((o, i) => <div key={i} className="hm-opt">{o}</div>)}
+    {shown ? <p className="hm-a">{c.back || 'No answer saved on this card.'}</p>
+      : <button type="button" className="hm-reveal" onClick={() => setShown(true)} aria-expanded="false">Show the answer</button>}
+  </div>
 }
 
-// The exam date, its own card at the top of the right column: a plan once a future date is set (the days left, large,
-// the date, and how far through the book being read the student is), an invitation until then, and the passed date
-// as it was. With what is left of the book (reading.left: unread sections at the reader's pace) and the daily goal, one
+/* Due today, with what "Worth fixing first" used to offer folded into its rows. The rows are the due cards' topics
+   (study.due_groups): red for mistakes, grey for words to recall (and notes), amber for "not sure". A mistakes row
+   carries Quick fix, Worth fixing's own target (Revise's weak topics). The topic with the most open mistakes (home()'s
+   worst) is that row when it is one of them, else a row of its own; the first untested unit up to the one being read
+   (reading.untested) is a row with Take it, its test. Nothing else gets an action: there was none to carry over. */
+const DOT = { mistake: 'red', saved: 'amber', word: 'grey', note: 'grey' }
+function DueCard({ r, worst, untested, book }) {
+  const due = r?.due || 0, groups = r?.groups || [], first = r?.first?.[0]
+  const w = (worst || [])[0]
+  const fix = <Link className="hm-act" to="/student/revise?tab=weak">Quick fix</Link>
+  const rows = groups.map(g => ({ key: g.kind + g.where, dot: DOT[g.kind] || 'grey', name: g.where,
+    count: (DUE[g.kind] || DUE.note)[1](g.count), act: g.kind === 'mistake' ? fix : null }))
+  if (w && !groups.some(g => g.kind === 'mistake' && g.where === w.topic)) rows.push({ key: 'worst', dot: 'red',
+    name: w.to.startsWith('/student/revise') ? w.topic : <Link to={w.to}>{w.topic}</Link>, count: `${plural(w.count, 'mistake')} open`, act: fix })
+  if (untested && book) rows.push({ key: 'untested', dot: 'grey', name: `Unit ${untested.chapter}${untested.title ? ` · ${untested.title}` : ''} test`,
+    count: plural(untested.questions, 'question'), act: <Link className="hm-act" to={`/student/test/${book.id}/${untested.chapter}`}>Take it</Link> })
+  return <section className="hm-card hm-due" aria-label="Due today">
+    <div className="hm-head"><Sq n="calendar" /><div className="hm-ht"><b>Due Today</b><span className="hm-muted">{due ? cards(due) : 'Nothing due'}</span></div>
+      <Link className="hm-pill" to="/student/revise">View All <span aria-hidden="true">→</span></Link></div>
+    {first ? <QuickCheck c={first} /> : !due && <div className="hm-muted hm-gap">Nothing to revise today.</div>}
+    {rows.length > 0 && <><hr className="hm-rule" /><ul className="hm-rows">{rows.map(x => <li key={x.key}><i className={'hm-dot ' + x.dot} />
+      <span className="hm-name">{x.name}</span><span className="hm-count">{x.count}</span>{x.act}</li>)}</ul></>}
+    {due > 0 && <Link className="hm-pill wide" to="/student/revise"><Glyph n="clock" s={15} />{due > 1 ? `Do all ${due}` : 'Revise it'} - about {revMin(due)} min</Link>}
+  </section>
+}
+
+// The exam date, the top half of the middle column's card: the days left and the date once a future date is set, with
+// how far through the book being read the student is; an invitation until then, and the passed date as it was. With
+// what is left of the book (reading.left: unread sections at the reader's pace) and the daily goal, one
 // sentence of arithmetic: the days to spare, or the minutes a day that would finish it in time.
 function planLine(left, mins, goal, title) {
   if (!mins || !goal || left == null || left < 1) return ''
@@ -79,106 +119,102 @@ function planLine(left, mins, goal, title) {
   return need <= left ? `At ${goal} minutes a day you finish ${title} ${need === left ? 'just in time' : `with ${plural(left - need, 'day')} to spare`}.`
     : `At ${goal} minutes a day ${title} takes ${plural(need, 'day')}. ${Math.ceil(mins / left)} minutes a day finishes it in time.`
 }
-function ExamCard({ date, onSet, book, rest, goal }) {
+/* Your exam and this week, one card split by a hairline. The exam half keeps everything the exam card had: the countdown
+   (or the passed / not set lines), the date, Change, the read-progress bar of the book being read, and the plan line. */
+function ExamWeek({ date, onSet, book, rest, goal, week, streak }) {
   const left = daysTo(date)
   const when = date ? new Date(date + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : ''
   const ahead = left != null && left >= 0
-  if (ahead) return <div className="card home-exam hx-plan">
-    <div className="hx-top"><div className="k">Your exam</div><button type="button" className="btn sm" onClick={onSet}>Change</button></div>
-    <div className="hx-days">{left === 0 ? 'It is today. Good luck!' : <><b>{left}</b> {left === 1 ? 'day' : 'days'} to go</>}</div>
-    <div className="muted">{when}</div>
-    {book && <div className="hx-read"><div className="hx-bar" role="progressbar" aria-valuenow={book.progress} aria-valuemin={0} aria-valuemax={100} aria-label={book.title + ' read'}>
-      <i style={{ width: book.progress + '%' }} /></div><small>{book.progress}% of {book.title} read{rest?.sections ? ` · ${plural(rest.sections, 'section')} left${rest.minutes >= QUOTE_MIN ? `, about ${rest.minutes} min` : ''}` : ''}</small></div>}
-    {book && left > 0 && planLine(left, rest?.minutes, goal, book.title) && <p className="hx-say">{planLine(left, rest.minutes, goal, book.title)}</p>}
-  </div>
-  return <div className="card home-exam">
-    <span className="hx-ic" aria-hidden="true"><Icon n="clock" s={20} /></span>
-    <div className="hx-t"><div className="k">Your exam</div>
-      {ahead ? <><h3>{left === 0 ? 'It is today. Good luck!' : <><b>{plural(left, 'day')}</b> to go</>}</h3><div className="muted">{when}</div></>
-        : date ? <><h3>That date has passed</h3><div className="muted">It was {when}. Set the next one and Home counts down to it.</div></>
-        : <><h3>Set your exam date</h3><div className="muted">Home counts down to it, so Eddie can plan your days.</div></>}</div>
-    <button type="button" className="btn" onClick={onSet}>{ahead ? 'Change' : 'Set date'}</button>
-  </div>
+  const line = ahead ? (left === 0 ? 'It is today. Good luck!' : `${plural(left, 'day')} to go`)
+    : date ? 'That date has passed' : 'Set your exam date'
+  const sub = ahead ? when : date ? `It was ${when}. Set the next one and Home counts down to it.` : 'Home counts down to it, so Eddie can plan your days.'
+  const plan = book && ahead && left > 0 ? planLine(left, rest?.minutes, goal, book.title) : ''
+  return <section className="hm-card hm-ew">
+    <div className="hm-exam">
+      <div className="hm-head"><Sq n="calendar" /><div className="hm-ht"><b>Your Exam</b><span className="hm-line">{line}</span>
+        <span className="hm-muted hm-when">{ahead && <Glyph n="clock" s={13} />}{sub}</span></div>
+        <div className="hm-exam-r"><Sq n="calendar" /><button type="button" className="hm-chip" onClick={onSet}>{ahead ? 'Change' : 'Set date'}</button></div></div>
+      {ahead && book && <div className="hm-read"><div className="hm-bar" role="progressbar" aria-valuenow={book.progress} aria-valuemin={0} aria-valuemax={100} aria-label={book.title + ' read'}>
+        <i style={{ width: book.progress + '%' }} /></div><small>{book.progress}% of {book.title} read{rest?.sections ? ` · ${plural(rest.sections, 'section')} left${rest.minutes >= QUOTE_MIN ? `, about ${rest.minutes} min` : ''}` : ''}</small></div>}
+      {plan && <p className="hm-say">{plan}</p>}
+    </div>
+    <hr className="hm-rule" />
+    <Week week={week} streak={streak} />
+  </section>
 }
 
-// This week, a bar a day in its own colour (red is kept for what to do next; the time studied is a record, not a task).
-// A day with study grows its bar on first paint; a day with none is a flat line and a muted dot, quiet rather than an
-// empty gap that reads as missing data.
-// The streak line shows only when the streak is at risk: studied yesterday, nothing yet today. Home's streak counts
-// back from today and stops at a day without a second of study, so it is 0 exactly when today has none; yesterday's
-// bar then says whether there was a streak to keep.
+// This week, a bar a day. A day with no study is a grey dot on the baseline, not an empty bar. Today is the red bar with
+// its label bold and dark; the other days' bars and labels are muted. The streak line shows only when the streak is at
+// risk: studied yesterday, nothing yet today.
 function Week({ week, streak }) {
   const total = week.reduce((a, w) => a + w.minutes, 0), max = Math.max(10, ...week.map(w => w.minutes))
   const atRisk = !streak && week.length === 7 && week[5].minutes > 0
-  return <div className="card hc"><div className="card-h"><h3>This week</h3><span className="sub">{total} minutes</span></div>
-    <div className="card-b">{total > 0 ? <div className="weekbars wk">{week.map((w, i) => {
+  const today = new Date().toISOString().slice(0, 10)
+  const isToday = (w, i) => w.day === today || (!week.some(x => x.day === today) && i === week.length - 1)
+  return <div className="hm-week">
+    <div className="hm-wh"><b>This Week</b><span className="hm-muted">{total} minutes</span></div>
+    <div className="hm-bars">{week.map((w, i) => {
       const day = new Date(w.day + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short' })
-      return <div key={w.day} title={w.minutes ? `${day}: ${w.minutes} min` : `${day}: no study`}>
-        {w.minutes ? <i style={{ height: (w.minutes / max * 70 + 4) + 'px', '--i': i }} /> : <i className="none" />}<span>{day}</span></div>
+      return <div key={w.day} className={isToday(w, i) ? 'on' : ''} title={w.minutes ? `${day}: ${w.minutes} min` : `${day}: no study`}>
+        {w.minutes ? <i style={{ height: (w.minutes / max * 64 + 6) + 'px' }} /> : <i className="none" />}<span>{day}</span></div>
     })}</div>
-      : <div className="muted">Nothing yet this week. A few minutes today starts the chart.</div>}
-      {atRisk && <div className="hw-streak">10 minutes today keeps your streak alive.</div>}</div></div>
-}
-
-// Worth fixing first: the topic with the most open mistakes (home()'s worst, the same count the Progress page shows) and
-// what fixes it. The topic links to where it is taught (the section in the book, or the pack's practice on it); Quick
-// fix is on Revise's weak topics. The strip may already name a topic: then this card takes the runner-up. A second
-// row: the first unit up to the one being read that has a test the student has not taken (reading.untested).
-function WorthFixing({ worst, skip, untested, book }) {
-  const w = (worst || []).find(t => t.topic !== skip)
-  if (!w && !untested) return null
-  return <div className="card hc hw-fix"><div className="card-h"><h3>Worth fixing first</h3></div>
-    <div className="card-b">
-      {w && <div className="hw-row"><div className="hw-t">{w.to.startsWith('/student/revise') ? <b>{w.topic}</b> : <Link to={w.to}><b>{w.topic}</b></Link>}
-        <small>{plural(w.count, 'mistake')} still open</small></div>
-        <Link className="btn sm" to="/student/revise?tab=weak">Quick fix</Link></div>}
-      {untested && book && <div className="hw-row"><div className="hw-t"><b>Unit {untested.chapter}{untested.title ? ` · ${untested.title}` : ''}</b>
-        <small>Test not taken yet · {plural(untested.questions, 'question')}</small></div>
-        <Link className="btn sm" to={`/student/test/${book.id}/${untested.chapter}`}>Take it</Link></div>}</div></div>
-}
-
-// Eddie's strip: one thing he would say, filled from what Home already has (a template, never a model call on load),
-// and a way into his chat box. The first that can be filled: the topic of the book being read that the student found
-// hardest in tests (reading.hard, the unit being read first) and what is left of that unit; the cards due today; the
-// section they stopped in. None: no strip. The Eddie is EddieBot, the same drawing the old Eddie card used, small; his
-// blink and bob here are the strip's own (polish.css). Links carry the reader's section id, which is what it scrolls to.
-const readTo = (id, ch, sec) => `/student/read/${id}` + (ch != null ? `?ch=${ch}` + (sec ? '&sec=' + encodeURIComponent(sec) : '') : '')
-function stripSay(d, b, at) {
-  const unit = at?.chapter, hard = at?.hard, rest = at?.left
-  if (hard) {
-    const left = unit != null && rest ? (rest.unit_sections ? ` Unit ${unit} has ${plural(rest.unit_sections, 'section')} left${rest.unit_minutes >= QUOTE_MIN ? `, about ${rest.unit_minutes} minutes` : ''}.` : ` You have read all of Unit ${unit}.`) : ''
-    const name = <Link to={readTo(b.id, hard.chapter, hard.section_id)}>{hard.name}</Link>
-    return hard.chapter === unit ? <>In Unit {unit} you found {name} hard last time. Start there?{left}</>
-      : <>You found {name} hard {hard.chapter != null ? `in Unit ${hard.chapter} ` : ''}last time.{left}</>
-  }
-  const due = d.revise?.due || 0
-  if (due) return <>{plural(due, 'card')} due today, about {revMin(due)} minutes.</>
-  const sec = at?.section
-  if (sec) return <>You stopped in <Link to={readTo(b.id, unit, sec.id)}>{sec.number} {sec.title}</Link> of {b.title}. Pick up from there?</>
-  return null
-}
-function EddieStrip({ say, onAsk }) {
-  return <div className="card eh-strip">
-    <span className="eh-bot" aria-hidden="true"><EddieBot size={44} jet={false} /></span>
-    <div className="eh-t"><div className="k">Eddie · your EduVerse guide</div><p>{say}</p></div>
-    <button type="button" className="btn sm" onClick={onAsk}>Ask Eddie</button>
+    {!total && <div className="hm-muted hm-gap">Nothing yet this week. A few minutes today starts the chart.</div>}
+    {atRisk && <div className="hm-gap">10 minutes today keeps your streak alive.</div>}
   </div>
 }
 
-// My books, as a shelf: the books the student has, then the ones on the way for their class marked Coming soon (as the
-// store marks them). home() already sends both; nothing needs uploading for the row to fill. With one or two, the covers
-// and the store button share a row, so the card is as tall as one cover rather than a shelf with gaps.
+// My books: the covers in a row with the subject beneath, then the ones on the way for their class (as before).
 function MyBooks({ d }) {
-  const soon = d.upcoming || [], n = d.books.length + soon.length
-  return <div className={'card home-books' + (n > 0 && n <= 2 ? ' few' : '')}><div className="card-h"><h3>My books</h3><Link className="linkbtn" to="/student/books">All</Link></div>
-    <div className="card-b">{d.books.length + soon.length ? <div className="hb-shelf">
-      {d.books.map(b => <Link key={b.id} className="hb-item" to={b.readable && b.owned ? openPath(b) : '/student/books'}>
-        <Book3D b={b} size="sm" /><b>{b.track === 'exam' ? b.title : b.subject || b.title}</b>
-        <small>{b.track === 'exam' ? 'Exam pack' : !b.readable ? 'Being prepared' : b.progress ? b.progress + '% read' : 'Not started'}</small></Link>)}
-      {soon.map(b => <div key={b.id} className="hb-item soon">
-        <Book3D b={b} size="sm" /><b>{b.subject || b.title}</b><small>Coming soon</small></div>)}
-    </div> : <div className="muted">{d.me.individual ? 'Nothing yet. Pick your textbooks or an exam pack from the store.' : 'No books yet. Your school assigns books to your class, or get one from the store.'}</div>}
-      {d.store_on && <Link className="btn sm" to="/student/store">Browse the store</Link>}</div></div>
+  const soon = d.upcoming || []
+  return <section className="hm-card hm-books">
+    <div className="hm-wh"><b>My Books</b><Link className="hm-link" to="/student/books">All</Link>
+      {d.store_on && <Link className="hm-link red" to="/student/store">Browse the store <span aria-hidden="true">→</span></Link>}</div>
+    {d.books.length + soon.length ? <div className="hm-shelf">
+      {d.books.map(b => <Link key={b.id} className="hm-book" to={b.readable && b.owned ? openPath(b) : '/student/books'}
+        title={b.track === 'exam' ? 'Exam pack' : !b.readable ? 'Being prepared' : b.progress ? b.progress + '% read' : 'Not started'}>
+        <Book3D b={b} size="sm" /><span>{b.track === 'exam' ? b.title : b.subject || b.title}</span></Link>)}
+      {soon.map(b => <div key={b.id} className="hm-book soon" title="Coming soon"><Book3D b={b} size="sm" /><span>{b.subject || b.title}</span></div>)}
+    </div> : <div className="hm-muted">{d.me.individual ? 'Nothing yet. Pick your textbooks or an exam pack from the store.' : 'No books yet. Your school assigns books to your class, or get one from the store.'}</div>}
+  </section>
+}
+
+// The encouragement at the top of the right column: one line from the day's numbers, and the way to Progress.
+function Cheer({ d }) {
+  const sub = d.streak ? `${plural(d.streak, 'day')} in a row. Keep it going.`
+    : d.today_minutes ? `${d.today_minutes} minutes today. Every one counts.` : 'A few minutes today is a great start.'
+  return <section className="hm-card pink hm-cheer">
+    <Sq n="trophy" white /><div className="hm-ht"><b>You're doing great!</b><span className="hm-muted">{sub}</span></div>
+    <Link className="hm-round" to="/student/progress" aria-label="See your progress"><Glyph n="arrow" s={16} /></Link>
+  </section>
+}
+
+// Eddie, at full size on the page, is Home's Ask Eddie: the same chat the old button and the corner Eddie open
+// (EddieBuddy), opened here because the corner Eddie is off on Home (PageEddie.jsx's OWN_EDDIE). He blinks on the shared
+// timer once his closed-eye frame has decoded. Closing the chat hands focus back to him.
+const POSE = 'waving'
+function AskEddie({ d, running, onNamed }) {
+  const [chat, setChatState] = useState('closed')
+  const me = useRef(null)
+  const setChat = s => { setChatState(s); if (s === 'closed') setTimeout(() => me.current?.focus({ preventScroll: true }), 0) }
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    let live = true
+    const img = new Image()
+    img.src = `/eddie/blink/eddie-${POSE}.webp`
+    img.decode().then(() => live && setReady(true), () => {})
+    return () => { live = false }
+  }, [])
+  const shut = useBlink(ready && chat === 'closed')
+  return <>
+    <button type="button" ref={me} className="hm-eddie" onClick={() => setChat(chat === 'max' ? 'max' : 'open')} aria-haspopup="dialog">
+      <span className={'hm-eddie-img' + (shut ? ' shut' : '')} aria-hidden="true">
+        <img className="hm-open" src={`/eddie/eddie-${POSE}.webp`} alt="" draggable="false" />
+        <img className="hm-shut" src={`/eddie/blink/eddie-${POSE}.webp`} alt="" draggable="false" />
+      </span>
+      <span className="hm-eddie-label">Ask Eddie</span>
+    </button>
+    {chat !== 'closed' && <EddieBuddy d={d} running={running} onNamed={onNamed} size={chat} setSize={setChat} face={`/eddie/head/eddie-${POSE}.webp`} />}
+  </>
 }
 
 function GoalSheet({ d, onClose, onSaved }) {
@@ -219,7 +255,7 @@ function DemoStart() {
 export default function Home() {
   const { data: d, reload } = useLoad('/api/student/home'); const toast = useToast()
   const [goalOpen, setGoalOpen] = useState(false)
-  // the goal ring fills once, the first time Home is opened on the day the goal is passed
+  // the goal card fills once, the first time Home is opened on the day the goal is passed
   const day = new Date().toDateString(), [filled] = useState(() => localStorage.getItem('ev_goal_fill'))
   const fill = !!d && d.today_minutes >= d.goal_minutes && filled !== day
   useEffect(() => { if (fill) localStorage.setItem('ev_goal_fill', day) }, [fill, day])
@@ -233,63 +269,80 @@ export default function Home() {
   const plan = planFor(d, running)
   // what home() says about the book being read; Home and home() choose it alike, and this keeps them from disagreeing
   const at = reading && d.reading?.book_id === reading.id ? d.reading : null
-  const say = stripSay(d, reading, at)
   // Today's plan without what the page already shows; an empty plan is no card at all
   const planSkip = ['exam', 'goal', ...(running ? ['test'] : reading && reading === c ? ['read'] : [])]
   const planRows = plan.filter(i => !planSkip.includes(i.id))
-  const ask = () => eddie.emit('chat')    // the same as tapping Page Eddie in the corner: his chat opens (PageEddie.jsx)
+  const due = d.revise?.due || 0
+  const untested = at?.untested
+  // The quick actions: Unit test only when there is an untested unit (reading.untested, the same test "Take it" opens).
+  const actions = [
+    untested && reading && { k: 'test', to: `/student/test/${reading.id}/${untested.chapter}`, t: 'Unit Test', s: plural(untested.questions, 'Question'), g: 'test' },
+    { k: 'progress', to: '/student/progress', t: 'Your Progress', s: reading ? `${Math.round(reading.progress || 0)}%` : 'See how you are doing', g: 'progress' },
+    { k: 'map', to: '/student/map', t: 'Learning Map', s: 'Explore', g: 'map' },
+    { k: 'due', to: '/student/revise', t: 'Due Today', s: due ? cards(due) : 'Nothing due', g: 'cards' },
+  ].filter(Boolean)
   return (
-    <div className="page home">
+    <div className="page home hm">
       <div className="hello">
         <div><h1>{greet()}, {first}</h1><div className="muted">{[d.me.class, d.me.school || d.me.board || d.me.profile?.exam].filter(Boolean).join(' · ') || 'Welcome to EduVerse'}</div></div>
-        {/* the day in three numbers, on the greeting's line: they were three full-width cards with one number each */}
-        <div className="hs-stats">
-          <button type="button" className={'hs-stat hs-goal' + (fill ? ' fill' : '')} onClick={() => setGoalOpen(true)} title="Change today's goal">
-            <Ring value={d.today_minutes} max={d.goal_minutes} size={30} stroke={4} /><span><b>{d.today_minutes}</b> of {d.goal_minutes} min<small>today's goal</small></span></button>
-          <div className="hs-stat"><span className={'hs-ic' + (d.streak ? ' lit' : '')}><Icon n="fire" s={18} /></span><span><b>{d.streak ? plural(d.streak, 'day') : 'Start today'}</b><small>{d.streak ? 'streak' : 'a streak starts with one day'}</small></span></div>
-          <div className="hs-stat"><span className="hs-ic"><Icon n="check" s={18} /></span><span><b>{d.today_questions}</b><small>practised today</small></span></div>
+      </div>
+      {d.nudge && <div className="note hm-note" role="status"><b>{d.nudge.from}</b> is checking in on your reading. Pick up where you left off today{c ? <> with <Link to={`/student/read/${c.id}`}>{c.title}</Link></> : ''}.</div>}
+      {d.rules.exam_mode && <div className="note hm-note" style={{ borderLeft: '3px solid var(--red)' }}><b>{d.rules.exam_mode}</b> is on for your class. Explanations are short and exam focused until it ends.</div>}
+
+      {/* the day in three numbers, three small cards side by side */}
+      <div className="hm-stats">
+        <button type="button" className={'hm-card hm-stat' + (fill ? ' fill' : '')} onClick={() => setGoalOpen(true)} title="Change today's goal">
+          <Sq n="clock" /><span><b>{d.today_minutes} / {d.goal_minutes} min</b><small>Today's Goal</small></span></button>
+        <div className="hm-card hm-stat"><Sq n="flame" /><span><b>{d.streak ? plural(d.streak, 'day') : 'Start today'}</b><small>{d.streak ? 'streak' : 'a streak starts with one day'}</small></span></div>
+        <div className="hm-card hm-stat"><Sq n="check" /><span><b>{d.today_questions}</b><small>Practised today</small></span></div>
+      </div>
+
+      {/* the hero: still the old one (Part 2 replaces it), stretched to the content width */}
+      <div className="hm-hero">
+        {running ? <Link className="hero" to={`/student/exam/${running.bid}?tab=tests`}><div className="hero-body"><div className="k">Test in progress</div><h2>{running.title}</h2>
+            <div className="muted">{Object.keys(running.answers || {}).length} of {running.questions.length} answered. Your answers are saved on this device.</div></div>
+            <span className="btn primary lg inline"><Icon n="play" s={16} />Resume test</span></Link>
+          : reading ? <ContinueCard b={reading} at={at} />
+          : x ? <Link className="hero" to={`/student/exam/${x.id}?tab=practice`}><div className="hero-body"><div className="k">Keep practising</div><h2>{x.title}</h2>
+            <div className="muted">{x.practised ? `${plural(x.practised, 'question')} practised so far. Pick up where you left off.` : 'Start with a few questions. Every answer shows you the solution.'}</div></div>
+            <span className="btn primary lg inline">{x.practised ? 'Continue' : 'Start practising'}</span></Link>
+          : startBook ? <Link className="hero" to={'/student/read/' + startBook.id}><Book3D b={startBook} size="sm" /><div className="hero-body"><div className="k">{startBook.owned === 'school' ? 'From your school' : 'Your book'}</div><h2>{startBook.title}</h2>
+            <div className="muted">Start with Unit 1. Tap any highlighted word and Eddie explains it.</div></div>
+            <span className="btn primary lg inline">Start reading</span></Link>
+          : <Link className="hero" to={d.store_on ? '/student/store' : '/student/books'}><div className="hero-body"><div className="k">Start here</div><h2>Find your textbooks and exam packs</h2>
+            <div className="muted">Pick your board and class, or the exam you are preparing for.</div></div><span className="btn primary lg inline">Browse</span></Link>}
+        <DemoStart />
+      </div>
+
+      <nav className="hm-actions" aria-label="Quick actions" style={{ '--n': actions.length }}>
+        {actions.map(a => <Link key={a.k} className="hm-card hm-action" to={a.to}><Sq n={a.g} />
+          <span className="hm-ht"><b>{a.t}</b><span className="hm-muted">{a.s}</span></span><span className="hm-chev"><Glyph n="chevron" s={16} /></span></Link>)}
+      </nav>
+
+      <div className="hm-grid">
+        <div className="hm-col hg-l">
+          <DueCard r={d.revise} worst={d.worst} untested={untested} book={reading} />
+          {/* the rest of today's plan, without what the page already shows: the hero's own step, the exam date (its card)
+              and the minutes goal (the stat row) */}
+          {planRows.length > 0 && <PlanList plan={plan} onGoal={() => setGoalOpen(true)} skip={planSkip} />}
+        </div>
+        <div className="hm-col">
+          <ExamWeek date={d.exam_date} onSet={() => setGoalOpen(true)} book={reading} rest={at?.left} goal={d.goal_minutes} week={d.week} streak={d.streak} />
+          <MyBooks d={d} />
+        </div>
+        <div className="hm-col">
+          <Cheer d={d} />
+          <AskEddie d={d} running={running} onNamed={reload} />
         </div>
       </div>
-      <div className="stack">
-        {d.nudge && <div className="note" role="status"><b>{d.nudge.from}</b> is checking in on your reading. Pick up where you left off today{c ? <> with <Link to={`/student/read/${c.id}`}>{c.title}</Link></> : ''}.</div>}
-        {d.rules.exam_mode && <div className="note" style={{ borderLeft: '3px solid var(--red)' }}><b>{d.rules.exam_mode}</b> is on for your class. Explanations are short and exam focused until it ends.</div>}
 
-        {/* two columns: what to do now on the left, the longer view on the right; one column below 1100px, in this order */}
-        <div className="home-grid">
-          <div className="hg-l">
-            {running ? <Link className="hero" to={`/student/exam/${running.bid}?tab=tests`}><div className="hero-body"><div className="k">Test in progress</div><h2>{running.title}</h2>
-                <div className="muted">{Object.keys(running.answers || {}).length} of {running.questions.length} answered. Your answers are saved on this device.</div></div>
-                <span className="btn primary lg inline"><Icon n="play" s={16} />Resume test</span></Link>
-              : reading ? <ContinueCard b={reading} at={at} />
-              : x ? <Link className="hero" to={`/student/exam/${x.id}?tab=practice`}><div className="hero-body"><div className="k">Keep practising</div><h2>{x.title}</h2>
-                <div className="muted">{x.practised ? `${plural(x.practised, 'question')} practised so far. Pick up where you left off.` : 'Start with a few questions. Every answer shows you the solution.'}</div></div>
-                <span className="btn primary lg inline">{x.practised ? 'Continue' : 'Start practising'}</span></Link>
-              : startBook ? <Link className="hero" to={'/student/read/' + startBook.id}><Book3D b={startBook} size="sm" /><div className="hero-body"><div className="k">{startBook.owned === 'school' ? 'From your school' : 'Your book'}</div><h2>{startBook.title}</h2>
-                <div className="muted">Start with Unit 1. Tap any highlighted word and Eddie explains it.</div></div>
-                <span className="btn primary lg inline">Start reading</span></Link>
-              : <Link className="hero" to={d.store_on ? '/student/store' : '/student/books'}><div className="hero-body"><div className="k">Start here</div><h2>Find your textbooks and exam packs</h2>
-                <div className="muted">Pick your board and class, or the exam you are preparing for.</div></div><span className="btn primary lg inline">Browse</span></Link>}
-            <DemoStart />
-            {say && <EddieStrip say={say} onAsk={ask} />}
-            <DueToday r={d.revise} />
-            {/* the rest of today's plan (the old Eddie card's checklist), without what the page already shows: the hero's
-                own step, the exam date (its card) and the minutes goal (the greeting line's ring) */}
-            {planRows.length > 0 && <PlanList plan={plan} onGoal={() => setGoalOpen(true)} skip={planSkip} />}
-          </div>
-          <div className="hg-r">
-            <ExamCard date={d.exam_date} onSet={() => setGoalOpen(true)} book={reading} rest={at?.left} goal={d.goal_minutes} />
-            <WorthFixing worst={d.worst} skip={say && at?.hard ? at.hard.title : undefined} untested={at?.untested} book={reading} />
-            <Week week={d.week} streak={d.streak} />
-            <MyBooks d={d} />
-          </div>
-        </div>
-
-
+      {/* Not placed in the new design yet: kept, full width, until it is decided where they belong */}
+      {(d.store_on || d.practice.length > 0) && <div className="hm-extra">
         {d.store_on && <Explore />}
         {d.practice.length > 0 && <div><div className="section-h"><h3>Practise next</h3><span className="muted" style={{ fontSize: 13 }}>Chapters where you are losing marks</span></div>
           <div className="suggest">{d.practice.map(s => <Link key={s.book_id + s.chapter} to={`/student/exam/${s.book_id}?tab=practice&chapter=${encodeURIComponent(s.chapter)}`}>
             <b>{s.chapter}</b><span className="muted" style={{ fontSize: 12.5 }}>{s.pack}</span><span className="pct">{s.accuracy}% right in {plural(s.tried, 'try', 'tries')}</span></Link>)}</div></div>}
-      </div>
+      </div>}
       {goalOpen && <GoalSheet d={d} onClose={() => setGoalOpen(false)} onSaved={() => { setGoalOpen(false); toast('Saved'); reload() }} />}
     </div>
   )
