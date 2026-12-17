@@ -223,7 +223,7 @@ function Hero({ data, passed, tests, minutes }) {
       <div className="lm-hero-eddie">
         <div className="lm-perch">
           <Moon />
-          <Eddie pose="waving" className="lm-sitter" />
+          <Eddie pose="meditate" className="lm-sitter" />
         </div>
         <div className="lm-say">Let's build your skills!</div>
       </div>
