@@ -60,6 +60,27 @@
 .lj-intro{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0}
 .lj-pill{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px;
   background:rgba(148,66,235,.25);border:1px solid rgba(184,133,255,.45);color:#E4D9FF}
+/* the pill as a book switch: the same pill, a real button, with a chevron (MapOverview's BookSwitch) */
+.lj-pill-btn{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;line-height:inherit}
+.lj-pill-btn:hover{background:rgba(148,66,235,.35)}
+.lj-pill-btn:focus-visible{outline:2px solid #61C7FF;outline-offset:2px}
+.lj-pill-t{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.lj-chev{flex:none;width:12px;height:12px;transition:transform .15s}
+.lj-pill-btn[aria-expanded=true] .lj-chev{transform:rotate(180deg)}
+/* its list, placed against the button outside the band (portalled to body, so not under .lm) */
+.lj-menu{position:fixed;z-index:50;margin:0;padding:6px;list-style:none;box-sizing:border-box;max-height:min(320px,60vh);overflow:auto;
+  max-width:min(360px,calc(100vw - 24px));background:#221846;color:#fff;border:1px solid rgba(184,133,255,.35);border-radius:12px;
+  box-shadow:0 16px 40px rgba(10,5,30,.5);outline:none;font-size:13px}
+.lj-menu.up{transform:translateY(-100%)}
+.lj-menu:focus-visible{box-shadow:0 16px 40px rgba(10,5,30,.5),0 0 0 2px #61C7FF}
+.lj-menu li{display:grid;grid-template-columns:16px minmax(0,1fr);column-gap:8px;row-gap:1px;padding:8px 10px;border-radius:8px;cursor:pointer}
+.lj-menu li.active{background:rgba(184,133,255,.2)}
+.lj-menu li.sel .lj-menu-t{font-weight:700}
+.lj-menu-tick{grid-row:1 / span 2;align-self:center;width:16px;height:16px;display:grid;place-items:center}
+.lj-menu-tick svg{width:14px;height:14px}
+.lj-menu-tick svg path{stroke:#61C7FF}
+.lj-menu-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lj-menu small{grid-column:2;font-size:11px;opacity:.6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lj-intro h2{font-size:22px}
 .lj-intro p{margin:0 0 6px;opacity:.75}
 

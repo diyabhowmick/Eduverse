@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { useBlink } from '../../blink'
 import '../../learning-map.css'
@@ -38,7 +39,7 @@ export function currentIndex(stops) {
   return stops.findIndex((s, i) => i > lastDone && !s.done)
 }
 
-export default function MapOverview({ id, data, minutes }) {
+export default function MapOverview({ id, data, minutes, books = [], onPick, refocus }) {
   const stops = useMemo(() => {
     const all = data.chapters.flatMap(ch => ch.sections.map(s => ({ ...s, ch })))
     const at = currentIndex(all)
@@ -53,7 +54,7 @@ export default function MapOverview({ id, data, minutes }) {
   return (
     <div className="page lm">
       <Hero data={data} passed={passed} tests={tests.length} minutes={minutes} />
-      <Journey id={id} data={data} stops={stops} />
+      <Journey id={id} data={data} stops={stops} books={books} onPick={onPick} refocus={refocus} />
       <div className="lm-cards">
         <Units data={data} />
         <Next id={id} here={here} allDone={data.total > 0 && data.done >= data.total} />
@@ -291,7 +292,79 @@ function Trophy() {
   )
 }
 
-function Journey({ id, data, stops }) {
+/* The book's name in the journey band, and the way to switch books: a button that opens a listbox of the student's
+   books (the picker's own list). Enter or Space opens it, the arrows move, Enter or Space chooses, Escape closes. The
+   list is placed against the button outside the band, which clips. With one book it is the plain pill, not a control. */
+function BookSwitch({ id, title, books, onPick, refocus }) {
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState(0)
+  const [pos, setPos] = useState(null)
+  const btn = useRef(null), list = useRef(null)
+  const k = 'bk' + useId().replace(/:/g, '')
+  const sel = books.findIndex(b => String(b.id) === String(id))
+
+  useEffect(() => { if (refocus) btn.current?.focus({ preventScroll: true }) }, [])   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open) list.current?.focus() }, [open])
+  useEffect(() => { if (open) list.current?.querySelector(`#${k}-${active}`)?.scrollIntoView({ block: 'nearest' }) }, [open, active, k])
+  // It is placed against the button, so a click elsewhere, a scroll of the page or a resize closes it.
+  useEffect(() => {
+    if (!open) return
+    const down = e => { if (!list.current?.contains(e.target) && !btn.current?.contains(e.target)) setOpen(false) }
+    const away = e => { if (!list.current?.contains(e.target)) setOpen(false) }
+    const resize = () => setOpen(false)
+    document.addEventListener('mousedown', down)
+    addEventListener('scroll', away, true)
+    addEventListener('resize', resize)
+    return () => { document.removeEventListener('mousedown', down); removeEventListener('scroll', away, true); removeEventListener('resize', resize) }
+  }, [open])
+
+  if (books.length < 2) return <span className="lj-pill">{title}</span>
+
+  const show = () => {
+    const r = btn.current.getBoundingClientRect()
+    const up = r.bottom + 340 > innerHeight && r.top > 340
+    setPos({ left: r.left, top: up ? r.top - 6 : r.bottom + 6, up, min: r.width })
+    setActive(Math.max(0, sel))
+    setOpen(true)
+  }
+  const close = () => { setOpen(false); btn.current?.focus() }
+  const choose = i => { close(); const b = books[i]; if (b && String(b.id) !== String(id)) onPick?.(String(b.id)) }
+  const onKey = e => {
+    const last = books.length - 1
+    if (e.key === 'ArrowDown') { e.preventDefault(); setActive(a => Math.min(last, a + 1)) }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(a => Math.max(0, a - 1)) }
+    else if (e.key === 'Home') { e.preventDefault(); setActive(0) }
+    else if (e.key === 'End') { e.preventDefault(); setActive(last) }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(active) }
+    else if (e.key === 'Escape') { e.preventDefault(); close() }
+    else if (e.key === 'Tab') setOpen(false)
+  }
+
+  return <>
+    <button ref={btn} type="button" className="lj-pill lj-pill-btn" aria-haspopup="listbox" aria-expanded={open}
+      aria-controls={open ? k : undefined} aria-label={`Book: ${title}. Switch book`}
+      onClick={() => (open ? setOpen(false) : show())}
+      onKeyDown={e => { if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !open) { e.preventDefault(); show() } }}>
+      <span className="lj-pill-t">{title}</span>
+      <svg className="lj-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+    </button>
+    {open && pos && createPortal(
+      <ul ref={list} id={k} className={'lj-menu' + (pos.up ? ' up' : '')} role="listbox" tabIndex={-1} aria-label="Choose a book"
+        aria-activedescendant={`${k}-${active}`} onKeyDown={onKey} style={{ left: pos.left, top: pos.top, minWidth: pos.min }}>
+        {books.map((b, i) => (
+          <li key={b.id} id={`${k}-${i}`} role="option" aria-selected={i === sel}
+            className={(i === active ? 'active' : '') + (i === sel ? ' sel' : '')}
+            onMouseEnter={() => setActive(i)} onMouseDown={e => e.preventDefault()} onClick={() => choose(i)}>
+            <span className="lj-menu-tick" aria-hidden="true">{i === sel && <Tick />}</span>
+            <span className="lj-menu-t">{b.title}</span>
+            <small>{[b.board, b.grade && 'Class ' + b.grade, b.subject].filter(Boolean).join(' · ')}</small>
+          </li>
+        ))}
+      </ul>, document.body)}
+  </>
+}
+
+function Journey({ id, data, stops, books, onPick, refocus }) {
   const nav = useNavigate()
   const track = useRef(null)
   const n = stops.length
@@ -337,23 +410,25 @@ function Journey({ id, data, stops }) {
     ro.observe(el); ro.observe(r)
     addEventListener('resize', measure)
     return () => { ro.disconnect(); removeEventListener('resize', measure) }
-  }, [ids])
+  }, [ids, id])   // a different book can have the same section ids, so the book is part of the key
 
   // On a narrow screen the track scrolls sideways; open it with the student's stop in view.
   useLayoutEffect(() => {
     const el = track.current
     const me = el?.querySelector('.lj-stop.current')
-    if (el && me && scrolls) el.scrollLeft = me.offsetLeft + me.offsetWidth / 2 - el.clientWidth / 2
-  }, [start, scrolls])
+    if (!el) return
+    el.scrollLeft = 0
+    if (me && scrolls) el.scrollLeft = me.offsetLeft + me.offsetWidth / 2 - el.clientWidth / 2
+  }, [start, scrolls, id])
 
   return (
     <section className="lm-journey lm-band">
       <Sky />
       <div className="lj-intro">
-        <span className="lj-pill">{data.book.title}</span>
+        <BookSwitch id={id} title={data.book.title} books={books} onPick={onPick} refocus={refocus} />
         <h2>Your Learning Journey</h2>
         <p>Each section you read lights up the road a little further towards the trophy.</p>
-        <Link className="lm-btn" to={{ search: '?view=road' }}>View full roadmap</Link>
+        <Link className="lm-btn" to={{ search: `?book=${id}&view=road` }}>View full roadmap</Link>
       </div>
       <div className="lj-track" ref={track} style={{ overflowX: scrolls ? 'auto' : 'hidden' }}>
         {pts && pts.c.length > 1 && (

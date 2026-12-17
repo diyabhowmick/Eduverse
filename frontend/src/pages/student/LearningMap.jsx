@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useLoad, Page } from '../../ui'
+import { api } from '../../api'
 import { scenery, MapScene, labelRoom, BANNER_NUM } from './mapScenery'
 import { MyAvatar } from '../../avatars'
 import MapOverview from './MapOverview'
@@ -48,24 +49,63 @@ const link = (a, b) => `M ${a.x} ${a.y} C ${a.x} ${(a.y + b.y) / 2}, ${b.x} ${(a
 const stars = k => '★★★☆☆☆'.slice(3 - k, 6 - k)
 
 export default function LearningMap() {
-  const { id } = useParams()
+  const { id: pathId } = useParams()
   const nav = useNavigate()
   const [params] = useSearchParams()
-  // Home is asked for here as well when a book is open, only for the minutes it already reports for each book.
-  const { data: home } = useLoad('/api/student/home', [])
-  const { data, error } = useLoad(id ? `/api/student/books/${id}/map` : null, [id])
+  const road = params.get('view') === 'road'
+  // The books, and which one is being read, come from Home's list: the same list the picker always used (textbooks
+  // only), sorted newest-read first by the server, with the same last_read the top bar's "reading" book is chosen by.
+  const { data: home, error: homeError } = useLoad('/api/student/home', [])
+  const books = useMemo(() => (home?.books || []).filter(b => b.track !== 'exam'), [home])
 
-  /* ---- no book chosen: offer the ones they have ---- */
-  if (!id) return <PickBook home={home} nav={nav} />
-  if (error) return <Page title="Your learning map"><div className="card empty">{error}</div></Page>
+  // Which book: ?book= if it is one of theirs (an old /map/<id> link counts too), else the one they are reading, else
+  // the first. Anything else falls through silently.
+  const asked = params.get('book') ?? pathId
+  const bookId = useMemo(() => {
+    const has = x => x != null && books.some(b => String(b.id) === String(x))
+    if (has(asked)) return String(asked)
+    const reading = books.find(b => b.last_read && b.readable)
+    return books.length ? String((reading || books[0]).id) : null
+  }, [books, asked])
+
+  // Keep the URL on the book shown, as /student/map?book=<id>, replacing the entry so Back never walks through them.
+  const url = id => `/student/map?book=${id}${road ? '&view=road' : ''}`
+  useEffect(() => {
+    if (bookId && (pathId || params.get('book') !== bookId)) nav(url(bookId), { replace: true })
+  }, [bookId, pathId, params])   // eslint-disable-line react-hooks/exhaustive-deps
+  // After a switch the overview remounts; it hands focus back to the book switch so the keyboard is not dropped.
+  const [switched, setSwitched] = useState(false)
+  const pick = id => { setSwitched(true); nav(url(id), { replace: true }) }
+
+  // The map for that book. Fetched here rather than through useLoad so a reply for the previous book that lands late
+  // is dropped, and so nothing of the previous book is shown while the next one loads.
+  const [map, setMap] = useState({ id: null, data: null, error: '' })
+  useEffect(() => {
+    if (!bookId) return
+    let live = true
+    setMap({ id: bookId, data: null, error: '' })
+    api(`/api/student/books/${bookId}/map`).then(d => live && setMap({ id: bookId, data: d, error: '' }),
+      e => live && setMap({ id: bookId, data: null, error: e.message }))
+    return () => { live = false }
+  }, [bookId])
+
+  if (homeError) return <Page title="Your learning map"><div className="card empty">{homeError}</div></Page>
+  if (!home) return <Page title="Your learning map"><div className="card empty">Loading the road…</div></Page>
+  // No books at all: the picker's own empty state.
+  if (!books.length) return <PickBook home={home} nav={nav} />
+  const data = map.id === bookId ? map.data : null
+  if (map.id === bookId && map.error) return <Page title="Your learning map"><div className="card empty">{map.error}</div></Page>
   if (!data) return <Page title="Your learning map"><div className="card empty">Loading the road…</div></Page>
 
-  // The front page by default; "View full roadmap" opens the road itself.
-  if (params.get('view') === 'road') return <RoadMap id={id} data={data} />
-  const book = home?.books?.find(b => String(b.id) === String(id))
-  return <MapOverview id={id} data={data} minutes={typeof book?.minutes === 'number' ? book.minutes : null} />
+  // Keyed on the book, so switching remounts it: the stops, the window, the measured road and the scroll all start over.
+  if (road) return <RoadMap key={bookId} id={bookId} data={data} />
+  const book = books.find(b => String(b.id) === bookId)
+  return <MapOverview key={bookId} id={bookId} data={data} books={books} onPick={pick} refocus={switched}
+    minutes={typeof book?.minutes === 'number' ? book.minutes : null} />
 }
 
+/* The book picker. Nothing routes here any more: the map opens on a book and switches books from the journey band.
+   It is kept, unlinked, so that is easy to undo; it is still what a student with no books sees (its empty state). */
 function PickBook({ home, nav }) {
   const books = (home?.books || []).filter(b => b.track !== 'exam')
   if (books.length === 1) return <Navigateish to={`/student/map/${books[0].id}`} nav={nav} />
@@ -159,7 +199,7 @@ function RoadMap({ id, data }) {
       actions={<>
         <span className="map-chip gold">★ {data.stars}</span>
         <span className="map-chip fire">🔥 {data.streak}</span>
-        <Link className="btn" to={{ search: '' }}>Overview</Link>
+        <Link className="btn" to={{ search: `?book=${id}` }}>Overview</Link>
         <Link className="btn" to={`/student/read/${id}`}>Open the book</Link>
       </>}>
 
