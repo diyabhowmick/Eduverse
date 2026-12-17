@@ -180,7 +180,7 @@ function Week({ week, streak }) {
   </div>
 }
 
-// My books: the covers in a row, the subject beneath each and how far it is read under that (visible, not hover text:
+// My books: the covers in a row, flat (Book3D's own flat mode: the 3D book is the hero's alone), the subject beneath each and how far it is read under that (visible, not hover text:
 // phones have no hover), then the ones on the way for their class, whose covers already say Coming soon.
 function MyBooks({ d }) {
   const soon = d.upcoming || []
@@ -189,9 +189,9 @@ function MyBooks({ d }) {
       {d.store_on && <Link className="hm-link red" to="/student/store">Browse the store <span aria-hidden="true">→</span></Link>}</div>
     {d.books.length + soon.length ? <div className="hm-shelf">
       {d.books.map(b => <Link key={b.id} className="hm-book" to={b.readable && b.owned ? openPath(b) : '/student/books'}>
-        <Book3D b={b} size="sm" /><span>{b.track === 'exam' ? b.title : b.subject || b.title}</span>
+        <Book3D b={b} size="sm" className="b3-flat" /><span>{b.track === 'exam' ? b.title : b.subject || b.title}</span>
         <small>{b.track === 'exam' ? 'Exam pack' : !b.readable ? 'Being prepared' : b.progress ? b.progress + '% read' : 'Not started'}</small></Link>)}
-      {soon.map(b => <div key={b.id} className="hm-book soon" title="Coming soon"><Book3D b={b} size="sm" /><span>{b.subject || b.title}</span></div>)}
+      {soon.map(b => <div key={b.id} className="hm-book soon" title="Coming soon"><Book3D b={b} size="sm" className="b3-flat" /><span>{b.subject || b.title}</span></div>)}
     </div> : <div className="hm-muted">{d.me.individual ? 'Nothing yet. Pick your textbooks or an exam pack from the store.' : 'No books yet. Your school assigns books to your class, or get one from the store.'}</div>}
   </section>
 }
