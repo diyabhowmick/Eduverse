@@ -14,7 +14,8 @@ import { useBlink } from './blink'
 import './page-eddie.css'
 
 // EddieBuddy already has an Eddie on these pages: the reader (ReaderEddie) and the test result. While this is false
-// Page Eddie stays off them, so two never overlap. Home has no Eddie of its own any more: Page Eddie is the one there.
+// Page Eddie stays off them, so two never overlap. Home has its own Eddie again (its Ask Eddie, in the third column), so
+// Page Eddie is off there too: see OWN_EDDIE.
 export const REPLACE_BUDDY = false
 const BUDDY_PAGES = { student: ['read', 'result'] }
 // While a test is being taken he is gone altogether. The chapter test is its own route; the mock exam runner opens over

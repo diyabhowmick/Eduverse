@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../api'
-import { useLoad, Page, Ring, Icon, Sheet, Field, useToast, plural } from '../../ui'
+import { useLoad, Page, Icon, Sheet, Field, useToast, plural } from '../../ui'
 import { openPath } from './common'
-import Book3D from '../../Book3D'
+import Book3D, { CoverArt } from '../../Book3D'
 import '../../study.css'
 import EddieBuddy, { PlanList, planFor } from '../../EddieBuddy'
 import { useBlink } from '../../blink'
@@ -28,20 +28,40 @@ function openTest() {
 const ago = t => { if (!t) return ''; const n = Math.floor((new Date(new Date().toDateString()) - new Date(new Date(t + (String(t).endsWith('Z') ? '' : 'Z')).toDateString())) / 86400000)
   return n <= 0 ? 'Last read today' : n === 1 ? 'Last read yesterday' : `Last read ${n} days ago` }
 
-// Continue: one row, and the lead of the page: the deepest surface and its one red button. The headline is the section
-// the student stopped in ("2.1 Rest and Motion", home()'s reading.section) with the book as the eyebrow; a unit's
-// opening has no number, so there the book's title stays the headline. Under it the unit and when, and how often the
-// unit came up in past papers when there are enough of them to say (past_topics.unit_papers).
-function ContinueCard({ b, at }) {
-  const sec = at?.section, unit = at?.chapter ?? b.position?.chapter, pp = at?.past_papers
-  return <Link className="card home-cont" to={openPath(b)}>
-    <Book3D b={b} size="sm" />
-    <div className="hc-t"><div className="k">Continue reading{sec ? ` · ${b.title}` : unit != null ? ` · Unit ${unit}` : ''}</div>
-      <h2>{sec ? `${sec.number} ${sec.title}` : b.title}</h2>
-      <div className="muted">{[sec && unit != null && `Unit ${unit}`, ago(b.last_read) || 'Pick up where you stopped'].filter(Boolean).join(' · ')}</div>
-      {pp && <div className="hc-pp">Unit {unit} came up in <b>{pp.hits} of the last {pp.of}</b> {pp.exam} papers</div>}</div>
-    <Ring value={b.progress} max={100} size={52} stroke={5}><span>{b.progress}%</span></Ring>
-    <span className="btn primary">Continue</span></Link>
+/* The hero: the book being read, on a red banner (public/home/hero-bg.png, 7:1). Everything is placed in percentages of
+   the hero's width (cqw: it is a size container) so it scales as one picture. On the left the book's cover stands on a
+   glowing pedestal (public/home/pedestal.png), the dark generic cover when it has no image, so the pedestal is never
+   empty; then what to continue, and when it was last read; the book's progress as a donut over the Continue button;
+   and Eddie, thumbs up, free to overhang the bottom edge rather than be cut off by it (hidden below 1100px). */
+const PED = 1100 / 340                                   // pedestal.png's width over its height
+function Hero({ b, at }) {
+  const sec = at?.section, unit = at?.chapter ?? b.position?.chapter
+  const book = b.grade && b.subject ? `Class ${b.grade} ${b.subject}` : b.title
+  const pct = Math.max(0, Math.min(100, Math.round(b.progress || 0)))
+  // CoverArt's type is sized by --k (1 at a 150px cover); the cover here is 7% of the hero's width
+  const el = useRef(null), [k, setK] = useState(.5)
+  useLayoutEffect(() => {
+    const h = el.current; if (!h) return
+    const fit = () => setK(h.clientWidth * .07 / 150)
+    fit(); const ro = new ResizeObserver(fit); ro.observe(h); return () => ro.disconnect()
+  }, [])
+  const C = 2 * Math.PI * 50
+  return <Link ref={el} className="hm-heroc" to={openPath(b)} aria-label={`Continue ${sec ? `${sec.number} ${sec.title}` : b.title}, ${pct}% of ${b.title} read`}>
+    <img className="hm-ped" src="/home/pedestal.png" alt="" draggable="false" style={{ '--ped': PED }} />
+    <span className="hm-cover" style={{ '--k': k }} aria-hidden="true"><CoverArt b={b} /></span>
+    <span className="hm-hero-t">
+      <span className="hm-hero-k">Continue Learning</span>
+      <span className="hm-hero-h">{sec ? `${sec.number} ${sec.title}` : b.title}</span>
+      <span className="hm-hero-m">{[book, unit != null && `Unit ${unit}`, ago(b.last_read) || 'Pick up where you stopped'].filter(Boolean).join('  •  ')}</span>
+    </span>
+    <span className="hm-hero-go" aria-hidden="true">
+      <svg className="hm-donut" viewBox="0 0 109 109"><circle cx="54.5" cy="54.5" r="50" fill="none" stroke="rgba(255,255,255,.3)" strokeWidth="9" />
+        <circle cx="54.5" cy="54.5" r="50" fill="none" stroke="#fff" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${C * pct / 100} ${C}`} transform="rotate(-90 54.5 54.5)" />
+        <text x="54.5" y="54.5" textAnchor="middle" dominantBaseline="central" fill="#fff" fontSize="22" fontWeight="700">{pct}%</text></svg>
+      <span className="hm-hero-btn">Continue</span>
+    </span>
+    <img className="hm-hero-eddie" src="/eddie/eddie-thumbs-up.webp" alt="" draggable="false" />
+  </Link>
 }
 
 // Due today names what is due, from the cards' own topics (study.due_groups): a mistake "4 wrong", a saved explanation
@@ -75,7 +95,8 @@ function QuickCheck({ c }) {
   const [shown, setShown] = useState(false)
   const [q, ...opts] = String(c.front || '').split('\n').map(l => l.trim()).filter(Boolean)
   return <div className="hm-qc">
-    <div className="hm-muted">Quick check - {c.where || 'first card'}</div>
+    {/* the card's own label already starts "Quick check" for a quick-check card: say it once */}
+    <div className="hm-muted">{/^quick check/i.test(c.where || '') ? c.where : `Quick check - ${c.where || 'first card'}`}</div>
     <p className="hm-q">{q}</p>
     {opts.map((o, i) => <div key={i} className="hm-opt">{o}</div>)}
     {shown ? <p className="hm-a">{c.back || 'No answer saved on this card.'}</p>
@@ -86,10 +107,10 @@ function QuickCheck({ c }) {
 /* Due today, with what "Worth fixing first" used to offer folded into its rows. The rows are the due cards' topics
    (study.due_groups): red for mistakes, grey for words to recall (and notes), amber for "not sure". A mistakes row
    carries Quick fix, Worth fixing's own target (Revise's weak topics). The topic with the most open mistakes (home()'s
-   worst) is that row when it is one of them, else a row of its own; the first untested unit up to the one being read
-   (reading.untested) is a row with Take it, its test. Nothing else gets an action: there was none to carry over. */
+   worst) is that row when it is one of them, else a row of its own. Worth fixing's other row, the untested unit's Take it,
+   is the Unit Test quick action above (the same test, the same count). Nothing else gets an action: there was none. */
 const DOT = { mistake: 'red', saved: 'amber', word: 'grey', note: 'grey' }
-function DueCard({ r, worst, untested, book }) {
+function DueCard({ r, worst }) {
   const due = r?.due || 0, groups = r?.groups || [], first = r?.first?.[0]
   const w = (worst || [])[0]
   const fix = <Link className="hm-act" to="/student/revise?tab=weak">Quick fix</Link>
@@ -97,8 +118,6 @@ function DueCard({ r, worst, untested, book }) {
     count: (DUE[g.kind] || DUE.note)[1](g.count), act: g.kind === 'mistake' ? fix : null }))
   if (w && !groups.some(g => g.kind === 'mistake' && g.where === w.topic)) rows.push({ key: 'worst', dot: 'red',
     name: w.to.startsWith('/student/revise') ? w.topic : <Link to={w.to}>{w.topic}</Link>, count: `${plural(w.count, 'mistake')} open`, act: fix })
-  if (untested && book) rows.push({ key: 'untested', dot: 'grey', name: `Unit ${untested.chapter}${untested.title ? ` · ${untested.title}` : ''} test`,
-    count: plural(untested.questions, 'question'), act: <Link className="hm-act" to={`/student/test/${book.id}/${untested.chapter}`}>Take it</Link> })
   return <section className="hm-card hm-due" aria-label="Due today">
     <div className="hm-head"><Sq n="calendar" /><div className="hm-ht"><b>Due Today</b><span className="hm-muted">{due ? cards(due) : 'Nothing due'}</span></div>
       <Link className="hm-pill" to="/student/revise">View All <span aria-hidden="true">→</span></Link></div>
@@ -131,9 +150,10 @@ function ExamWeek({ date, onSet, book, rest, goal, week, streak }) {
   const plan = book && ahead && left > 0 ? planLine(left, rest?.minutes, goal, book.title) : ''
   return <section className="hm-card hm-ew">
     <div className="hm-exam">
-      <div className="hm-head"><Sq n="calendar" /><div className="hm-ht"><b>Your Exam</b><span className="hm-line">{line}</span>
-        <span className="hm-muted hm-when">{ahead && <Glyph n="clock" s={13} />}{sub}</span></div>
-        <div className="hm-exam-r"><Sq n="calendar" /><button type="button" className="hm-chip" onClick={onSet}>{ahead ? 'Change' : 'Set date'}</button></div></div>
+      <div className="hm-head"><Sq n="calendar" /><div className="hm-ht"><div className="hm-exam-top"><b>Your Exam</b>
+          <button type="button" className="hm-chip" onClick={onSet}>{ahead ? 'Change' : 'Set date'}</button></div>
+        <div className="hm-exam-body"><div className="hm-exam-txt"><span className="hm-line">{line}</span>
+          <span className="hm-muted hm-when">{ahead && <Glyph n="clock" s={13} />}{sub}</span></div><Sq n="calendar" /></div></div></div>
       {ahead && book && <div className="hm-read"><div className="hm-bar" role="progressbar" aria-valuenow={book.progress} aria-valuemin={0} aria-valuemax={100} aria-label={book.title + ' read'}>
         <i style={{ width: book.progress + '%' }} /></div><small>{book.progress}% of {book.title} read{rest?.sections ? ` · ${plural(rest.sections, 'section')} left${rest.minutes >= QUOTE_MIN ? `, about ${rest.minutes} min` : ''}` : ''}</small></div>}
       {plan && <p className="hm-say">{plan}</p>}
@@ -143,19 +163,17 @@ function ExamWeek({ date, onSet, book, rest, goal, week, streak }) {
   </section>
 }
 
-// This week, a bar a day. A day with no study is a grey dot on the baseline, not an empty bar. Today is the red bar with
-// its label bold and dark; the other days' bars and labels are muted. The streak line shows only when the streak is at
-// risk: studied yesterday, nothing yet today.
+// This week, a bar a day. A day with practice is a red rounded bar with its label bold and dark, the only colour in the
+// card; a day without is a small grey dot on the baseline, its label muted. The streak line shows only when the streak is
+// at risk: studied yesterday, nothing yet today.
 function Week({ week, streak }) {
   const total = week.reduce((a, w) => a + w.minutes, 0), max = Math.max(10, ...week.map(w => w.minutes))
   const atRisk = !streak && week.length === 7 && week[5].minutes > 0
-  const today = new Date().toISOString().slice(0, 10)
-  const isToday = (w, i) => w.day === today || (!week.some(x => x.day === today) && i === week.length - 1)
   return <div className="hm-week">
     <div className="hm-wh"><b>This Week</b><span className="hm-muted">{total} minutes</span></div>
-    <div className="hm-bars">{week.map((w, i) => {
+    <div className="hm-bars">{week.map(w => {
       const day = new Date(w.day + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short' })
-      return <div key={w.day} className={isToday(w, i) ? 'on' : ''} title={w.minutes ? `${day}: ${w.minutes} min` : `${day}: no study`}>
+      return <div key={w.day} className={w.minutes ? 'on' : ''} title={w.minutes ? `${day}: ${w.minutes} min` : `${day}: no study`}>
         {w.minutes ? <i style={{ height: (w.minutes / max * 64 + 6) + 'px' }} /> : <i className="none" />}<span>{day}</span></div>
     })}</div>
     {!total && <div className="hm-muted hm-gap">Nothing yet this week. A few minutes today starts the chart.</div>}
@@ -163,16 +181,17 @@ function Week({ week, streak }) {
   </div>
 }
 
-// My books: the covers in a row with the subject beneath, then the ones on the way for their class (as before).
+// My books: the covers in a row, the subject beneath each and how far it is read under that (visible, not hover text:
+// phones have no hover), then the ones on the way for their class, whose covers already say Coming soon.
 function MyBooks({ d }) {
   const soon = d.upcoming || []
   return <section className="hm-card hm-books">
     <div className="hm-wh"><b>My Books</b><Link className="hm-link" to="/student/books">All</Link>
       {d.store_on && <Link className="hm-link red" to="/student/store">Browse the store <span aria-hidden="true">→</span></Link>}</div>
     {d.books.length + soon.length ? <div className="hm-shelf">
-      {d.books.map(b => <Link key={b.id} className="hm-book" to={b.readable && b.owned ? openPath(b) : '/student/books'}
-        title={b.track === 'exam' ? 'Exam pack' : !b.readable ? 'Being prepared' : b.progress ? b.progress + '% read' : 'Not started'}>
-        <Book3D b={b} size="sm" /><span>{b.track === 'exam' ? b.title : b.subject || b.title}</span></Link>)}
+      {d.books.map(b => <Link key={b.id} className="hm-book" to={b.readable && b.owned ? openPath(b) : '/student/books'}>
+        <Book3D b={b} size="sm" /><span>{b.track === 'exam' ? b.title : b.subject || b.title}</span>
+        <small>{b.track === 'exam' ? 'Exam pack' : !b.readable ? 'Being prepared' : b.progress ? b.progress + '% read' : 'Not started'}</small></Link>)}
       {soon.map(b => <div key={b.id} className="hm-book soon" title="Coming soon"><Book3D b={b} size="sm" /><span>{b.subject || b.title}</span></div>)}
     </div> : <div className="hm-muted">{d.me.individual ? 'Nothing yet. Pick your textbooks or an exam pack from the store.' : 'No books yet. Your school assigns books to your class, or get one from the store.'}</div>}
   </section>
@@ -302,7 +321,7 @@ export default function Home() {
         {running ? <Link className="hero" to={`/student/exam/${running.bid}?tab=tests`}><div className="hero-body"><div className="k">Test in progress</div><h2>{running.title}</h2>
             <div className="muted">{Object.keys(running.answers || {}).length} of {running.questions.length} answered. Your answers are saved on this device.</div></div>
             <span className="btn primary lg inline"><Icon n="play" s={16} />Resume test</span></Link>
-          : reading ? <ContinueCard b={reading} at={at} />
+          : reading ? <Hero b={reading} at={at} />
           : x ? <Link className="hero" to={`/student/exam/${x.id}?tab=practice`}><div className="hero-body"><div className="k">Keep practising</div><h2>{x.title}</h2>
             <div className="muted">{x.practised ? `${plural(x.practised, 'question')} practised so far. Pick up where you left off.` : 'Start with a few questions. Every answer shows you the solution.'}</div></div>
             <span className="btn primary lg inline">{x.practised ? 'Continue' : 'Start practising'}</span></Link>
@@ -320,19 +339,20 @@ export default function Home() {
       </nav>
 
       <div className="hm-grid">
-        <div className="hm-col hg-l">
-          <DueCard r={d.revise} worst={d.worst} untested={untested} book={reading} />
-          {/* the rest of today's plan, without what the page already shows: the hero's own step, the exam date (its card)
-              and the minutes goal (the stat row) */}
-          {planRows.length > 0 && <PlanList plan={plan} onGoal={() => setGoalOpen(true)} skip={planSkip} />}
+        <div className="hm-col">
+          <DueCard r={d.revise} worst={d.worst} />
         </div>
         <div className="hm-col">
           <ExamWeek date={d.exam_date} onSet={() => setGoalOpen(true)} book={reading} rest={at?.left} goal={d.goal_minutes} week={d.week} streak={d.streak} />
           <MyBooks d={d} />
         </div>
-        <div className="hm-col">
+        <div className="hm-col hg-l">
           <Cheer d={d} />
           <AskEddie d={d} running={running} onNamed={reload} />
+          {/* the rest of today's plan, without what the page already shows: the hero's own step, the exam date (its card)
+              and the minutes goal (the stat row). Here, under Eddie, it levels the three columns; hg-l keeps its compact
+              rows (polish.css). */}
+          {planRows.length > 0 && <PlanList plan={plan} onGoal={() => setGoalOpen(true)} skip={planSkip} />}
         </div>
       </div>
 
