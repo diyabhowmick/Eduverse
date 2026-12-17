@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useLoad, Page } from '../../ui'
 import { scenery, MapScene, labelRoom, BANNER_NUM } from './mapScenery'
 import { MyAvatar } from '../../avatars'
+import MapOverview from './MapOverview'
 
 /* The book as a road.
 
@@ -49,8 +50,45 @@ const stars = k => '★★★☆☆☆'.slice(3 - k, 6 - k)
 export default function LearningMap() {
   const { id } = useParams()
   const nav = useNavigate()
-  const { data: home } = useLoad(id ? null : '/api/student/home', [id])
+  const [params] = useSearchParams()
+  // Home is asked for here as well when a book is open, only for the minutes it already reports for each book.
+  const { data: home } = useLoad('/api/student/home', [])
   const { data, error } = useLoad(id ? `/api/student/books/${id}/map` : null, [id])
+
+  /* ---- no book chosen: offer the ones they have ---- */
+  if (!id) return <PickBook home={home} nav={nav} />
+  if (error) return <Page title="Your learning map"><div className="card empty">{error}</div></Page>
+  if (!data) return <Page title="Your learning map"><div className="card empty">Loading the road…</div></Page>
+
+  // The front page by default; "View full roadmap" opens the road itself.
+  if (params.get('view') === 'road') return <RoadMap id={id} data={data} />
+  const book = home?.books?.find(b => String(b.id) === String(id))
+  return <MapOverview id={id} data={data} minutes={typeof book?.minutes === 'number' ? book.minutes : null} />
+}
+
+function PickBook({ home, nav }) {
+  const books = (home?.books || []).filter(b => b.track !== 'exam')
+  if (books.length === 1) return <Navigateish to={`/student/map/${books[0].id}`} nav={nav} />
+  return (
+    <Page title="Your learning map" sub="Pick a book to see its road">
+      {home && !books.length && <div className="card empty">No textbooks yet. Get one from the store and its map appears here.</div>}
+      <div className="map-pick">
+        {books.map(b => (
+          <Link key={b.id} className="map-pick-card" to={`/student/map/${b.id}`}>
+            <b>{b.title}</b>
+            <span>{[b.board, b.grade && 'Class ' + b.grade, b.subject].filter(Boolean).join(' · ')}</span>
+            <div className="map-pick-bar"><i style={{ width: Math.round(b.progress || 0) + "%" }} /></div>
+            <span className="muted">{Math.round(b.progress || 0)}% of the road travelled</span>
+          </Link>
+        ))}
+      </div>
+    </Page>
+  )
+}
+
+/* The whole road, as it has always been drawn. */
+function RoadMap({ id, data }) {
+  const nav = useNavigate()
   const scroller = useRef(null)
   // The road is laid out at the width there is (see ROAD_MIN above); scale stays 1
   // except on a box narrower than any phone.
@@ -101,30 +139,6 @@ export default function LearningMap() {
     return () => { el.removeEventListener('scroll', onScroll); clearTimeout(t); io.disconnect() }
   }, [scene])
 
-  /* ---- no book chosen: offer the ones they have ---- */
-  if (!id) {
-    const books = (home?.books || []).filter(b => b.track !== 'exam')
-    if (books.length === 1) return <Navigateish to={`/student/map/${books[0].id}`} nav={nav} />
-    return (
-      <Page title="Your learning map" sub="Pick a book to see its road">
-        {home && !books.length && <div className="card empty">No textbooks yet. Get one from the store and its map appears here.</div>}
-        <div className="map-pick">
-          {books.map(b => (
-            <Link key={b.id} className="map-pick-card" to={`/student/map/${b.id}`}>
-              <b>{b.title}</b>
-              <span>{[b.board, b.grade && 'Class ' + b.grade, b.subject].filter(Boolean).join(' · ')}</span>
-              <div className="map-pick-bar"><i style={{ width: Math.round(b.progress || 0) + "%" }} /></div>
-              <span className="muted">{Math.round(b.progress || 0)}% of the road travelled</span>
-            </Link>
-          ))}
-        </div>
-      </Page>
-    )
-  }
-
-  if (error) return <Page title="Your learning map"><div className="card empty">{error}</div></Page>
-  if (!data) return <Page title="Your learning map"><div className="card empty">Loading the road…</div></Page>
-
   const height = (nodes.length ? nodes[nodes.length - 1].y : TOP) + PAD
   const isHere = n => n.kind === 'sec' && n.s.id === data.current?.section
   const here = nodes.find(isHere)
@@ -145,6 +159,7 @@ export default function LearningMap() {
       actions={<>
         <span className="map-chip gold">★ {data.stars}</span>
         <span className="map-chip fire">🔥 {data.streak}</span>
+        <Link className="btn" to={{ search: '' }}>Overview</Link>
         <Link className="btn" to={`/student/read/${id}`}>Open the book</Link>
       </>}>
 

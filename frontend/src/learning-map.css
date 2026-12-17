@@ -1,0 +1,161 @@
+/* The Learning map's front page (MapOverview.jsx). Everything is scoped under .lm so nothing else in the app changes. */
+
+.lm{display:flex;flex-direction:column;gap:20px}
+.lm h2,.lm h3{margin:0}
+
+.lm-btn{display:inline-flex;align-items:center;gap:6px;justify-content:center;border:0;border-radius:999px;padding:10px 20px;font:inherit;font-weight:700;
+  color:#fff;background:linear-gradient(135deg,#8B5CF6,#6366F1);box-shadow:0 6px 18px rgba(124,92,255,.4);cursor:pointer;text-decoration:none;white-space:nowrap}
+.lm-btn:hover{filter:brightness(1.08)}
+.lm-btn.ghost{background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+.lm-btn.ghost:hover{background:rgba(255,255,255,.18)}
+.lm-btn.sm{padding:6px 14px;font-size:12.5px}
+.lm-btn:focus-visible,.lj-orb:focus-visible{outline:2px solid #5EE7FF;outline-offset:3px}
+
+/* ---------- 1. Hero ---------- */
+.lm-hero{position:relative;overflow:hidden;border-radius:22px;color:#fff;display:grid;grid-template-columns:minmax(220px,1fr) minmax(280px,1.2fr);
+  align-items:center;gap:24px;padding:30px 36px;min-height:260px;
+  background:
+    radial-gradient(40% 70% at 18% 30%,rgba(236,72,153,.28),transparent 70%),
+    radial-gradient(45% 80% at 82% 85%,rgba(56,189,248,.22),transparent 70%),
+    radial-gradient(60% 90% at 55% 0%,rgba(139,92,246,.35),transparent 70%),
+    linear-gradient(125deg,#2A0F57 0%,#311B7A 45%,#1E2A78 100%)}
+.lm-stars{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.lm-stars .tw{animation:lm-twinkle 3.6s ease-in-out infinite}
+@keyframes lm-twinkle{0%,100%{opacity:.25}50%{opacity:1}}
+
+.lm-hero-eddie{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:4px;min-height:210px}
+.lm-perch{position:relative;width:190px;height:210px;flex:none;animation:lm-float 6s ease-in-out infinite}
+@keyframes lm-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.lm-moon{position:absolute;left:0;bottom:0;width:190px;height:190px;filter:drop-shadow(0 0 22px rgba(255,214,110,.45))}
+/* Eddie sits in the hollow of the crescent */
+.lm-sitter{position:absolute;left:62px;bottom:58px;height:150px}
+.lm-say{position:relative;align-self:flex-start;margin-top:6px;background:#fff;color:#2A1B5C;font-weight:700;font-size:13.5px;line-height:1.3;
+  padding:9px 14px;border-radius:14px;box-shadow:0 8px 22px rgba(0,0,0,.25);max-width:150px;order:2}
+.lm-say:after{content:"";position:absolute;left:-7px;bottom:12px;border:8px solid transparent;border-right-color:#fff;border-left:0}
+
+.lm-hero-progress{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:16px}
+.lm-hero-progress h2{font-size:20px;letter-spacing:.2px}
+.lm-hero-row{display:flex;align-items:center;gap:26px;flex-wrap:wrap}
+.lm-ring{position:relative;width:128px;height:128px;flex:none}
+.lm-ring svg{width:100%;height:100%;filter:drop-shadow(0 0 10px rgba(94,231,255,.35))}
+.lm-ring circle{transition:stroke-dashoffset .8s ease}
+.lm-ring span{position:absolute;inset:0;display:grid;place-content:center;text-align:center;line-height:1.1}
+.lm-ring b{font-size:28px}
+.lm-ring small{font-size:11px;opacity:.7;text-transform:uppercase;letter-spacing:.6px}
+.lm-stats{display:flex;gap:10px;margin:0;flex-wrap:wrap}
+.lm-stats div{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px 14px;min-width:96px}
+.lm-stats dt{font-size:11.5px;opacity:.72;margin-bottom:2px}
+.lm-stats dd{margin:0;font-size:22px;font-weight:700}
+.lm-stats dd small{font-size:13px;font-weight:400;opacity:.65}
+
+/* Eddie: the open and closed frames stacked; the closed one shows only while he blinks */
+.lm-eddie{position:relative;display:inline-block;aspect-ratio:1/1}
+.lm-eddie img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none}
+.lm-eddie .lm-shut{opacity:0}
+.lm-eddie.shut .lm-shut{opacity:1}
+.lm-eddie.shut .lm-open{opacity:0}
+
+/* ---------- 2. The journey ---------- */
+.lm-journey{position:relative;overflow:hidden;border-radius:22px;color:#fff;display:grid;grid-template-columns:minmax(220px,1fr) 2fr;gap:24px;
+  align-items:center;padding:28px 32px;
+  background:radial-gradient(50% 90% at 75% 100%,rgba(99,102,241,.3),transparent 70%),linear-gradient(135deg,#1A1240 0%,#221A55 50%,#141B45 100%)}
+.lj-intro{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0}
+.lj-pill{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px;
+  background:rgba(139,92,246,.25);border:1px solid rgba(167,139,250,.45);color:#E4D9FF}
+.lj-intro h2{font-size:22px}
+.lj-intro p{margin:0 0 6px;opacity:.75}
+
+.lj-track{overflow-x:auto;overflow-y:hidden;padding:4px 2px 6px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent}
+.lj-row{display:flex;align-items:flex-end;min-width:720px}
+.lj-stop{flex:none;width:118px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.lj-card{width:112px;box-sizing:border-box;padding:8px 9px;border-radius:12px;text-align:center;display:flex;flex-direction:column;gap:3px;align-items:center;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px)}
+.lj-card small{font-size:10.5px;opacity:.65}
+.lj-card b{font-size:12.5px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lj-stop.current .lj-card{padding:12px 9px;gap:8px;background:rgba(139,92,246,.22);border-color:rgba(196,181,253,.5);box-shadow:0 8px 24px rgba(124,58,237,.35)}
+.lj-stop.ahead .lj-card{opacity:.6}
+.lj-card.ghost{background:none;border-color:transparent}
+
+/* every stop sits in a slot of the same height so the line runs through the middle of all of them */
+.lj-slot{height:96px;display:grid;place-items:center;position:relative}
+.lj-orb{position:relative;width:52px;height:52px;border-radius:50%;border:0;padding:0;cursor:pointer;display:grid;place-items:center}
+.lj-stop.done .lj-orb{background:radial-gradient(circle at 34% 28%,#FF9AA2 0,#E0212F 38%,#8E0F1A 78%,#4A0610 100%);
+  box-shadow:inset -5px -7px 12px rgba(0,0,0,.45),inset 3px 4px 6px rgba(255,255,255,.35),0 0 0 2px rgba(255,150,160,.25),0 0 22px rgba(224,33,47,.55)}
+.lj-stop.current .lj-orb{width:72px;height:72px;background:radial-gradient(circle at 34% 28%,#E9D5FF 0,#A855F7 36%,#6D28D9 72%,#2E1065 100%);
+  box-shadow:inset -6px -8px 14px rgba(0,0,0,.45),inset 4px 5px 8px rgba(255,255,255,.4),0 0 30px rgba(168,85,247,.75)}
+.lj-stop.current .lj-orb:before{content:"";position:absolute;inset:-9px;border-radius:50%;border:2px solid rgba(196,181,253,.8);
+  box-shadow:0 0 14px rgba(168,85,247,.6);animation:lj-pulse 2.4s ease-in-out infinite}
+@keyframes lj-pulse{0%,100%{transform:scale(1);opacity:.95}50%{transform:scale(1.08);opacity:.55}}
+.lj-stop.ahead .lj-orb{background:radial-gradient(circle at 34% 28%,#B9AFD6 0,#776C9C 40%,#433A66 78%,#26203F 100%);opacity:.7;
+  box-shadow:inset -5px -7px 12px rgba(0,0,0,.45),inset 3px 4px 6px rgba(255,255,255,.22),0 0 14px rgba(120,108,170,.3)}
+.lj-orb:hover{filter:brightness(1.12)}
+.lj-play{width:26px;height:26px;margin-left:3px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
+.lj-badge{position:absolute;right:-4px;top:-4px;width:20px;height:20px;border-radius:50%;background:#22C55E;display:grid;place-items:center;
+  box-shadow:0 0 0 2px #1A1240,0 0 8px rgba(34,197,94,.6)}
+.lj-badge svg{width:12px;height:12px}
+.lj-trophy{width:56px;height:64px;filter:drop-shadow(0 0 14px rgba(255,200,61,.55))}
+
+/* the line between stops: glowing cyan behind the student, dim dotted purple ahead */
+.lj-link{position:relative;flex:1 1 0;min-width:28px;height:0;margin:0 -2px 48px;border-top:3px dotted rgba(167,139,250,.45);font-style:normal}
+.lj-link.lit{border-top:4px solid #5EE7FF;margin-bottom:47.5px;box-shadow:0 0 10px rgba(94,231,255,.8),0 0 2px #fff}
+.lj-link em{position:absolute;left:50%;top:8px;transform:translateX(-50%);font-size:10.5px;font-style:normal;white-space:nowrap;opacity:.6}
+
+/* ---------- 3. Three cards ---------- */
+.lm-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.lm-card{padding:18px 20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.lm-card h3{font-size:15.5px}
+
+.lu-track{overflow-x:auto;padding-bottom:4px}
+.lu-steps{list-style:none;margin:0;padding:0;display:flex;min-width:max-content}
+.lu-steps li{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;width:64px;flex:none;font-size:11.5px;color:var(--ink-3)}
+.lu-steps li:not(:first-child):before{content:"";position:absolute;top:15px;right:50%;width:100%;height:3px;background:var(--line-2);z-index:0}
+.lu-steps li.done:before,.lu-steps li.current:before{background:#E0212F}
+.lu-dot{position:relative;z-index:1;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;
+  background:var(--panel);border:2px solid var(--line-2);color:var(--ink-3)}
+.lu-dot svg{width:15px;height:15px}
+.lu-steps li.done .lu-dot{background:#E0212F;border-color:#E0212F;color:#fff}
+.lu-steps li.current .lu-dot{background:#7C3AED;border-color:#C4B5FD;color:#fff;box-shadow:0 0 0 4px rgba(124,58,237,.18)}
+.lu-steps li.current{color:var(--ink);font-weight:700}
+.lu-key{margin:0;display:flex;gap:14px;font-size:12px;color:var(--ink-3);align-items:center;flex-wrap:wrap}
+.lu-key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.lu-key i.done{background:#E0212F}
+.lu-key i.current{background:#7C3AED}
+.lu-key i.ahead{background:var(--line-2)}
+
+.ln-body{display:flex;gap:12px;align-items:flex-start}
+.ln-body > div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ln-body small{font-size:12px;color:var(--ink-3)}
+.ln-body b{font-size:15px}
+.ln-icon{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#7C3AED;background:rgba(124,58,237,.12)}
+.ln-icon svg{width:22px;height:22px}
+.ln .btn{align-self:flex-start;margin-top:auto}
+
+.lc{flex-direction:row;align-items:center;justify-content:space-between}
+.lc > div{display:flex;flex-direction:column;gap:8px;min-width:0}
+.lc p{margin:0;color:var(--ink-2)}
+.lc-eddie{flex:none;width:96px}
+
+/* ---------- smaller screens ---------- */
+@media (max-width:1100px){
+  .lm-cards{grid-template-columns:1fr 1fr}
+  .lm-cards > :last-child{grid-column:1 / -1}
+}
+@media (max-width:900px){
+  .lm-hero,.lm-journey{grid-template-columns:1fr;padding:22px 18px}
+  .lm-hero-eddie{min-height:190px}
+  .lm-hero-progress{align-items:stretch}
+  .lm-hero-progress .lm-btn{align-self:flex-start}
+  .lm-cards{grid-template-columns:1fr}
+}
+@media (max-width:480px){
+  .lm-perch{width:160px;height:180px}
+  .lm-moon{width:160px;height:160px}
+  .lm-sitter{left:52px;bottom:48px;height:128px}
+  .lm-hero-row{gap:16px}
+  .lm-ring{width:108px;height:108px}
+}
+
+/* No twinkling, no pulsing, no float. styles.css already stops every animation; this says so here too. */
+@media (prefers-reduced-motion:reduce){
+  .lm .lm-stars .tw,.lm .lm-perch,.lm .lj-stop.current .lj-orb:before{animation:none!important}
+}
