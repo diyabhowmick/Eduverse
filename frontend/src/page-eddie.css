@@ -6,7 +6,7 @@
   right:max(24px,calc(env(safe-area-inset-right) + 12px));
   --pe-hh:var(--pe-h,160px);--pe-w:calc(var(--pe-hh) * var(--pe-ratio,1))}   /* --pe-h: roomy, normal or tight (PageEddie.jsx) */
 .pe-rise{position:relative;display:flex;flex-direction:column;align-items:flex-end}
-.pe-rise:not(.in){opacity:0}
+.pe-rise:not(.in){opacity:0;visibility:hidden}   /* hidden also takes his button out of the Tab order (and from screen readers) until he is visible */
 .pe-rise:not(.in) *{pointer-events:none!important}   /* not clickable until he is visible */
 .pe-rise.in{animation:pe-rise .55s cubic-bezier(.2,.8,.3,1) both}
 
