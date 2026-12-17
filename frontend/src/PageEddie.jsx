@@ -20,6 +20,9 @@ const BUDDY_PAGES = { student: ['read', 'result'] }
 // While a test is being taken he is gone altogether. The chapter test is its own route; the mock exam runner opens over
 // the exam pack page and marks <body data-immersive> for as long as it is on screen (it hides the menus the same way).
 const TEST_PAGES = { student: ['test'] }
+// Pages that draw their own Eddies: the Learning map has him on the moon and in its encouragement card, overview and
+// road alike, so a third in the corner would be too many.
+const OWN_EDDIE = { student: ['map'] }
 function useImmersive() {
   const get = () => 'immersive' in document.body.dataset
   const [on, setOn] = useState(get)
@@ -40,7 +43,6 @@ const PAGES = {
     '': HOME,
     picture: HOME,   // Home, with the picture sheet over it
     universe: ['hologram', 'Every star is something you have learned. Tap one to see what it links to.'],
-    map: ['detective', "Let's track down what to learn next."],
     books: ['books-hug', 'All your books in one place. Pick up where you left off?'],
     notebook: ['reading-open', 'Your notes live here. Read them again and they stick.'],
     board: ['teaching', 'Sketch it out. Drawing an idea is a great way to learn it.'],
@@ -121,7 +123,7 @@ export default function PageEddie({ portal, base }) {
   const [pose, said] = PAGES[portal]?.[seg] || FALLBACK
   const line = typeof said === 'function' ? said(callName(auth.user()?.name)) : said
   const testing = useImmersive() || (TEST_PAGES[portal] || []).includes(seg)
-  const off = testing || (!REPLACE_BUDDY && (BUDDY_PAGES[portal] || []).includes(seg))
+  const off = testing || (OWN_EDDIE[portal] || []).includes(seg) || (!REPLACE_BUDDY && (BUDDY_PAGES[portal] || []).includes(seg))
   const student = portal === 'student'
 
   const [hidden, setHidden] = useState(hiddenSet)
