@@ -5,19 +5,17 @@ import { useId } from 'react'
 
 /* Which stop the student is at, over the book's stops (sections) in order. Shared by the overview and the full road,
    so the two pages always agree.
-   - lastDone is the furthest stop that is done.
-   - Nothing done: the first stop.
-   - lastDone is the last stop: -1, no current stop. That covers a finished book, and a book whose last stop is done
-     with others skipped; callers tell those apart (every stop done or not) where it matters, e.g. the final trophy.
-   - Otherwise: the first stop after lastDone that is not done.
-   A stop skipped before the current one stays unread: it is not done, and it is not current. */
+   - Every stop done: the book is complete, and there is no current stop (-1). So is a book with no stops.
+   - Otherwise, with lastDone the furthest stop that is done (-1 if none): the first stop after lastDone that is not
+     done, and if there is none (the last stop is done but others are not), the first stop that is not done at all.
+   A stop skipped before the current one stays unread: it is not done, and it is not current. A stop read after the
+   current one stays done (red, with its tick) but is not travelled to: the road is dotted there. */
 export function currentIndex(stops) {
-  if (!stops.length) return -1
+  if (!stops.length || stops.every(s => s.done)) return -1
   let lastDone = -1
   stops.forEach((s, i) => { if (s.done) lastDone = i })
-  if (lastDone < 0) return 0
-  if (lastDone === stops.length - 1) return -1
-  return stops.findIndex((s, i) => i > lastDone && !s.done)
+  const next = stops.findIndex((s, i) => i > lastDone && !s.done)
+  return next >= 0 ? next : stops.findIndex(s => !s.done)
 }
 
 /* ---------------- Lit spheres ---------------- */
@@ -120,8 +118,9 @@ export function SpaceMoon({ x, y, r }) {
   )
 }
 
-// Ringed planets' [body, ring] colours, picked by the road's seeded generator.
-export const PLANET_HUES = [['#3FB8AF', '#A8F0E6'], ['#E8955A', '#FFD3A8'], ['#7C8CF8', '#C9D0FF'], ['#D9659E', '#FFC2DE']]
+// Ringed planets' [body, ring] colours, picked by the road's seeded generator: violets and indigos only, like the moons,
+// so nothing in the sky can be mistaken for the road (its cyans, --lm-cyan and --lm-cyan-core, are the road's alone).
+export const PLANET_HUES = [['#8B5CF6', '#D4C2FF'], ['#6366F1', '#C7CBFF'], ['#7C4DCC', '#C9B3F5'], ['#5146B8', '#B9B4F0']]
 
 // A ringed planet, drawn faint (alpha) so it sits behind the road: the ring's far half behind the body, near half in front.
 export function RingedPlanet({ x, y, r, hue, alpha }) {
