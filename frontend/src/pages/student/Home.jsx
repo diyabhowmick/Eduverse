@@ -5,15 +5,12 @@ import { useLoad, Page, Icon, Sheet, Field, useToast, plural } from '../../ui'
 import { openPath } from './common'
 import Book3D, { CoverArt } from '../../Book3D'
 import '../../study.css'
-import EddieBuddy, { PlanList, planFor } from '../../EddieBuddy'
+import EddieBuddy from '../../EddieBuddy'
 import { useBlink } from '../../blink'
 import { callName } from '../../callname'
 import '../../home.css'
 
 const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }
-// minutes left are quoted only from this many up: under it the sections alone ("1 section left"), on the strip and
-// the exam card alike; a minute or two is not worth quoting
-const QUOTE_MIN = 5
 const daysTo = d => d ? Math.ceil((new Date(d + 'T00:00:00') - new Date(new Date().toDateString())) / 86400000) : null
 
 // A test left running on this device, so Home can offer to resume it.
@@ -78,7 +75,6 @@ const GLYPH = {
   map: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14',
   test: 'M9 4h6l1 2h3v15H5V6h3zM9 13l2 2 4-4',
   progress: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
-  cards: 'M8 4h12v13H8zM4 8v12h12',
   clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
   flame: 'M12 21c4 0 7-3 7-7 0-5-5-6-4-11-4 2-6 5-6 8-1-1-2-2-2-4-2 2-2 4-2 7 0 4 3 7 7 7z',
   check: 'M4 12l5 5L20 6',
@@ -128,8 +124,8 @@ function DueCard({ r, worst }) {
   </section>
 }
 
-// The exam date, the top half of the middle column's card: the days left and the date once a future date is set, with
-// how far through the book being read the student is; an invitation until then, and the passed date as it was. With
+// The exam date, the top half of the middle column's card: the days left and the date once a future date is set; an
+// invitation until then, and the passed date as it was. With
 // what is left of the book (reading.left: unread sections at the reader's pace) and the daily goal, one
 // sentence of arithmetic: the days to spare, or the minutes a day that would finish it in time.
 function planLine(left, mins, goal, title) {
@@ -139,7 +135,8 @@ function planLine(left, mins, goal, title) {
     : `At ${goal} minutes a day ${title} takes ${plural(need, 'day')}. ${Math.ceil(mins / left)} minutes a day finishes it in time.`
 }
 /* Your exam and this week, one card split by a hairline. The exam half keeps everything the exam card had: the countdown
-   (or the passed / not set lines), the date, Change, the read-progress bar of the book being read, and the plan line. */
+   (or the passed / not set lines), the date, Change, and the plan line. How much of the book is read is the hero's
+   donut, so it is not said again here. */
 function ExamWeek({ date, onSet, book, rest, goal, week, streak }) {
   const left = daysTo(date)
   const when = date ? new Date(date + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : ''
@@ -153,9 +150,7 @@ function ExamWeek({ date, onSet, book, rest, goal, week, streak }) {
       <div className="hm-head"><Sq n="calendar" /><div className="hm-ht"><div className="hm-exam-top"><b>Your Exam</b>
           <button type="button" className="hm-chip" onClick={onSet}>{ahead ? 'Change' : 'Set date'}</button></div>
         <div className="hm-exam-body"><div className="hm-exam-txt"><span className="hm-line">{line}</span>
-          <span className="hm-muted hm-when">{ahead && <Glyph n="clock" s={13} />}{sub}</span></div><Sq n="calendar" /></div></div></div>
-      {ahead && book && <div className="hm-read"><div className="hm-bar" role="progressbar" aria-valuenow={book.progress} aria-valuemin={0} aria-valuemax={100} aria-label={book.title + ' read'}>
-        <i style={{ width: book.progress + '%' }} /></div><small>{book.progress}% of {book.title} read{rest?.sections ? ` · ${plural(rest.sections, 'section')} left${rest.minutes >= QUOTE_MIN ? `, about ${rest.minutes} min` : ''}` : ''}</small></div>}
+          <span className="hm-muted hm-when">{ahead && <Glyph n="clock" s={13} />}{sub}</span></div></div></div></div>
       {plan && <p className="hm-say">{plan}</p>}
     </div>
     <hr className="hm-rule" />
@@ -250,18 +245,6 @@ function GoalSheet({ d, onClose, onSaved }) {
   </Sheet>
 }
 
-// Explore: every board and exam on the store's shelves, one tap to that shelf (v69)
-function Explore() {
-  const [seg, setSeg] = useState(null)
-  useEffect(() => { api('/api/student/store/segments').then(setSeg).catch(() => {}) }, [])
-  if (!seg || !(seg.boards.length || seg.exams.length)) return null
-  const chip = (to, label, n, soon) => <Link key={label} className="ex-chip" to={to}><b>{label}</b><small>{soon && soon === n ? 'Coming soon' : plural(n, 'book')}</small></Link>
-  return <div className="explore"><div className="section-h"><h3>Explore</h3><Link className="muted" style={{ fontSize: 13 }} to="/student/store">Open the store</Link></div>
-    {seg.boards.length > 0 && <div className="ex-row"><span className="ex-k">School boards</span>{seg.boards.map(b => chip(`/student/store?board=${encodeURIComponent(b.board)}`, b.board, b.books, b.upcoming))}</div>}
-    {seg.exams.length > 0 && <div className="ex-row"><span className="ex-k">Competitive exams</span>{seg.exams.map(x => chip(`/student/store?exam=${encodeURIComponent(x.exam)}`, x.exam, x.packs, x.upcoming))}</div>}
-  </div>
-}
-
 // The demo student's quick start (EDUVERSE_DEMO=1): the fixed Unit 1 test
 function DemoStart() {
   const [s, setS] = useState(null)
@@ -285,20 +268,19 @@ export default function Home() {
   // the book to carry on with: the one read last, or else any half-read one
   const reading = c || d.books.find(b => b.track !== 'exam' && b.readable && b.owned && b.progress > 0 && b.progress < 100)
   const startBook = !reading && d.books.find(b => b.track !== 'exam' && b.readable && b.owned)   // given a book, not started yet
-  const plan = planFor(d, running)
   // what home() says about the book being read; Home and home() choose it alike, and this keeps them from disagreeing
   const at = reading && d.reading?.book_id === reading.id ? d.reading : null
-  // Today's plan without what the page already shows; an empty plan is no card at all
-  const planSkip = ['exam', 'goal', ...(running ? ['test'] : reading && reading === c ? ['read'] : [])]
-  const planRows = plan.filter(i => !planSkip.includes(i.id))
-  const due = d.revise?.due || 0
+  // Your Progress is across all the student's books, the mean of the shelf's own "N% read" over the readable
+  // textbooks (exam packs have no read percent); with fewer than two it would be the hero's donut again, so no number
+  const texts = d.books.filter(b => b.track !== 'exam' && b.readable)
+  const overall = texts.length > 1 ? Math.round(texts.reduce((a, b) => a + (b.progress || 0), 0) / texts.length) : null
   const untested = at?.untested
-  // The quick actions: Unit test only when there is an untested unit (reading.untested, the same test "Take it" opens).
+  // The quick actions: Unit test only when there is an untested unit (reading.untested). Due Today is not one: its card
+  // is right below, with the same count and the same way in.
   const actions = [
     untested && reading && { k: 'test', to: `/student/test/${reading.id}/${untested.chapter}`, t: 'Unit Test', s: plural(untested.questions, 'Question'), g: 'test' },
-    { k: 'progress', to: '/student/progress', t: 'Your Progress', s: reading ? `${Math.round(reading.progress || 0)}%` : 'See how you are doing', g: 'progress' },
+    { k: 'progress', to: '/student/progress', t: 'Your Progress', s: overall != null ? `${overall}% across ${texts.length} books` : 'See how you are doing', g: 'progress' },
     { k: 'map', to: '/student/map', t: 'Learning Map', s: 'Explore', g: 'map' },
-    { k: 'due', to: '/student/revise', t: 'Due Today', s: due ? cards(due) : 'Nothing due', g: 'cards' },
   ].filter(Boolean)
   return (
     <div className="page home hm">
@@ -349,20 +331,9 @@ export default function Home() {
         <div className="hm-col hg-l">
           <Cheer d={d} />
           <AskEddie d={d} running={running} onNamed={reload} />
-          {/* the rest of today's plan, without what the page already shows: the hero's own step, the exam date (its card)
-              and the minutes goal (the stat row). Here, under Eddie, it levels the three columns; hg-l keeps its compact
-              rows (polish.css). */}
-          {planRows.length > 0 && <PlanList plan={plan} onGoal={() => setGoalOpen(true)} skip={planSkip} />}
         </div>
       </div>
 
-      {/* Not placed in the new design yet: kept, full width, until it is decided where they belong */}
-      {(d.store_on || d.practice.length > 0) && <div className="hm-extra">
-        {d.store_on && <Explore />}
-        {d.practice.length > 0 && <div><div className="section-h"><h3>Practise next</h3><span className="muted" style={{ fontSize: 13 }}>Chapters where you are losing marks</span></div>
-          <div className="suggest">{d.practice.map(s => <Link key={s.book_id + s.chapter} to={`/student/exam/${s.book_id}?tab=practice&chapter=${encodeURIComponent(s.chapter)}`}>
-            <b>{s.chapter}</b><span className="muted" style={{ fontSize: 12.5 }}>{s.pack}</span><span className="pct">{s.accuracy}% right in {plural(s.tried, 'try', 'tries')}</span></Link>)}</div></div>}
-      </div>}
       {goalOpen && <GoalSheet d={d} onClose={() => setGoalOpen(false)} onSaved={() => { setGoalOpen(false); toast('Saved'); reload() }} />}
     </div>
   )

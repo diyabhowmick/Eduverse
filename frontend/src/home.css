@@ -102,10 +102,6 @@
 .hm-chip{padding:5px 12px;border:0;border-radius:999px;background:#fff;color:var(--hm-ink);font:inherit;font-size:12px;font-weight:700;
   cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 [data-theme=dark] .hm-chip{background:var(--control)}
-.hm-read{margin-top:12px}
-.hm-bar{height:4px;border-radius:2px;background:var(--hm-line);overflow:hidden}
-.hm-bar i{display:block;height:100%;border-radius:2px;background:var(--hm-mute)}
-.hm-read small{display:block;margin-top:5px;font-size:12px;color:var(--hm-mute)}
 .hm-say{margin:10px 0 0;font-size:12.5px;line-height:1.45;color:var(--hm-mute)}
 
 .hm-wh{display:flex;align-items:baseline;gap:10px}
@@ -155,7 +151,6 @@
 .hm-eddie-label{padding:6px 16px;border-radius:999px;background:var(--hm-card);box-shadow:var(--hm-shadow);font-size:13px;font-weight:700}
 
 /* ---------- not placed yet: Explore and Practise next, full width under the columns ---------- */
-.hm-extra{display:flex;flex-direction:column;gap:var(--hm-gap)}
 
 /* ---------- narrower screens ---------- */
 @media (max-width:1100px){
