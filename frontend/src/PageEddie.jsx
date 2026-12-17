@@ -20,9 +20,8 @@ const BUDDY_PAGES = { student: ['read', 'result'] }
 // While a test is being taken he is gone altogether. The chapter test is its own route; the mock exam runner opens over
 // the exam pack page and marks <body data-immersive> for as long as it is on screen (it hides the menus the same way).
 const TEST_PAGES = { student: ['test'] }
-// Pages that draw their own Eddies, as path prefixes after the portal. A book's Learning map (/map/<id>, overview and
-// road alike) has him on the moon and in its encouragement card, so a third in the corner would be too many. The book
-// picker at /map has none of its own, so he stays there.
+// Pages that draw their own Eddies, as path prefixes after the portal. The whole Learning map (/map and /map/..., overview
+// and road alike) has him on the moon and in its encouragement card, so a third in the corner would be too many.
 const OWN_EDDIE = { student: ['map/'] }
 // How long he waits after a route change before rising, so a redirect beats him (see `due` below).
 const APPEAR_MS = 350

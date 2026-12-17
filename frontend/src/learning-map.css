@@ -1,5 +1,15 @@
 /* The Learning map's front page (MapOverview.jsx). Everything is scoped under .lm so nothing else in the app changes. */
 
+/* The space palette, shared by the overview and the full road (LearningMap.jsx) so the two cannot drift apart. The
+   overview's SVG sky and spheres carry the same values in MapOverview.jsx and mapArt.jsx. Colours given as r,g,b are
+   used as rgba(var(--x), alpha). */
+:root{
+  --lm-space-1:#160E2A;--lm-space-2:#251543;--lm-space-3:#191033;
+  --lm-space-135:linear-gradient(135deg,var(--lm-space-1) 0%,var(--lm-space-2) 50%,var(--lm-space-3) 100%);
+  --lm-violet:148,66,235;--lm-blue:92,107,250;--lm-pink:235,71,133;
+  --lm-cyan:97,199,255;--lm-cyan-core:199,240,255;--lm-dots:179,163,235;
+}
+
 .lm{display:flex;flex-direction:column;gap:20px}
 .lm h2,.lm h3{margin:0}
 /* this page sits on a faint lilac grey rather than white (light theme only) */
@@ -16,7 +26,7 @@
 
 /* ---------- the sky behind both dark bands (the SVG is drawn at the band's size by <Sky>) ---------- */
 .lm-band{position:relative;overflow:hidden;border-radius:22px;color:#fff;isolation:isolate;
-  background:linear-gradient(to bottom right,#160E2A 0%,#251543 50%,#191033 100%)}   /* shown until the sky is measured */
+  background:linear-gradient(to bottom right,var(--lm-space-1) 0%,var(--lm-space-2) 50%,var(--lm-space-3) 100%)}   /* shown until the sky is measured */
 .lm-sky{position:absolute;left:0;top:0;z-index:-1;pointer-events:none;display:block}
 .lm-sky .tw{animation:lm-twinkle 4s ease-in-out infinite}
 @keyframes lm-twinkle{0%,100%{opacity:1}50%{opacity:.25}}
@@ -148,6 +158,61 @@
 .lc > div{display:flex;flex-direction:column;gap:8px;min-width:0}
 .lc p{margin:0;color:var(--ink-2)}
 .lc-eddie{position:absolute;right:14px;bottom:10px;width:96px}
+
+/* ---------- the full road (?view=road, RoadMap in LearningMap.jsx), in the same space ---------- */
+/* the canvas keeps the map's box (rounded, its height, scrolling vertically); only its inside changes */
+.lmr .map-scroll{background:var(--lm-space-3);scrollbar-color:rgba(255,255,255,.25) transparent}
+/* .map-fit gets the 135deg gradient and the nebula as an inline background, sized to its height */
+.lmr-stars{position:absolute;left:0;pointer-events:none;display:block}
+.lmr-moon{position:absolute;pointer-events:none;display:block}
+
+/* styles.css pins every svg in the road's box to its top-left corner; the planets, trophies and avatar sit in their own */
+.lmr .map-road .lj-sphere{left:50%;top:50%}
+.lmr .map-road .lj-trophy{position:relative;left:auto;top:auto}
+.lmr .map-road .lmr-you-face>svg{position:static}
+
+.lmr-road path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.lmr-road .glow-1{stroke:rgba(var(--lm-cyan),.16);stroke-width:24}
+.lmr-road .glow-2{stroke:rgba(var(--lm-cyan),.26);stroke-width:13}
+.lmr-road .core{stroke:rgba(var(--lm-cyan-core),.95);stroke-width:6.5}   /* wider than the overview's 4px: this canvas is ~3x taller */
+.lmr-road .ahead{stroke:rgba(var(--lm-dots),.60);stroke-width:6.5;stroke-dasharray:2 17}
+
+.lmr-stop{position:absolute;transform:translate(-50%,-50%);border:0;padding:0;background:none;border-radius:50%;cursor:pointer;z-index:2}
+.lmr-stop:hover .lj-sphere{filter:brightness(1.12)}
+.lmr-stop:focus-visible,.lmr-test:focus-visible{outline:2px solid rgb(var(--lm-cyan));outline-offset:4px}
+
+/* section labels: a glass card beside the stop (side chosen in LearningMap.jsx's cardLeft) */
+.lmr-tag{position:absolute;width:206px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:6px}
+.lmr-label{width:100%;height:34px;box-sizing:border-box;padding:0 12px;border-radius:12px;background:rgba(255,255,255,.13);
+  border:1px solid rgba(255,255,255,.26);color:#fff;font-weight:700;font-size:12px;line-height:32px;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;cursor:pointer;backdrop-filter:blur(4px)}
+.lmr-tag.current .lmr-label{background:rgba(255,255,255,.20)}
+
+/* unit cards: opposite side from the stop's label, vertically centred on the road */
+.lmr-unit{position:absolute;width:214px;height:52px;box-sizing:border-box;padding:0 12px;border-radius:14px;z-index:3;display:flex;align-items:center;gap:10px;
+  background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.22);color:#fff;backdrop-filter:blur(4px)}
+.lmr-unit .num{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:rgba(148,102,242,.95);font-weight:700;font-size:13px}
+.lmr-unit .tt{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.lmr-unit b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lmr-unit .tt span{font-size:10.5px;color:rgba(255,255,255,.78)}
+
+/* unit tests: the overview's trophy, lit gold when passed, muted grey otherwise */
+.lmr-test{position:absolute;transform:translate(-50%,-50%);border:0;padding:0;background:none;cursor:pointer;z-index:2;
+  display:flex;flex-direction:column;align-items:center}
+.lmr-test .lj-trophy{width:52px;height:58px;filter:none}
+.lmr-test.passed .lj-trophy{filter:drop-shadow(0 0 14px rgba(255,200,61,.6))}
+.lmr-test:disabled{cursor:default;opacity:.65}
+.lmr-test .map-stars{top:-16px}   /* above the trophy, which stays centred on its point of the road */
+.lmr-test-label{position:absolute;top:100%;margin-top:6px;white-space:nowrap;font-size:11.5px;font-weight:700;color:#fff;
+  background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:2px 8px}
+.lmr-test-label i{font-style:normal;font-weight:400;color:rgba(255,255,255,.78)}
+
+/* "You", directly beneath the current planet */
+.lmr-you{position:absolute;transform:translateX(-50%);z-index:3;width:74px;height:36px;box-sizing:border-box;border-radius:18px;padding:0 10px 0 5px;
+  display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.32);color:#fff;font-weight:700;
+  font-size:12px;pointer-events:none;backdrop-filter:blur(4px)}
+.lmr-you-face{flex:none;width:26px;height:26px;border-radius:50%;overflow:hidden;background:linear-gradient(165deg,#5C97F5,#2450A8)}
+.lmr-you-face>svg{width:100%;height:100%;display:block}
 
 /* ---------- smaller screens ---------- */
 @media (max-width:1100px){

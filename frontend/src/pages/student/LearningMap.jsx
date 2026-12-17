@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useLoad, Page } from '../../ui'
 import { api } from '../../api'
-import { scenery, MapScene, labelRoom, BANNER_NUM } from './mapScenery'
 import { MyAvatar } from '../../avatars'
-import MapOverview from './MapOverview'
+import MapOverview, { stopState } from './MapOverview'
+import { currentIndex, Sphere, Trophy } from './mapArt'
+import '../../learning-map.css'
 
 /* The book as a road.
 
@@ -126,7 +127,102 @@ function PickBook({ home, nav }) {
   )
 }
 
-/* The whole road, as it has always been drawn. */
+/* ---------------- The whole road, in the overview's space theme ---------------- */
+
+// The road's own sizes. Its colours come from learning-map.css (the --lm-* variables the overview shares) and its
+// planets and trophy from mapArt.jsx, the overview's own.
+const RADIUS = { done: 34, current: 36, ahead: 30 }
+const BADGE = { r: 12, x: 25, y: -24, fill: '#2EC76B', w: 2.8 }
+const LABEL_W = 206, UNIT_W = 214, SIDE = 62      // a card's near edge sits SIDE px from its stop's centre
+
+// The canvas's four nebula blooms: [colour variable, alpha, x %, y %, radius as a multiple of the canvas height].
+const NEBULA = [['--lm-violet', 0.38, 18, 22, 0.95], ['--lm-blue', 0.22, 72, 12, 0.7], ['--lm-pink', 0.18, 30, 92, 0.75], ['--lm-violet', 0.2, 88, 70, 0.6]]
+const nebula = h => NEBULA.map(([c, a, x, y, k]) =>
+  `radial-gradient(circle ${Math.round(k * h)}px at ${x}% ${y}%, rgba(var(${c}),${a}), rgba(var(${c}),0))`).join(',') + ',var(--lm-space-135)'
+
+/* Stars: one per 900 square pixels, radius 0.4 to 1.7, alpha 0.20 to 0.85, from a seeded generator. Built once per
+   canvas size (useMemo in RoadMap), never on scroll or hover. The canvas is tall, so they are merged into one path per
+   alpha step per 1200px tile rather than a circle each: a long book is a few dozen elements, not thousands. */
+const STAR_TILE = 1200, STAR_STEPS = 8
+function starTiles(w, h) {
+  let a = 0x5EED5
+  const rnd = () => {
+    a = (a + 0x6D2B79F5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+  const tiles = Array.from({ length: Math.max(1, Math.ceil(h / STAR_TILE)) }, () => Array(STAR_STEPS).fill(''))
+  const n = Math.round((w * h) / 900)
+  for (let i = 0; i < n; i++) {
+    const x = rnd() * w, y = rnd() * h, r = 0.4 + rnd() * 1.3, o = rnd()
+    const d = `M${(x - r).toFixed(1)} ${y.toFixed(1)}a${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 ${(2 * r).toFixed(2)} 0a${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 ${(-2 * r).toFixed(2)} 0`
+    tiles[Math.min(tiles.length - 1, Math.floor(y / STAR_TILE))][Math.min(STAR_STEPS - 1, Math.floor(o * STAR_STEPS))] += d
+  }
+  return tiles
+}
+const starAlpha = step => (0.2 + ((step + 0.5) / STAR_STEPS) * 0.65).toFixed(3)
+
+function Stars({ tiles, w }) {
+  return tiles.map((steps, i) => (
+    <svg key={i} className="lmr-stars" width={w} height={STAR_TILE} viewBox={`0 ${i * STAR_TILE} ${w} ${STAR_TILE}`}
+      style={{ top: i * STAR_TILE }} aria-hidden="true" focusable="false">
+      {steps.map((d, k) => d && <path key={k} d={d} fill="#fff" fillOpacity={starAlpha(k)} />)}
+    </svg>
+  ))
+}
+
+// A dim purple moon with four craters and a soft glow, centred at (x, y) on the canvas.
+function SpaceMoon({ x, y, r }) {
+  const k = 'mn' + useId().replace(/:/g, '')
+  const g = 1.7 * r
+  return (
+    <svg className="lmr-moon" width={2 * g} height={2 * g} viewBox={`${-g} ${-g} ${2 * g} ${2 * g}`}
+      style={{ left: x - g, top: y - g }} aria-hidden="true" focusable="false">
+      <defs>
+        <radialGradient id={k + 'g'} gradientUnits="userSpaceOnUse" cx="0" cy="0" r={g}>
+          <stop offset="0" stopColor="rgb(158,107,242)" stopOpacity=".30" /><stop offset="1" stopColor="rgb(158,107,242)" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={k + 'b'} cx="36%" cy="32%" r="75%">
+          <stop offset="0" stopColor="#856BB3" /><stop offset="1" stopColor="#38295C" />
+        </radialGradient>
+      </defs>
+      <circle r={g} fill={`url(#${k}g)`} />
+      <circle r={r} fill={`url(#${k}b)`} />
+      <g fill="rgba(0,0,0,0.16)">
+        <ellipse cx={-0.32 * r} cy={-0.18 * r} rx={0.2 * r} ry={0.16 * r} />
+        <ellipse cx={0.3 * r} cy={0.22 * r} rx={0.15 * r} ry={0.12 * r} />
+        <ellipse cx={-0.08 * r} cy={0.52 * r} rx={0.11 * r} ry={0.09 * r} />
+        <ellipse cx={0.42 * r} cy={-0.38 * r} rx={0.09 * r} ry={0.07 * r} />
+      </g>
+    </svg>
+  )
+}
+
+/* Which side of its stop a card goes: right if the road heads left (the next stop's x is at or left of this one),
+   otherwise left, so it sits off the curve. The last stop looks at the one before it instead. flip puts it on the
+   other side (unit cards go opposite their stop's label). A card that would leave the road's box tries the other side,
+   and failing both is clamped inside it. Returns the card's left edge in road coordinates. */
+function cardLeft(nodes, i, w, roadW, flip = false) {
+  const n = nodes[i], other = nodes[i + 1] || nodes[i - 1]
+  let right = other ? (nodes[i + 1] ? other.x <= n.x : other.x > n.x) : true
+  if (flip) right = !right
+  const at = r => (r ? n.x + SIDE : n.x - SIDE - w)
+  const fits = l => l >= 0 && l + w <= roadW
+  if (!fits(at(right)) && fits(at(!right))) right = !right
+  return Math.max(0, Math.min(roadW - w, at(right)))
+}
+
+// One continuous road through nodes[from..to]: the same S-curves as link(), so the dashes run on unbroken.
+function through(nodes, from, to) {
+  let d = `M ${nodes[from].x} ${nodes[from].y}`
+  for (let i = from; i < to; i++) {
+    const a = nodes[i], b = nodes[i + 1], my = (a.y + b.y) / 2
+    d += ` C ${a.x} ${my}, ${b.x} ${my}, ${b.x} ${b.y}`
+  }
+  return d
+}
+
 function RoadMap({ id, data }) {
   const nav = useNavigate()
   const scroller = useRef(null)
@@ -136,12 +232,6 @@ function RoadMap({ id, data }) {
   const [roadW, setRoadW] = useState(ROAD_W)
   const [boxW, setBoxW] = useState(0)
   const nodes = useMemo(() => (data ? layout(data.chapters, roadW) : []), [data, roadW])
-  // The landscape shares the road's coordinates and scale, but spans the whole box: at 2560 that is far wider
-  // than the road. The height is the same sum as `height` below.
-  const scene = useMemo(() => (data && boxW ? scenery({
-    nodes, roadW, sceneW: Math.max(roadW, Math.ceil(boxW / scale)), bookId: id, here: data.current?.section, narrow: roadW < ROAD_W,
-    height: (nodes.length ? nodes[nodes.length - 1].y : TOP) + PAD,
-  }) : null), [data, nodes, roadW, boxW, scale, id])
 
   useEffect(() => {
     const el = scroller.current
@@ -158,39 +248,27 @@ function RoadMap({ id, data }) {
     return () => ro.disconnect()
   }, [data])
 
+  // Where the student is, by the overview's rule (mapArt.jsx), over the sections in road order.
+  const secs = useMemo(() => nodes.map((n, i) => (n.kind === 'sec' ? i : -1)).filter(i => i >= 0), [nodes])
+  const ci = currentIndex(secs.map(i => nodes[i].s))
+  const hereAt = ci >= 0 ? secs[ci] : -1
+  const allDone = secs.length > 0 && secs.every(i => nodes[i].s.done)
+  // The road is lit from the start to the current stop. With no current stop it is lit to the last section, and on
+  // into the final unit test only when every section is done.
+  const litTo = hereAt >= 0 ? hereAt : allDone ? nodes.length - 1 : secs.length ? secs[secs.length - 1] : 0
+
   // Open where the student actually is, not at the top of the book.
   useEffect(() => {
     if (!data || !scroller.current) return
-    const here = nodes.find(n => n.kind === 'sec' && n.s.id === data.current?.section)
+    const at = nodes[hereAt >= 0 ? hereAt : secs[secs.length - 1]]
     const el = scroller.current
-    el.scrollTop = Math.max(0, (here ? here.y : 0) * scale - el.clientHeight / 2)
-  }, [data, nodes, scale])
-
-  // Motion is paused while the map scrolls, and for anything scrolled out of sight (styles.css). Classes are set
-  // directly, not through state, so scrolling never re-renders the map.
-  useEffect(() => {
-    const el = scroller.current
-    if (!el || !scene) return
-    let t
-    const onScroll = () => { el.classList.add('scrolling'); clearTimeout(t); t = setTimeout(() => el.classList.remove('scrolling'), 150) }
-    el.addEventListener('scroll', onScroll, { passive: true })
-    const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('idle', !e.isIntersecting)), { root: el })
-    el.querySelectorAll('.map-cloud, .map-node.here').forEach(n => io.observe(n))
-    return () => { el.removeEventListener('scroll', onScroll); clearTimeout(t); io.disconnect() }
-  }, [scene])
+    el.scrollTop = Math.max(0, (at ? at.y : 0) * scale - el.clientHeight / 2)
+  }, [data, nodes, scale])   // eslint-disable-line react-hooks/exhaustive-deps
 
   const height = (nodes.length ? nodes[nodes.length - 1].y : TOP) + PAD
-  const isHere = n => n.kind === 'sec' && n.s.id === data.current?.section
-  const here = nodes.find(isHere)
-  // How far along the road has actually been walked: up to the first stop
-  // still to do. Everything past that is still grey, however much of it the
-  // student may have dipped into out of order.
-  const firstTodo = nodes.findIndex(n => (n.kind === 'sec' && !n.s.done) || (n.kind === 'test' && !n.ch.test.taken))
-  const travelled = firstTodo < 0 ? nodes.length : firstTodo
-  // On a phone a label may wrap to two lines (then "…"), no wider than its stop's distance to the nearer edge.
-  // Wide screens get no class and no style, so they render exactly as before.
-  const narrow = roadW < ROAD_W
-  const fits = (n, less = 0) => (narrow ? { className: ' wrap', style: { maxWidth: labelRoom(n.x, roadW) - less } } : { className: '' })
+  const canvasH = Math.round(height * scale)
+  const sky = useMemo(() => (boxW ? starTiles(boxW, canvasH) : []), [boxW, canvasH])
+  const read = n => nav(`/student/read/${id}?ch=${n.ch.number}&sec=${encodeURIComponent(n.s.id)}`)
 
   return (
     <Page
@@ -203,69 +281,73 @@ function RoadMap({ id, data }) {
         <Link className="btn" to={`/student/read/${id}`}>Open the book</Link>
       </>}>
 
+      <div className="lmr">
       <div className="map-scroll" ref={scroller}>
-        <div className="map-fit" style={{ height: height * scale }}>
+        <div className="map-fit" style={{ height: canvasH, background: nebula(canvasH) }}>
+          <Stars tiles={sky} w={boxW} />
+          {boxW > 0 && <>
+            <SpaceMoon r={58} x={Math.max(90, boxW * 0.08)} y={canvasH - 120} />
+            <SpaceMoon r={30} x={boxW - Math.max(64, boxW * 0.09)} y={100} />
+          </>}
         <div className="map-road" style={{ height, width: roadW, marginLeft: -roadW / 2, transform: `scale(${scale})` }}>
-          <MapScene scene={scene} height={height} />
-          <svg width={roadW} height={height} aria-hidden="true">
-            {/* the road's edge: every segment once more, wider and darker, under all the surfaces */}
-            {nodes.slice(0, -1).map((n, i) => <path key={'e' + i} className={'map-edge' + (i < travelled ? ' done' : '')} d={link(n, nodes[i + 1])} />)}
-            {nodes.slice(0, -1).map((n, i) => {
-              // Red is the road already travelled, so it stops at the first
-              // stop not yet done. Without that the road runs red past a
-              // section the student has not read, to a unit test they happen
-              // to have taken early.
-              const next = nodes[i + 1]
-              return <path key={i} className={'map-seg' + (i < travelled ? ' done' : '')} d={link(n, next)} />
-            })}
+          <svg className="lmr-road" width={roadW} height={height} aria-hidden="true">
+            {litTo > 0 && <>
+              <path className="glow-1" d={through(nodes, 0, litTo)} />
+              <path className="glow-2" d={through(nodes, 0, litTo)} />
+              <path className="core" d={through(nodes, 0, litTo)} />
+            </>}
+            {litTo < nodes.length - 1 && <path className="ahead" d={through(nodes, litTo, nodes.length - 1)} />}
           </svg>
 
           {nodes.map((n, i) => {
             if (n.kind === 'banner') return (
-              <div key={i} className={'map-banner' + (n.ch.complete ? ' done' : '')} style={{ left: n.x, top: n.y }}>
-                <div className="num">{n.ch.number}</div>
-                <div className={'tt' + fits(n).className} style={fits(n, BANNER_NUM).style}><b>{n.ch.title}</b><span>{n.ch.done} of {n.ch.total} done</span></div>
+              <div key={i} className={'lmr-unit' + (n.ch.complete ? ' done' : '')}
+                style={{ left: cardLeft(nodes, i, UNIT_W, roadW, true), top: n.y - 26 }}>
+                <span className="num">{n.ch.number}</span>
+                <span className="tt"><b>{n.ch.title}</b><span>{n.ch.done} of {n.ch.total} done</span></span>
               </div>
             )
             if (n.kind === 'test') {
               const t = n.ch.test
-              const open = n.ch.complete && t.questions > 0
-              // Gold is for a test that went well. Sitting it and scoring
-              // nothing is not a trophy, so that shows as attempted instead.
-              const cls = t.taken ? (t.stars > 0 ? ' done' : ' attempted') : open ? ' open' : ''
+              // Lit gold for a test that went well; any other state is the muted trophy, as gold always meant passed.
+              const passed = t.taken && t.stars > 0
               return (
-                <button key={i} className={'map-node boss' + cls} style={{ left: n.x, top: n.y }}
+                <button key={i} className={'lmr-test' + (passed ? ' passed' : '')} style={{ left: n.x, top: n.y }}
                   disabled={!t.questions}
                   title={!t.questions ? 'No questions for this unit yet' : t.taken ? `Best ${t.score} of ${t.out_of}` : 'Take the unit test'}
                   onClick={() => nav(`/student/test/${id}/${n.ch.number}`)}>
                   {t.stars > 0 && <span className="map-stars">{stars(t.stars)}</span>}
-                  <span className="disc">🏆</span>
-                  <span className={'map-label' + fits(n).className} style={fits(n).style}>
+                  <Trophy muted={!passed} />
+                  <span className="lmr-test-label">
                     {t.questions ? `Unit ${n.ch.number} test` : 'Unit test — no questions yet'}
                     {t.taken && <i> · {t.score}/{t.out_of}</i>}
                   </span>
                 </button>
               )
             }
-            const cls = n.s.done ? ' done' : isHere(n) ? ' here' : ''
-            return (
-              <button key={i} className={'map-node' + cls} style={{ left: n.x, top: n.y }}
-                title={`${n.s.number} ${n.s.title}`}
-                onClick={() => nav(`/student/read/${id}?ch=${n.ch.number}&sec=${encodeURIComponent(n.s.id)}`)}>
-                <span className="disc">{n.s.done ? '✓' : n.s.number}</span>
-                <span className={'map-label' + fits(n).className} style={fits(n).style}>{n.s.title}</span>
-              </button>
-            )
+            const st = stopState({ done: n.s.done, current: i === hereAt })
+            return [
+              <button key={i} className={'lmr-stop ' + st} style={{ left: n.x, top: n.y, width: 2 * RADIUS[st], height: 2 * RADIUS[st] }}
+                aria-label={`${n.s.number} ${n.s.title}: ${st === 'done' ? 'done' : st === 'current' ? 'you are here' : 'not read yet'}. Open it`}
+                onClick={() => read(n)}>
+                <Sphere state={st} r={RADIUS[st]} badge={BADGE} />
+              </button>,
+              <div key={'t' + i} className={'lmr-tag' + (st === 'current' ? ' current' : '')}
+                style={{ left: cardLeft(nodes, i, LABEL_W, roadW), top: n.y - 17 }}>
+                <div className="lmr-label" title={`${n.s.number} ${n.s.title}`} onClick={() => read(n)}>{n.s.title}</div>
+                {st === 'current' && <button className="lm-btn sm" onClick={() => read(n)}>Continue</button>}
+              </div>,
+            ]
           })}
 
-          {here && (
-            <div className="map-hero" style={{ left: here.x + 46, top: here.y - 6 }}>
-              <span className="map-hero-name">You</span>
-              <span className="map-hero-face"><MyAvatar /></span>
+          {hereAt >= 0 && (
+            <div className="lmr-you" style={{ left: nodes[hereAt].x, top: nodes[hereAt].y + RADIUS.current + 12 }}>
+              <span className="lmr-you-face"><MyAvatar /></span>You
             </div>
           )}
         </div>
         </div>
+      </div>
       </div>
 
       <div className="note">
