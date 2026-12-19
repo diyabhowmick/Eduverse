@@ -1,72 +1,46 @@
-/* The student Home page (pages/student/Home.jsx), the new design. Everything is scoped under .hm, so nothing else in
-   the app changes. The old Continue card (the hero, until Part 2) and Today's plan keep their own styles from
-   polish.css, which key off .home and .hg-l: the page and the first column still carry those classes. */
+/* The student Home page (pages/student/Home.jsx), the new design. Its colours, the card, the icon square, the pills,
+   the page gradient and the hero banner are the student design language in ev.css (--ev-* tokens and .ev-* classes,
+   light and dark); this file is Home's own layout on top of them, scoped under .hm. Today's plan's old rules in
+   polish.css key off .home and .hg-l, which the page and the first column still carry. */
 
-.hm{--hm-card:#F8F4F8;--hm-pink:#FCEEF4;--hm-sq:#FDE6EC;--hm-red:#EA0312;--hm-fill:#EA0312;--hm-ink:#141218;--hm-mute:#7A7682;
-  --hm-line:rgba(20,18,24,.09);--hm-shadow:0 6px 22px rgba(70,30,70,.07);--hm-gap:19px;
-  display:flex;flex-direction:column;gap:var(--hm-gap);color:var(--hm-ink)}
-/* the page sits on a soft lilac-to-pink gradient. It is .main's background (the scroller around the page), so it is
-   set there, only while it holds Home. */
-:root:not([data-theme=dark]) .main:has(.page.hm){background:linear-gradient(115deg,#F2F1FE 0%,#F6DBE9 100%)}
+.hm{--hm-gap:19px;display:flex;flex-direction:column;gap:var(--hm-gap);color:var(--ev-text)}
 
-/* ---------- dark (Layout.jsx's data-theme="dark" on <html>): the light palette mirrored, value for value. Red as text
-   and glyphs lightens (--hm-red) so it reads on dark; red as a fill (--hm-fill: buttons, the week's bars) stays. ---------- */
-[data-theme=dark] .main:has(.page.hm){background:linear-gradient(115deg,#141221 0%,#201523 100%)}
-[data-theme=dark] .hm{--hm-card:#1E1B2A;--hm-pink:#2B1B26;--hm-sq:#3A1F28;--hm-red:#FF5A6A;--hm-ink:#F2EFF5;--hm-mute:#A09AAC;
-  --hm-line:rgba(255,255,255,.09);--hm-shadow:0 6px 22px rgba(0,0,0,.22)}
-/* a shadow barely shows on dark: a hairline keeps the cards apart (dark only). An inset shadow, not a border, so the
-   cards keep their light-mode size */
-[data-theme=dark] .hm .hm-card,[data-theme=dark] .hm .hm-hero > .card{box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),var(--hm-shadow)}
-[data-theme=dark] .hm .hm-hero > .card{background:var(--hm-card);color:var(--hm-ink)}   /* the demo student's Unit test card */
-[data-theme=dark] .hm a.hm-card:hover,[data-theme=dark] .hm button.hm-card:hover{box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 8px 26px rgba(0,0,0,.35)}
-[data-theme=dark] .hm-sq.white{background:var(--hm-sq)}   /* the trophy's tile: lighter than its card, as white is on pink */
-[data-theme=dark] .hm-chip{background:rgba(255,255,255,.1);box-shadow:none}
+/* ---------- dark: what Home has beyond the tokens ---------- */
+/* the demo student's Unit test card (a .card from the shared styles) wears Home's card in dark */
+[data-theme=dark] .hm .hm-hero > .card{box-shadow:var(--ev-card-edge),var(--ev-card-shadow);background:var(--ev-card);color:var(--ev-text)}
+[data-theme=dark] .hm .ev-icon-sq.white{background:var(--ev-icon-sq)}   /* the trophy's tile: lighter than its card, as white is on pink */
 [data-theme=dark] .hm-bars i.none{background:rgba(255,255,255,.2)}
 /* the covers are dark artwork: on the dark card a faint light edge keeps their outline (Book3D's own shading kept) */
 [data-theme=dark] .hm-book .b3-cv{box-shadow:inset 4px 0 0 rgba(255,255,255,.06),inset 7px 0 6px -4px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.16)}
 .hm .hello{margin-bottom:0}
 .hm .hm-note{margin:0}
 
-/* ---------- shared card style ---------- */
-.hm-card{box-sizing:border-box;min-width:0;padding:16px 18px;border:0;border-radius:18px;background:var(--hm-card);
-  box-shadow:var(--hm-shadow);color:var(--hm-ink)}
-.hm-card.pink{background:var(--hm-pink)}
-.hm-sq{flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--hm-sq);color:var(--hm-red)}
-.hm-sq.white{background:#fff}
+/* ---------- Home's cards (.ev-card gives the fill, radius, shadow and dark edge) ---------- */
+.hm-card{box-sizing:border-box;min-width:0;padding:16px 18px;border:0}
+.hm .ev-icon-sq.white{background:#fff}
 .hm-head{display:flex;align-items:center;gap:12px}
 .hm-ht{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .hm-ht b{font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hm-muted{font-size:12px;color:var(--hm-mute)}
+.hm-muted{font-size:12px;color:var(--ev-text-muted)}
 .hm-gap{margin-top:10px;font-size:12.5px}
-.hm-rule{margin:14px 0;border:0;border-top:1px solid var(--hm-line)}
+.hm-rule{margin:14px 0;border:0;border-top:1px solid var(--ev-hairline)}
 .hm a.hm-card,.hm button.hm-card{text-decoration:none;font:inherit;text-align:left;cursor:pointer}
-.hm a.hm-card:hover,.hm button.hm-card:hover{box-shadow:0 8px 26px rgba(70,30,70,.13)}
-.hm a:focus-visible,.hm button:focus-visible{outline:2px solid var(--hm-red);outline-offset:2px}
+.hm a:focus-visible,.hm button:focus-visible{outline:2px solid var(--ev-link);outline-offset:2px}
 
 /* ---------- stat row: three small cards, left-aligned ---------- */
 .hm-stats{display:flex;flex-wrap:wrap;gap:12px}
 .hm-stat{display:flex;align-items:center;gap:12px;min-width:172px;padding:12px 30px 12px 18px}
 /* the icons stand on the card, no tile: the clock and the check thin outlines in the text colour, the flame in colour */
-.hm-ic{flex:none;display:grid;place-items:center;width:24px;height:24px;color:var(--hm-ink)}
-.hm-stat b{display:block;font-size:14px;font-weight:700;color:var(--hm-ink)}
-.hm-stat small{display:block;font-size:10.5px;color:var(--hm-mute)}
-.hm-stat.fill .hm-ic{color:var(--hm-fill)}   /* today's goal reached */
+.hm-ic{flex:none;display:grid;place-items:center;width:24px;height:24px;color:var(--ev-text)}
+.hm-stat b{display:block;font-size:14px;font-weight:700;color:var(--ev-text)}
+.hm-stat small{display:block;font-size:10.5px;color:var(--ev-text-muted)}
+.hm-stat.fill .hm-ic{color:var(--ev-accent)}   /* today's goal reached */
 
-/* ---------- the hero (Home.jsx's Hero): a 7:1 red banner. A size container, so cqw is 1% of its width and every
-   position and size below scales with it. Nothing clips: Eddie may overhang the bottom edge. ---------- */
+/* ---------- the hero (Home.jsx's HeroBanner): ev.css's hero banner (.ev-hero, 7:1, a size container: cqw is 1% of its
+   width) and pedestal (.ev-ped), with Home's book, text, donut and Eddie placed in it. Nothing clips: Eddie may
+   overhang the bottom edge. ---------- */
 .hm-hero{display:grid;gap:var(--hm-gap)}
 .hm-hero > *{width:100%;box-sizing:border-box;margin:0}   /* the banner, and the demo student's Unit test card under it */
-.hm-heroc{position:relative;display:block;aspect-ratio:7/1;container-type:inline-size;border-radius:22px;color:#fff;text-decoration:none;
-  background:#8E0A14 url(/home/hero-bg.png) center/cover no-repeat;box-shadow:0 10px 30px rgba(140,10,25,.25)}
-.hm-heroc:focus-visible{outline:3px solid var(--hm-red);outline-offset:3px}
-/* the pedestal: its left edge at 4%, its glow on the bottom edge, 11% wide */
-.hm-ped{position:absolute;left:4cqw;bottom:0;width:11cqw;height:auto;pointer-events:none;user-select:none}
-/* the pedestal's light: a wide warm glow behind it, and (::after, over the book) the light rising onto the book's foot */
-.hm-heroc::before,.hm-heroc::after{content:'';position:absolute;pointer-events:none;mix-blend-mode:screen}
-.hm-heroc::before{left:-2cqw;width:23cqw;bottom:0;height:11cqw;border-radius:0 0 0 22px;
-  background:radial-gradient(ellipse 48% 55% at 50% 78%,rgba(255,170,150,.55),rgba(255,70,70,.22) 45%,rgba(255,40,40,0) 75%)}
-.hm-heroc::after{left:calc(9.5cqw - 5cqw);width:10cqw;bottom:calc(11cqw / var(--ped,3.235) * .74 - 1cqw);height:5cqw;
-  background:radial-gradient(ellipse 50% 60% at 50% 85%,rgba(255,200,180,.45),rgba(255,120,100,0) 70%)}
 /* the book stands on the pedestal's top surface (about a quarter of the way down pedestal.png), centred on it, turned
    in space: perspective on the wrapper, the cover turned about its right edge, a spine on its left edge in a dark shade
    of the book's tint, and a shadow falling right */
@@ -88,9 +62,6 @@
 /* the donut over the Continue button, centred at 64%; the donut gives way when the hero is short (a 1280px screen) */
 .hm-hero-go{position:absolute;left:64cqw;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:8px}
 .hm-donut{display:block;width:min(109px,calc(100cqw / 7 - 66px));height:auto}
-.hm-hero-btn{display:grid;place-items:center;width:156px;height:42px;border-radius:21px;background:#fff;color:#230509;font-weight:700;font-size:15px;
-  box-shadow:0 6px 16px rgba(60,0,10,.25)}
-.hm-heroc:hover .hm-hero-btn{filter:brightness(.96)}
 .hm-hero-eddie{position:absolute;left:81cqw;bottom:0;height:calc(100cqw / 7 * .92);width:auto;pointer-events:none;user-select:none}
 @media (max-width:1100px){.hm-hero-eddie{display:none}}
 
@@ -98,31 +69,29 @@
 /* each about as wide as when there were four (324px), from the left; the row ends short rather than stretch them */
 .hm-actions{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,324px));justify-content:start;gap:var(--hm-gap)}
 .hm-action{display:flex;align-items:center;gap:12px;padding:12px 14px}
-.hm-action .hm-ht b{color:var(--hm-ink)}
-.hm-chev{flex:none;display:grid;color:var(--hm-mute)}
+.hm-action .hm-ht b{color:var(--ev-text)}
+.hm-chev{flex:none;display:grid;color:var(--ev-text-muted)}
 
 /* ---------- the three columns ---------- */
 .hm-grid{display:grid;grid-template-columns:minmax(0,42fr) minmax(0,34fr) minmax(0,22fr);gap:var(--hm-gap);align-items:start}
 .hm-col{min-width:0;display:flex;flex-direction:column;gap:var(--hm-gap)}
 
 /* ---------- Due today ---------- */
-.hm-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:999px;background:var(--hm-sq);color:var(--hm-red);
-  font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap}
-.hm-pill.wide{margin-top:16px}
+.hm .ev-pill-red.wide{margin-top:16px}
 .hm-qc{margin-top:14px}
 .hm-q{margin:5px 0 6px;font-size:14px;font-weight:700;line-height:1.45}
 .hm-opt{font-size:13px;line-height:1.65}
 .hm-a{margin:8px 0 0;font-size:13px;line-height:1.5}
-.hm-reveal{margin-top:6px;padding:0;border:0;background:none;font:inherit;font-size:13px;font-weight:700;color:var(--hm-red);cursor:pointer}
+.hm-reveal{margin-top:6px;padding:0;border:0;background:none;font:inherit;font-size:13px;font-weight:700;color:var(--ev-link);cursor:pointer}
 .hm-rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 .hm-rows li{display:flex;align-items:center;gap:10px;font-size:13px}
 .hm-dot{flex:none;width:8px;height:8px;border-radius:50%;background:#B9B5BF}
-.hm-dot.red{background:var(--hm-red)}
+.hm-dot.red{background:var(--ev-link)}
 .hm-dot.amber{background:#F2A93B}
 .hm-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .hm-name a{color:inherit}
-.hm-count{flex:none;font-size:12.5px;color:var(--hm-mute)}
-.hm-act{flex:none;padding:3px 10px;border-radius:999px;background:var(--hm-sq);color:var(--hm-red);font-size:11.5px;font-weight:700;text-decoration:none}
+.hm-count{flex:none;font-size:12.5px;color:var(--ev-text-muted)}
+.hm-act{flex:none;padding:3px 10px;border-radius:999px;background:var(--ev-icon-sq);color:var(--ev-link);font-size:11.5px;font-weight:700;text-decoration:none}
 
 /* ---------- Your exam + This week ---------- */
 .hm-exam .hm-head{align-items:flex-start}
@@ -132,9 +101,7 @@
 .hm-exam-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .hm-line{font-size:13.5px;font-weight:600}
 .hm-when{display:flex;align-items:center;gap:5px}
-.hm-chip{padding:5px 12px;border:0;border-radius:999px;background:#fff;color:var(--hm-ink);font:inherit;font-size:12px;font-weight:700;
-  cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.hm-say{margin:10px 0 0;font-size:12.5px;line-height:1.45;color:var(--hm-mute)}
+.hm-say{margin:10px 0 0;font-size:12.5px;line-height:1.45;color:var(--ev-text-muted)}
 
 .hm-wh{display:flex;align-items:baseline;gap:10px}
 .hm-wh b{font-size:14px;font-weight:700}
@@ -143,19 +110,19 @@
 .hm-bars div{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px}
 .hm-bars i{display:block;width:min(20px,70%);border-radius:7px;background:#E6D3DF}
 .hm-bars i.none{width:6px;height:6px;border-radius:50%;background:#CFCAD4}   /* a day with no practice: a dot on the baseline */
-.hm-bars .on i:not(.none){background:var(--hm-fill)}   /* every day with practice */
-.hm-bars span{font-size:11px;color:var(--hm-mute)}
-.hm-bars .on span{font-weight:700;color:var(--hm-ink)}
+.hm-bars .on i:not(.none){background:var(--ev-accent)}   /* every day with practice */
+.hm-bars span{font-size:11px;color:var(--ev-text-muted)}
+.hm-bars .on span{font-weight:700;color:var(--ev-text)}
 
 /* ---------- My books ---------- */
-.hm-link{font-size:12.5px;font-weight:600;color:var(--hm-mute);text-decoration:none}
-.hm-link.red{margin-left:auto;color:var(--hm-red);white-space:nowrap}
+.hm-link{font-size:12.5px;font-weight:600;color:var(--ev-text-muted);text-decoration:none}
+.hm-link.red{margin-left:auto;color:var(--ev-link);white-space:nowrap}
 /* the covers in a row, wrapping onto a second row where the column is too narrow for them all (1280px screens) */
 .hm-shelf{display:flex;flex-wrap:wrap;gap:14px 12px;margin-top:12px}
-.hm-book{flex:none;width:78px;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--hm-ink);text-decoration:none}
+.hm-book{flex:none;width:78px;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--ev-text);text-decoration:none}
 .hm-book > span{max-width:100%;font-size:12px;font-weight:600;line-height:1.3;text-align:center;overflow:hidden;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}   /* two lines, so "Social Science" fits */
-.hm-book small{font-size:11px;color:var(--hm-mute);white-space:nowrap}
+.hm-book small{font-size:11px;color:var(--ev-text-muted);white-space:nowrap}
 .hm-book.soon{opacity:.6}
 /* each face of a cover clips what is printed on it: at this size the inside title page's board name is wider than the
    book and showed beside it, over the next cover */
@@ -167,7 +134,7 @@
 .hm-grid > .hm-col:last-child{container-type:inline-size}
 .hm-cheer .hm-ht b{white-space:normal}
 .hm-cheer .hm-muted{line-height:1.35}
-.hm-round{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--hm-fill);color:#fff}
+.hm-round{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--ev-accent);color:#fff}
 /* in a narrow column (the third column is ~210px on a 1280px screen) the trophy and the arrow share the top row and the
    text takes the card's full width beneath them, instead of wrapping a word to a line between them */
 @container (max-width:260px){
@@ -176,14 +143,14 @@
   .hm-cheer .hm-ht{order:1;flex-basis:100%}
 }
 .hm-eddie{align-self:center;display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px;border:0;border-radius:18px;
-  background:none;color:var(--hm-ink);font:inherit;cursor:pointer}
+  background:none;color:var(--ev-text);font:inherit;cursor:pointer}
 .hm-eddie{max-width:100%}
 .hm-eddie-img{position:relative;display:block;width:210px;max-width:100%;aspect-ratio:1;transition:transform .2s}
 .hm-eddie:hover .hm-eddie-img{transform:translateY(-3px)}
 .hm-eddie-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none}
 .hm-shut,.hm-eddie-img.shut .hm-open{opacity:0}
 .hm-eddie-img.shut .hm-shut{opacity:1}
-.hm-eddie-label{padding:6px 16px;border-radius:999px;background:var(--hm-card);box-shadow:var(--hm-shadow);font-size:13px;font-weight:700}
+.hm-eddie-label{padding:6px 16px;border-radius:999px;background:var(--ev-card);box-shadow:var(--ev-card-shadow);font-size:13px;font-weight:700}
 
 /* ---------- not placed yet: Explore and Practise next, full width under the columns ---------- */
 

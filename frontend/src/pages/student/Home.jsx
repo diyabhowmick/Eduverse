@@ -44,8 +44,8 @@ function HeroBanner({ book, to, label, eyebrow, title, meta, pct, button }) {
     fit(); const ro = new ResizeObserver(fit); ro.observe(h); return () => ro.disconnect()
   }, [])
   const p = pct == null ? null : Math.max(0, Math.min(100, Math.round(pct)))
-  return <Link ref={el} className="hm-heroc" to={to} aria-label={label}>
-    <img className="hm-ped" src="/home/pedestal.png" alt="" draggable="false" style={{ '--ped': PED }} />
+  return <Link ref={el} className="ev-hero" to={to} aria-label={label}>
+    <img className="ev-ped" src="/home/pedestal.png" alt="" draggable="false" style={{ '--ped': PED }} />
     {book && <span className="hm-bk" style={{ '--k': k, '--tint': tintOf(book).c }} aria-hidden="true"><span className="hm-cover"><span className="hm-face"><CoverArt b={book} /></span></span></span>}
     <span className="hm-hero-t">
       <span className="hm-hero-k">{eyebrow}</span>
@@ -56,7 +56,7 @@ function HeroBanner({ book, to, label, eyebrow, title, meta, pct, button }) {
       {p != null && <svg className="hm-donut" viewBox="0 0 109 109"><circle cx="54.5" cy="54.5" r="50" fill="none" stroke="rgba(255,255,255,.3)" strokeWidth="9" />
         <circle cx="54.5" cy="54.5" r="50" fill="none" stroke="#fff" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${DONUT * p / 100} ${DONUT}`} transform="rotate(-90 54.5 54.5)" />
         <text x="54.5" y="54.5" textAnchor="middle" dominantBaseline="central" fill="#fff" fontSize="22" fontWeight="700">{p}%</text></svg>}
-      <span className="hm-hero-btn">{button}</span>
+      <span className="ev-hero-btn">{button}</span>
     </span>
     <img className="hm-hero-eddie" src="/eddie/eddie-thumbs-up.webp" alt="" draggable="false" />
   </Link>
@@ -143,7 +143,7 @@ const Glyph = ({ n, s = 18, w = 2 }) => <svg width={s} height={s} viewBox="0 0 2
 const Flame = () => <svg className="hm-flame" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
   <defs><linearGradient id="hm-fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#FF5A1F" /><stop offset="1" stopColor="#FFA41B" /></linearGradient></defs>
   <path fill="url(#hm-fl)" d={GLYPH.flame} /><path fill="#FFD25A" d="M12 21c-2 0-3.5-1.5-3.5-3.4 0-2 1.6-3 2.3-4.6.9 1.3 2.4 1.6 2.4 0 1.6 1.2 2.3 2.7 2.3 4.6 0 1.9-1.5 3.4-3.5 3.4z" /></svg>
-const Sq = ({ n, white }) => <span className={'hm-sq' + (white ? ' white' : '')}><Glyph n={n} /></span>
+const Sq = ({ n, white }) => <span className={'ev-icon-sq' + (white ? ' white' : '')}><Glyph n={n} /></span>
 const cards = n => `${n} ${n === 1 ? 'Card' : 'Cards'}`
 
 // The first card Revise would deal (study.summary's first), face up: its question in bold, any further lines of it (the
@@ -175,13 +175,13 @@ function DueCard({ r, worst }) {
     count: (DUE[g.kind] || DUE.note)[1](g.count), act: g.kind === 'mistake' ? fix : null }))
   if (w && !groups.some(g => g.kind === 'mistake' && g.where === w.topic)) rows.push({ key: 'worst', dot: 'red',
     name: w.to.startsWith('/student/revise') ? w.topic : <Link to={w.to}>{w.topic}</Link>, count: `${plural(w.count, 'mistake')} open`, act: fix })
-  return <section className="hm-card hm-due" aria-label="Due today">
+  return <section className="ev-card hm-card hm-due" aria-label="Due today">
     <div className="hm-head"><Sq n="calendar" /><div className="hm-ht"><b>Due Today</b><span className="hm-muted">{due ? cards(due) : 'Nothing due'}</span></div>
-      <Link className="hm-pill" to="/student/revise">View All <span aria-hidden="true">→</span></Link></div>
+      <Link className="ev-pill-red" to="/student/revise">View All <span aria-hidden="true">→</span></Link></div>
     {first ? <QuickCheck c={first} /> : !due && <div className="hm-muted hm-gap">Nothing to revise today.</div>}
     {rows.length > 0 && <><hr className="hm-rule" /><ul className="hm-rows">{rows.map(x => <li key={x.key}><i className={'hm-dot ' + x.dot} />
       <span className="hm-name">{x.name}</span><span className="hm-count">{x.count}</span>{x.act}</li>)}</ul></>}
-    {due > 0 && <Link className="hm-pill wide" to="/student/revise"><Glyph n="clock" s={15} />{due > 1 ? `Do all ${due}` : 'Revise it'} - about {revMin(due)} min</Link>}
+    {due > 0 && <Link className="ev-pill-red wide" to="/student/revise"><Glyph n="clock" s={15} />{due > 1 ? `Do all ${due}` : 'Revise it'} - about {revMin(due)} min</Link>}
   </section>
 }
 
@@ -206,10 +206,10 @@ function ExamWeek({ date, onSet, book, rest, goal, week, streak }) {
     : date ? 'That date has passed' : 'Set your exam date'
   const sub = ahead ? when : date ? `It was ${when}. Set the next one and Home counts down to it.` : 'Home counts down to it, so Eddie can plan your days.'
   const plan = book && ahead && left > 0 ? planLine(left, rest?.minutes, goal, book.title) : ''
-  return <section className="hm-card hm-ew">
+  return <section className="ev-card hm-card hm-ew">
     <div className="hm-exam">
       <div className="hm-head"><Sq n="calendar" /><div className="hm-ht"><div className="hm-exam-top"><b>Your Exam</b>
-          <button type="button" className="hm-chip" onClick={onSet}>{ahead ? 'Change' : 'Set date'}</button></div>
+          <button type="button" className="ev-pill-white" onClick={onSet}>{ahead ? 'Change' : 'Set date'}</button></div>
         <div className="hm-exam-body"><div className="hm-exam-txt"><span className="hm-line">{line}</span>
           <span className="hm-muted hm-when">{ahead && <Glyph n="clock" s={13} />}{sub}</span></div></div></div></div>
       {plan && <p className="hm-say">{plan}</p>}
@@ -241,7 +241,7 @@ function Week({ week, streak }) {
 // phones have no hover), then the ones on the way for their class, whose covers already say Coming soon.
 function MyBooks({ d }) {
   const soon = d.upcoming || []
-  return <section className="hm-card hm-books">
+  return <section className="ev-card hm-card hm-books">
     <div className="hm-wh"><b>My Books</b><Link className="hm-link" to="/student/books">All</Link>
       {d.store_on && <Link className="hm-link red" to="/student/store">Browse the store <span aria-hidden="true">→</span></Link>}</div>
     {d.books.length + soon.length ? <div className="hm-shelf">
@@ -257,7 +257,7 @@ function MyBooks({ d }) {
 function Cheer({ d }) {
   const sub = d.streak ? `${plural(d.streak, 'day')} in a row. Keep it going.`
     : d.today_minutes ? `${d.today_minutes} minutes today. Every one counts.` : 'A few minutes today is a great start.'
-  return <section className="hm-card pink hm-cheer">
+  return <section className="ev-card ev-card-pink hm-card hm-cheer">
     <Sq n="trophy" white /><div className="hm-ht"><b>You're doing great!</b><span className="hm-muted">{sub}</span></div>
     <Link className="hm-round" to="/student/progress" aria-label="See your progress"><Glyph n="arrow" s={16} /></Link>
   </section>
@@ -344,7 +344,7 @@ export default function Home() {
     { k: 'map', to: '/student/map', t: 'Learning Map', s: 'Explore', g: 'pin' },
   ].filter(Boolean)
   return (
-    <div className="page home hm">
+    <div className="page home hm ev-page">
       <div className="hello">
         <div><h1>{greet()}, {first}</h1><div className="muted">{[d.me.class, d.me.school || d.me.board || d.me.profile?.exam].filter(Boolean).join(' · ') || 'Welcome to EduVerse'}</div></div>
       </div>
@@ -353,10 +353,10 @@ export default function Home() {
 
       {/* the day in three numbers, three small cards side by side */}
       <div className="hm-stats">
-        <button type="button" className={'hm-card hm-stat' + (fill ? ' fill' : '')} onClick={() => setGoalOpen(true)} title="Change today's goal">
+        <button type="button" className={'ev-card hm-card hm-stat' + (fill ? ' fill' : '')} onClick={() => setGoalOpen(true)} title="Change today's goal">
           <span className="hm-ic"><Glyph n="clock" s={22} w={1.6} /></span><span><b>{d.today_minutes} / {d.goal_minutes} min</b><small>Today's Goal</small></span></button>
-        <div className="hm-card hm-stat"><span className="hm-ic"><Flame /></span><span><b>{d.streak ? plural(d.streak, 'day') : 'Start today'}</b><small>{d.streak ? 'streak' : 'a streak starts with one day'}</small></span></div>
-        <div className="hm-card hm-stat"><span className="hm-ic"><Glyph n="check" s={22} w={1.6} /></span><span><b>{d.today_questions}</b><small>Practised today</small></span></div>
+        <div className="ev-card hm-card hm-stat"><span className="hm-ic"><Flame /></span><span><b>{d.streak ? plural(d.streak, 'day') : 'Start today'}</b><small>{d.streak ? 'streak' : 'a streak starts with one day'}</small></span></div>
+        <div className="ev-card hm-card hm-stat"><span className="hm-ic"><Glyph n="check" s={22} w={1.6} /></span><span><b>{d.today_questions}</b><small>Practised today</small></span></div>
       </div>
 
       {/* the hero: still the old one (Part 2 replaces it), stretched to the content width */}
@@ -372,7 +372,7 @@ export default function Home() {
       </div>
 
       <nav className="hm-actions" aria-label="Quick actions" style={{ '--n': actions.length }}>
-        {actions.map(a => <Link key={a.k} className="hm-card hm-action" to={a.to}><Sq n={a.g} />
+        {actions.map(a => <Link key={a.k} className="ev-card hm-card hm-action" to={a.to}><Sq n={a.g} />
           <span className="hm-ht"><b>{a.t}</b><span className="hm-muted">{a.s}</span></span><span className="hm-chev"><Glyph n="chevron" s={16} /></span></Link>)}
       </nav>
 

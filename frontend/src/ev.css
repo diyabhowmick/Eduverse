@@ -1,0 +1,80 @@
+/* ============================================================
+   The student design language, as Home has it (pages/student/Home.jsx, home.css), for every student page to use
+   without copying values. Tokens first, light and dark; then the pieces built from them: the page gradient, the card,
+   the pink icon square, the pills, and the hero banner with its pedestal.
+
+   Scoped like student.css: :root[data-portal="student"] (Layout writes data-portal and data-theme on <html>), so the
+   other portals never see these.
+   ============================================================ */
+
+:root[data-portal="student"]{
+  /* lilac, the pink kept to the top-right corner: the gradient runs to that corner and starts past the middle */
+  --ev-page-grad:linear-gradient(to top right,#F2F1FE 55%,#F6DBE9 100%);
+  --ev-card:#F8F4F8;
+  --ev-card-pink:#FCEEF4;
+  --ev-icon-sq:#FDE6EC;
+  --ev-icon-glyph:#EA0312;
+  --ev-text:#141218;
+  --ev-text-muted:#7A7682;
+  --ev-accent:#EA0312;             /* red as a fill: buttons, bars; the same in both themes */
+  --ev-link:#EA0312;               /* red as text: links, pill labels; lightens in dark to read on it */
+  --ev-hairline:rgba(20,18,24,.09);
+  --ev-card-radius:18px;
+  --ev-card-edge:0 0 #0000;        /* no edge in light (a shadow of nothing, so it can sit in a shadow list) */
+  --ev-card-shadow:0 6px 22px rgba(70,30,70,.07);
+  --ev-card-shadow-hover:0 8px 26px rgba(70,30,70,.13);
+  --ev-hero-radius:22px;
+}
+:root[data-portal="student"][data-theme=dark]{
+  --ev-page-grad:linear-gradient(to top right,#141221 55%,#201523 100%);
+  --ev-card:#1E1B2A;
+  --ev-card-pink:#2B1B26;
+  --ev-icon-sq:#3A1F28;
+  --ev-icon-glyph:#FF5A6A;
+  --ev-text:#F2EFF5;
+  --ev-text-muted:#A09AAC;
+  --ev-link:#FF5A6A;
+  --ev-hairline:rgba(255,255,255,.09);
+  --ev-card-edge:inset 0 0 0 1px rgba(255,255,255,.06);   /* a shadow barely shows on dark: a hairline keeps cards apart */
+  --ev-card-shadow:0 6px 22px rgba(0,0,0,.22);
+  --ev-card-shadow-hover:0 8px 26px rgba(0,0,0,.35);
+}
+
+/* ---------- the page: the gradient is .main's background (the scroller around the page), set only while it holds a
+   page that asks for it with .ev-page ---------- */
+:root[data-portal="student"] .main:has(.ev-page){background:var(--ev-page-grad)}
+
+/* ---------- the card: its fill, radius, soft shadow, and in dark the inset hairline (an inset shadow, not a border,
+   so a card is the same size in both themes). Padding and layout are the page's own. ---------- */
+.ev-card{background:var(--ev-card);border-radius:var(--ev-card-radius);box-shadow:var(--ev-card-edge),var(--ev-card-shadow);color:var(--ev-text)}
+.ev-card-pink{background:var(--ev-card-pink)}
+a.ev-card:hover,button.ev-card:hover{box-shadow:var(--ev-card-edge),var(--ev-card-shadow-hover)}
+
+/* ---------- the pink icon square: a 38px tile, 11px radius, the glyph in red ---------- */
+.ev-icon-sq{flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--ev-icon-sq);color:var(--ev-icon-glyph)}
+
+/* ---------- pills ---------- */
+/* red: a red label on the pink tile colour (View All, Do all) */
+.ev-pill-red{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:999px;background:var(--ev-icon-sq);color:var(--ev-link);
+  font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap}
+/* white: white with a soft shadow in light, a light tint in dark (Change) */
+.ev-pill-white{padding:5px 12px;border:0;border-radius:999px;background:#fff;color:var(--ev-text);font:inherit;font-size:12px;font-weight:700;
+  cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+:root[data-theme=dark] .ev-pill-white{background:rgba(255,255,255,.1);box-shadow:none}
+
+/* ---------- the hero banner: the red banner (public/home/hero-bg.png), 7:1. A size container, so cqw is 1% of its
+   width and anything placed in it scales with it. The pedestal stands at 4%, 11% wide, on the bottom edge, and its
+   light: a wide warm glow behind it, and (::after) the light rising from its top onto whatever stands there. Its
+   button is the white pill (.ev-hero-btn). ---------- */
+.ev-hero{position:relative;display:block;aspect-ratio:7/1;container-type:inline-size;border-radius:var(--ev-hero-radius);color:#fff;text-decoration:none;
+  background:#8E0A14 url(/home/hero-bg.png) center/cover no-repeat;box-shadow:0 10px 30px rgba(140,10,25,.25)}
+.ev-hero:focus-visible{outline:3px solid var(--ev-link);outline-offset:3px}
+.ev-ped{position:absolute;left:4cqw;bottom:0;width:11cqw;height:auto;pointer-events:none;user-select:none}
+.ev-hero::before,.ev-hero::after{content:'';position:absolute;pointer-events:none;mix-blend-mode:screen}
+.ev-hero::before{left:-2cqw;width:23cqw;bottom:0;height:11cqw;border-radius:0 0 0 22px;
+  background:radial-gradient(ellipse 48% 55% at 50% 78%,rgba(255,170,150,.55),rgba(255,70,70,.22) 45%,rgba(255,40,40,0) 75%)}
+.ev-hero::after{left:calc(9.5cqw - 5cqw);width:10cqw;bottom:calc(11cqw / var(--ped,3.235) * .74 - 1cqw);height:5cqw;
+  background:radial-gradient(ellipse 50% 60% at 50% 85%,rgba(255,200,180,.45),rgba(255,120,100,0) 70%)}
+.ev-hero-btn{display:grid;place-items:center;width:156px;height:42px;border-radius:21px;background:#fff;color:#230509;font-weight:700;font-size:15px;
+  box-shadow:0 6px 16px rgba(60,0,10,.25)}
+.ev-hero:hover .ev-hero-btn{filter:brightness(.96)}
