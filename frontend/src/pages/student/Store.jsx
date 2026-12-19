@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { flushSync, createPortal } from 'react-dom'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api, inr } from '../../api'
@@ -6,6 +6,7 @@ import { useLoad, Icon, useToast } from '../../ui'
 import Book3D, { PaperStack, tintOf, flat } from '../../Book3D'
 import { openPath } from './common'
 import '../../books3d.css'
+import '../../store.css'
 
 // The store in three steps: pick a universe (a board, an exam or a university), pick a class on its shelf,
 // then pick up a book and look at it from every side before opening it.
@@ -15,28 +16,16 @@ const range = gs => gs.length ? (gs.length === 1 ? 'Class ' + gs[0] : `Class ${g
 const slug = s => String(s).replace(/[^a-z0-9]+/gi, '-').toLowerCase()
 const HERO = [{ subject: 'Mathematics', grade: '10', board: 'CBSE' }, { subject: 'Science', grade: '8', board: 'Tamil Nadu' }, { subject: 'English', grade: '12', board: 'ICSE' }]
 
-function Scrubber({ items, value, onChange, label = x => x }) {
-  const box = useRef(); const [pill, setPill] = useState(null)
-  useLayoutEffect(() => {
-    const el = box.current?.querySelector('button.on'); if (!el) return setPill(null)
-    setPill({ left: el.offsetLeft, width: el.offsetWidth }); el.scrollIntoView({ block: 'nearest', inline: 'center', behavior: flat() ? 'auto' : 'smooth' })
-  }, [value, items.join()])
-  return <div className="sx-scrub" ref={box} role="tablist">
-    {pill && <i className="sx-pill" style={pill} />}
-    {items.map(x => <button key={x} role="tab" aria-selected={x === value} className={x === value ? 'on' : ''} onClick={() => onChange(x)}>{label(x)}</button>)}
-  </div>
-}
-
 function Landing({ seg, mine, go }) {
   const boards = [...seg.boards].sort((a, b) => (b.board === mine) - (a.board === mine))
   return <>
-    <div className="sx-hero"><div className="sx-stars" />
-      <div style={{ position: 'relative' }}><div className="bx-k" style={{ color: '#ff6b75' }}>EduVerse store</div>
+    <div className="ev-hero stp-land">
+      <div className="stp-land-t"><div className="stp-land-k">EduVerse store</div>
         <h1>Choose your universe</h1><p>Every board, every class, every exam. Pick where you study and your shelf is ready.</p></div>
       <div className="sx-hero-books" aria-hidden="true">{HERO.map((b, i) => <Book3D key={i} b={b} size="md" />)}</div>
     </div>
     {boards.length > 0 && <><div className="sx-group"><h2>School boards</h2><span className="muted">{boards.length} boards</span></div>
-      <div className="sx-grid">{boards.map((s, i) => <button key={s.board} className={'sx-card' + (s.board === mine ? ' mine' : '')} style={{ '--sx-c': SEG_COLORS[i % SEG_COLORS.length], viewTransitionName: 'seg-' + slug(s.board) }}
+      <div className="sx-grid">{boards.map((s, i) => <button key={s.board} className={'ev-card sx-card' + (s.board === mine ? ' mine' : '')} style={{ '--sx-c': SEG_COLORS[i % SEG_COLORS.length], viewTransitionName: 'seg-' + slug(s.board) }}
         onClick={() => go({ board: s.board })}>
         <div className="sx-fan" aria-hidden="true">{(s.subjects.length ? s.subjects : ['Science', 'Maths', 'English']).slice(0, 3).map((sub, j) => <Book3D key={j} size="sm" b={{ subject: sub, grade: s.grades[s.grades.length - 1 - j] || s.grades[0], board: s.board }} />)}</div>
         <div style={{ minWidth: 0 }}>{s.board === mine && <span className="sx-mine">Your board</span>}<div className="sx-name">{s.board}</div>
@@ -44,12 +33,12 @@ function Landing({ seg, mine, go }) {
           <div className="sx-chips">{s.subjects.slice(0, 4).map(x => <span key={x}>{x}</span>)}</div></div>
         <span className="sx-go"><Icon n="right" s={16} /></span></button>)}</div></>}
     {seg.exams.length > 0 && <><div className="sx-group"><h2>Exam preparation</h2><span className="muted">Past papers, recaps and mock tests</span></div>
-      <div className="sx-grid">{seg.exams.map((s, i) => <button key={s.exam} className="sx-card" style={{ '--sx-c': SEG_COLORS[(i + 2) % SEG_COLORS.length], viewTransitionName: 'seg-x-' + slug(s.exam) }} onClick={() => go({ exam: s.exam })}>
+      <div className="sx-grid">{seg.exams.map((s, i) => <button key={s.exam} className="ev-card sx-card" style={{ '--sx-c': SEG_COLORS[(i + 2) % SEG_COLORS.length], viewTransitionName: 'seg-x-' + slug(s.exam) }} onClick={() => go({ exam: s.exam })}>
         <PaperStack b={{ exam: s.exam, title: s.exam }} years={['', '', '']} />
         <div><div className="sx-name">{s.exam}</div><div className="sx-meta">{s.packs} {s.packs === 1 ? 'pack' : 'packs'} · {s.level === 'competitive' ? 'Competitive exam' : s.level === 'degree' ? 'Degree exam' : 'Board exam'}</div></div>
         <span className="sx-go"><Icon n="right" s={16} /></span></button>)}</div></>}
     {seg.universities.length > 0 && <><div className="sx-group"><h2>Degree college</h2></div>
-      <div className="sx-grid">{seg.universities.map((s, i) => <button key={s.university} className="sx-card" style={{ '--sx-c': SEG_COLORS[(i + 4) % SEG_COLORS.length], viewTransitionName: 'seg-u-' + slug(s.university) }} onClick={() => go({ uni: s.university })}>
+      <div className="sx-grid">{seg.universities.map((s, i) => <button key={s.university} className="ev-card sx-card" style={{ '--sx-c': SEG_COLORS[(i + 4) % SEG_COLORS.length], viewTransitionName: 'seg-u-' + slug(s.university) }} onClick={() => go({ uni: s.university })}>
         <div className="sx-fan" aria-hidden="true">{[0, 1, 2].map(j => <Book3D key={j} size="sm" b={{ subject: ['Physics', 'Chemistry', 'Mathematics'][j], level: 'degree', university: s.university, semester: String(j + 1) }} />)}</div>
         <div><div className="sx-name">{s.university}</div><div className="sx-meta">{s.books} {s.books === 1 ? 'book' : 'books'}</div></div>
         <span className="sx-go"><Icon n="right" s={16} /></span></button>)}</div></>}
@@ -57,38 +46,52 @@ function Landing({ seg, mine, go }) {
   </>
 }
 
-function Item({ b, n, onOpen }) {
+// A book on the shelf: its cover over a contact shadow, the title and class, then what the student can do with it.
+function Item({ b, n, onOpen, onAdd, adding }) {
   const exam = b.track === 'exam'
-  return <div className="sx-item" style={{ '--n': n }}>
-    {exam ? <PaperStack b={b} onClick={() => onOpen(b)} /> : <Book3D b={b} size="md" ribbon={b.owned ? b.progress : null} onClick={() => onOpen(b)} />}
-    <div className="sx-ledge" aria-hidden="true" />
-    <div className="sx-cap"><b>{exam ? b.title : b.subject || b.title}</b>
-      <span className="muted">{exam ? b.exam : [b.grade && 'Class ' + b.grade, b.medium !== 'English' && b.medium].filter(Boolean).join(' · ')}</span>
-      {b.status === 'upcoming' ? <span className="muted">Coming soon</span> : b.owned ? <span className="tag ok" style={{ justifySelf: 'center' }}>In My books</span> : <span className="sx-price">{inr(b.price)}</span>}</div>
+  return <div className="ev-card stp-book" style={{ '--n': n }}>
+    <div className="stp-cover">{exam ? <PaperStack b={b} onClick={() => onOpen(b)} /> : <Book3D b={b} size="md" ribbon={b.owned ? b.progress : null} onClick={() => onOpen(b)} />}
+      <i className="stp-shadow" aria-hidden="true" /></div>
+    <b className="stp-t">{b.title || b.subject}</b>
+    <span className="stp-c">{exam ? b.exam : [b.grade && 'Class ' + b.grade, b.medium && b.medium !== 'English' && b.medium].filter(Boolean).join(' · ')}</span>
+    <div className="stp-state">{b.status === 'upcoming' ? <span className="tag stp-tag">Coming soon</span>
+      : b.owned ? <span className="tag ok stp-tag">In My books</span>
+        : <button type="button" className="ev-btn-red stp-add" onClick={() => onAdd(b)} disabled={adding}>{adding ? 'Adding' : 'Add to my books'}</button>}</div>
   </div>
 }
 
-function Segment({ q, seg, go, onOpen }) {
+function Segment({ q, seg, go, onOpen, ver }) {
   const board = q.get('board'), exam = q.get('exam'), uni = q.get('uni')
   const meta = board ? seg.boards.find(s => s.board === board) : null
   const grades = meta?.grades || []
-  const [dir, setDir] = useState(40)
+  const [dir, setDir] = useState(40); const [adding, setAdding] = useState(null); const toast = useToast()
   const grade = q.get('grade') || (grades.includes(q.get('mine')) ? q.get('mine') : grades[0] || '')
   const qs = new URLSearchParams(exam ? { track: 'exam', exam } : uni ? { track: 'textbook', level: 'degree', university: uni } : { track: 'textbook', level: 'school', board }).toString()
-  const { data } = useLoad('/api/student/store?' + qs, [qs])
+  const { data, reload } = useLoad('/api/student/store?' + qs, [qs, ver])
   const books = (data?.books || []).filter(b => !board || !grade || b.grade === grade)
   const title = board || exam || uni
   function pickGrade(g) { setDir(grades.indexOf(g) > grades.indexOf(grade) ? 60 : -60); go({ board, grade: g }, true) }
+  // The same action as "Get it" on the book's own page: adds it to My books, and no money is taken while payments are off.
+  async function add(b) {
+    setAdding(b.id)
+    try { await api('/api/student/purchase', { method: 'POST', body: { book_id: b.id } }); toast('Added to My books'); await reload() } catch (e) { toast(e.message, true) } finally { setAdding(null) }
+  }
   return <>
     <div className="sx-head">
       <button className="sx-back" aria-label="All universes" onClick={() => go({})}><Icon n="left" s={18} /></button>
       <div style={{ viewTransitionName: 'seg-' + (board ? '' : exam ? 'x-' : 'u-') + slug(title) }}><div className="bx-k">{board ? 'School board' : exam ? 'Exam preparation' : 'Degree college'}</div><h1>{title}</h1></div>
     </div>
-    {board && grades.length > 1 && <Scrubber items={grades} value={grade} onChange={pickGrade} label={g => 'Class ' + g} />}
-    {exam && seg.exams.length > 1 && <div className="sx-exams">{seg.exams.map(s => <button key={s.exam} className={s.exam === exam ? 'on' : ''} onClick={() => go({ exam: s.exam }, true)}>{s.exam}</button>)}</div>}
-    <div className="sx-shelf" key={grade + exam + uni} style={{ '--from': dir + 'px' }}>
-      {data && !books.length ? <div className="card empty">Nothing on this shelf yet. Try another {board ? 'class' : 'one'}.</div>
-        : <div className="sx-row">{books.map((b, i) => <Item key={b.id} b={b} n={i} onOpen={onOpen} />)}</div>}
+    {/* Only on a board's shelf: textbooks are published only once a reviewer has approved every page. Exam packs go live differently. */}
+    {meta && <div className="ev-hero stp-hero">
+      <div className="stp-hero-t"><b className="ev-hero-h">{meta.books} {meta.books === 1 ? 'book' : 'books'} across {grades.length === 1 ? 'Class ' + grades[0] : grades.length + ' classes'}</b>
+        <span className="stp-hero-m">Every page is checked by a reviewer before it reaches a student.</span></div>
+      <button type="button" className="ev-hero-btn stp-hero-btn" onClick={() => go({})}>See all boards</button>
+    </div>}
+    {board && grades.length > 1 && <div className="stp-pills" role="tablist" aria-label="Class">{grades.map(g => <button key={g} type="button" role="tab" aria-selected={g === grade} className={'stp-pill' + (g === grade ? ' on' : '')} onClick={() => pickGrade(g)}>Class {g}</button>)}</div>}
+    {exam && seg.exams.length > 1 && <div className="stp-pills">{seg.exams.map(s => <button key={s.exam} type="button" className={'stp-pill' + (s.exam === exam ? ' on' : '')} onClick={() => go({ exam: s.exam }, true)}>{s.exam}</button>)}</div>}
+    <div className="stp-shelf" key={grade + exam + uni} style={{ '--from': dir + 'px' }}>
+      {data && !books.length ? <div className="ev-card stp-none">Nothing on this shelf yet. Try another {board ? 'class' : 'one'}.</div>
+        : <div className="stp-grid">{books.map((b, i) => <Item key={b.id} b={b} n={i} onOpen={onOpen} onAdd={add} adding={adding === b.id} />)}</div>}
     </div>
   </>
 }
@@ -142,7 +145,7 @@ function Detail({ id, onClose, onChanged }) {
 export default function Store() {
   const { data: home } = useLoad('/api/student/home')
   const seg = useLoad('/api/student/store/segments')
-  const [q, setQ] = useSearchParams(); const [pick, setPick] = useState(null)
+  const [q, setQ] = useSearchParams(); const [pick, setPick] = useState(null); const [ver, setVer] = useState(0)
   const mine = home?.me?.board || ''
   const inSeg = q.get('board') || q.get('exam') || q.get('uni')
   const go = (p, replace = false) => vt(() => setQ(Object.fromEntries(Object.entries({ ...p, mine: home?.me?.grade || '' }).filter(([, v]) => v)), { replace }))
@@ -159,9 +162,9 @@ export default function Store() {
     if (shelf) go(shelf, true)
   }, [home])
   const page = !seg.data ? <div className="empty">Opening the store</div>
-    : inSeg ? <Segment q={q} seg={seg.data} go={go} onOpen={b => setPick(b.id)} /> : <Landing seg={seg.data} mine={mine} go={go} />
+    : inSeg ? <Segment q={q} seg={seg.data} go={go} onOpen={b => setPick(b.id)} ver={ver} /> : <Landing seg={seg.data} mine={mine} go={go} />
   return <div className="page">
-    {page}
-    {pick && <Detail id={pick} onClose={() => setPick(null)} onChanged={() => seg.reload()} />}
+    <div className="ev-page stp">{page}</div>
+    {pick && <Detail id={pick} onClose={() => setPick(null)} onChanged={() => { seg.reload(); setVer(v => v + 1) }} />}
   </div>
 }

@@ -1,0 +1,66 @@
+/* The student store in the shared design language (ev.css). Everything is under .stp, the store's page wrapper;
+   books3d.css keeps the 3D books, the book's detail view (bx-) and the landing cards' own layout. */
+.stp{padding-bottom:40px}
+.stp .sx-head h1{color:var(--ev-text)}
+.stp .sx-head .bx-k{color:var(--ev-link)}
+.stp .sx-back{background:var(--ev-card);border-color:var(--ev-hairline);color:var(--ev-text);box-shadow:var(--ev-card-edge),var(--ev-card-shadow)}
+
+/* the hero image a little larger than the banner, so none of its spheres sits behind the text */
+/* a board's banner: the book count, the reviewer line, and the way back to every board */
+.stp .stp-hero{aspect-ratio:auto;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:22px 26px;margin-bottom:18px;background-size:130% auto;background-position:right 30%}
+.stp .stp-hero::before,.stp .stp-hero::after{content:none}
+.stp-hero-t{display:flex;flex-direction:column;gap:6px;min-width:0}
+.stp-hero-t .ev-hero-h{white-space:normal}
+.stp-hero-m{font-size:13px;line-height:1.5;color:rgba(255,255,255,.88)}
+.stp .stp-hero-btn{flex:none;border:0;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.stp .stp-hero-btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
+
+/* the classes (or exams) as pills, the open one filled red */
+.stp-pills{display:flex;flex-wrap:wrap;gap:8px}
+.stp-pill{padding:8px 16px;border:0;border-radius:999px;background:var(--ev-card);box-shadow:var(--ev-card-edge),var(--ev-card-shadow);color:var(--ev-text);
+  font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.stp-pill:hover{box-shadow:var(--ev-card-edge),var(--ev-card-shadow-hover)}
+.stp-pill.on{background:var(--ev-accent);color:#fff}
+.stp-pill:focus-visible{outline:2px solid var(--ev-link);outline-offset:2px}
+
+/* the books */
+.stp-shelf{margin-top:20px;animation:sx-slide .5s cubic-bezier(.22,1,.36,1) both}
+.stp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:20px}
+.stp-book{display:flex;flex-direction:column;align-items:center;gap:4px;padding:22px 16px 18px;text-align:center;min-width:0;
+  animation:sx-up .6s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--n,0) * 60ms)}
+.stp-cover{position:relative;display:grid;place-items:center;height:236px;margin-bottom:10px}
+.stp-cover>:not(.stp-shadow){position:relative;z-index:1}
+.stp-shadow{position:absolute;left:50%;bottom:-2px;width:72%;height:18px;transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(closest-side,rgba(0,0,0,.35),transparent)}
+.stp-t{max-width:100%;font-size:15px;font-weight:700;line-height:1.3;color:var(--ev-text);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.stp-c{font-size:13px;color:var(--ev-text-muted)}
+.stp-state{margin-top:auto;padding-top:12px;display:flex;justify-content:center}
+.stp-tag{display:inline-flex;align-items:center;height:30px;box-sizing:border-box;padding:0 14px;font-size:12px;font-weight:700}
+.stp-add{height:30px;box-sizing:border-box;padding:0 14px}
+.stp-add:disabled{opacity:.6;cursor:default}
+.stp-none{padding:24px;color:var(--ev-text-muted)}
+
+/* the store's landing: the same banner and cards, so the store reads as one place */
+.stp .stp-land{aspect-ratio:auto;overflow:hidden;padding:28px 30px;margin-bottom:22px;background-size:130% auto;background-position:right 30%}
+.stp .stp-land::before,.stp .stp-land::after{content:none}
+.stp-land-t{position:relative;z-index:1}
+.stp-land-k{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.88)}
+.stp .stp-land h1{font-family:inherit;font-size:clamp(26px,2.6vw,32px);font-weight:700;letter-spacing:-.02em;margin:4px 0 6px;max-width:620px;color:#fff}
+.stp .stp-land p{margin:0;max-width:560px;color:rgba(255,255,255,.88)}
+.stp .stp-land .sx-hero-books{bottom:-46px}
+.stp .sx-group h2{color:var(--ev-text)}
+.stp .sx-card{border:0;border-radius:var(--ev-card-radius);background:var(--ev-card);color:var(--ev-text);box-shadow:var(--ev-card-edge),var(--ev-card-shadow)}
+.stp .sx-card:hover{box-shadow:var(--ev-card-edge),var(--ev-card-shadow-hover)}
+.stp .sx-card.mine{box-shadow:inset 0 0 0 2px var(--ev-accent),var(--ev-card-shadow)}
+.stp .sx-card .sx-mine{color:var(--ev-link)}
+.stp .sx-card .sx-meta{color:var(--ev-text-muted)}
+.stp .sx-card .sx-chips span{border-color:var(--ev-hairline);background:transparent;color:var(--ev-text-muted)}
+.stp .sx-card .sx-go{background:var(--ev-icon-sq);color:var(--ev-icon-glyph)}
+.stp .sx-card:hover .sx-go{background:var(--ev-accent);color:#fff}
+
+/* keep the cards out of the corner Eddie stands in (as on Whiteboard) */
+@media (min-width:901px){.stp-grid,.stp .sx-grid{margin-right:250px}}
+@media (max-width:760px){.stp-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}.stp-cover{height:200px}}
+@media (max-width:640px){.stp .stp-hero{flex-direction:column;align-items:stretch;padding:18px}.stp .stp-hero-btn{width:100%}}
+@media (prefers-reduced-motion:reduce){.stp-shelf,.stp-book{animation:none}}
