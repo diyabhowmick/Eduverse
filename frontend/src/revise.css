@@ -1,0 +1,60 @@
+/* Revise (pages/student/Revise.jsx) in the student design language: every colour is an ev.css token, or the white on
+   red the hero banner already uses. The session stage (study.css) is left as it is. */
+.rvp{display:flex;flex-direction:column;gap:20px;padding-bottom:180px;color:var(--ev-text)}   /* the last row clears the corner Eddie and his bubble */
+.rvp>*{flex-shrink:0}   /* a long list grows the page; the column never squeezes a card */
+.rvp .rv-stars{margin:0}
+
+/* the tabs: pills, the chosen one filled red; each count a small muted badge in its pill */
+.rv-pills{display:flex;flex-wrap:wrap;gap:8px}
+.rv-pills button{padding:7px 14px;font-size:13px}
+.rv-pills em{margin-left:7px;padding:1px 7px;border-radius:999px;font-style:normal;font-size:11px;font-weight:700;
+  background:var(--ev-icon-sq);color:var(--ev-text-muted);font-variant-numeric:tabular-nums}
+.rv-pills .ev-btn-red em{background:rgba(255,255,255,.18);color:rgba(255,255,255,.88)}
+
+/* today: the banner (Home's hero, sized to what it holds; no book, so no pedestal or its glow) beside Up first */
+.rv-hero{display:grid;grid-template-columns:62fr 38fr;gap:20px;margin:0}
+.rv-banner{aspect-ratio:auto;display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:26px 30px}
+.rv-banner::before,.rv-banner::after{content:none}
+.rv-today-h{margin:-8px 0 0;font:inherit;font-size:30px;font-weight:700;line-height:1.2;color:#fff;letter-spacing:0}
+.rv-banner .rv-mix span{background:rgba(255,255,255,.1);border:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);color:#fff;font-weight:600;padding:5px 12px}
+.rv-banner .rv-cta{color:rgba(255,255,255,.88)}
+.rv-banner .ev-hero-btn{border:0;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.rv-banner .ev-hero-btn:hover{filter:brightness(.96)}
+.rv-banner .ev-hero-btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.rv-banner .rv-streak-l{color:rgba(255,255,255,.88)}
+.rv-banner .rv-streak i{background:rgba(255,255,255,.18)}
+.rv-banner .rv-streak i.d{background:#fff}
+
+/* Up first: where it was, answerable in place */
+.rvp .rv-peek{gap:12px;align-content:center;border:0;border-radius:var(--ev-hero-radius);background:var(--ev-card);color:var(--ev-text-muted);
+  box-shadow:var(--ev-card-edge),var(--ev-card-shadow)}
+.rvp .rv-peek:before,.rvp .rv-peek:after{border:0;border-radius:var(--ev-hero-radius);background:var(--ev-card);box-shadow:var(--ev-card-edge),var(--ev-card-shadow);opacity:.6}
+.rvp .rv-peek-q{color:var(--ev-text)}
+.rvp .rv-peek .muted{color:var(--ev-text-muted)}
+.rv-peek-go{display:flex;gap:8px;justify-content:center;margin-top:4px}
+.rv-peek-go button{padding:8px 18px;font-size:13px}
+.rv-peek.on .rv-peek-q{font-size:17px;white-space:pre-line}
+.rv-peek-a{display:grid;gap:2px;padding:10px 14px;border-radius:12px;background:var(--ev-card-pink);color:var(--ev-text);font-weight:650;max-width:420px}
+.rv-peek-a small{font-size:11px;font-weight:700;color:var(--ev-link)}
+.rv-peek .rv-rate{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;max-width:420px}
+.rv-peek .rv-rate .btn{min-width:0;padding:6px 4px}
+.rv-peek .rv-when{font-size:12.5px;white-space:nowrap}
+.rv-peek .rv-rate .btn.rv-g{display:grid;justify-items:center;row-gap:1px}
+.rv-peek .rv-g small{grid-row:auto}
+
+/* weak topics: one card, a row per topic */
+.rvp .ev-card.rv-weak{padding:6px 0 8px;border:0;overflow:hidden}
+.rvp .ev-card.rv-weak .card-h{padding:14px 20px 10px}
+.rvp .ev-card.rv-weak .card-h h3{color:var(--ev-text)}
+.rvp .ev-card.rv-weak .sub,.rvp .ev-card.rv-weak .wk-name .muted,.rvp .ev-card.rv-weak .wk-pct,.rvp .ev-card.rv-weak .empty{color:var(--ev-text-muted)}
+.rvp .ev-card.rv-weak .wk-row{grid-template-columns:minmax(0,1fr) 170px 74px auto;padding:12px 20px;border-top:1px solid var(--ev-hairline)}
+.rvp .ev-card.rv-weak .wk-meter{background:var(--ev-hairline)}
+.rvp .ev-card.rv-weak .wk-meter i{background:var(--ev-accent)}
+.rvp .ev-card.rv-weak .ev-btn-red{padding:7px 16px;font-size:13px}
+.rvp .ev-card.rv-weak .linkbtn{margin:10px 20px 4px!important;color:var(--ev-link)}
+
+@media (max-width:1100px){.rv-hero{grid-template-columns:1fr}}
+@media (max-width:900px){
+  .rv-pills{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.rv-pills button{flex:none}
+  .rvp .ev-card.rv-weak .wk-row{grid-template-columns:minmax(0,1fr) 90px}
+}

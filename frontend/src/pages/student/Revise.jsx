@@ -4,6 +4,7 @@ import { api } from '../../api'
 import { Page, Icon, MathText, Modal, useToast, plural } from '../../ui'
 import { when } from '../../Study'
 import '../../universe.css'
+import '../../revise.css'
 
 // One place to fix weak spots: today's cards, the Mistake book, "not sure" answers, flashcards and weak topics.
 const TABS = [['today', 'Today'], ['mistakes', 'Mistake book'], ['not_sure', 'Not sure'], ['cards', 'Flashcards'], ['weak', 'Weak topics']]
@@ -12,6 +13,15 @@ const GRADES = [['again', 'Again', 'Soon'], ['hard', 'Hard', ''], ['good', 'Good
 // When a grade brings the card back, from the card's own preview (study.schedule on the server: the schedule's only copy).
 const comesBack = n => !n ? '' : n.retired ? 'Learned for good' : n.days === 0 ? 'Later today' : n.days === 1 ? 'Tomorrow'
   : n.days < 7 ? `In ${n.days} days` : n.days < 28 ? `In ${Math.round(n.days / 7)} ${n.days < 14 ? 'week' : 'weeks'}` : n.days < 45 ? 'In a month' : `In ${Math.round(n.days / 30)} months`
+
+// Grading a card: the one way a revision card is answered, from the session or from Up first on Today.
+const rateCard = (c, g) => api(`/api/student/study/cards/${c.id}/rate`, { method: 'POST', body: { grade: g } })
+function Grades({ c, on, busy, onRate, keys = true }) {
+  return <div className={'rv-rate' + (on ? ' on' : '')}>{GRADES.map(([g, l], k) => { const when = comesBack(c.next?.[g])
+    return <button key={g} className={'btn' + (g === 'good' ? ' primary' : '') + (when ? ' rv-g' : '')} disabled={!on || busy} onClick={() => onRate(g)}
+      aria-label={when ? `${l}: ${when.toLowerCase()}` : undefined}>
+      {when ? <><span className="rv-when">{when}</span><small>{l}</small></> : l}{keys && <kbd>{k + 1}</kbd>}</button> })}</div>
+}
 
 // The session is a stage: a dark warm ground with the card lit in the middle, and nothing else on it but where you are
 // in the session and what each grade means for the card.
@@ -27,7 +37,7 @@ function Session({ cards, onDone, onStop, flank }) {
   })
   async function rate(g) {
     if (busy) return; setBusy(true)
-    try { await api(`/api/student/study/cards/${c.id}/rate`, { method: 'POST', body: { grade: g } }) } catch (e) { toast(e.message, true) }
+    try { await rateCard(c, g) } catch (e) { toast(e.message, true) }
     setBusy(false); setFlip(false); setRes(r => { const n = [...r]; n[i] = g === 'again' ? 'again' : 'ok'; return n })
     if (i + 1 >= cards.length) onDone(); else setI(i + 1)
   }
@@ -42,10 +52,7 @@ function Session({ cards, onDone, onStop, flank }) {
         <span className="btn">Show answer</span></div>
       <div className="rv-face rv-back"><div className="rv-a"><MathText text={c.back} /></div></div>
     </div>
-    <div className={'rv-rate' + (flip ? ' on' : '')}>{GRADES.map(([g, l], k) => { const when = comesBack(c.next?.[g])
-      return <button key={g} className={'btn' + (g === 'good' ? ' primary' : '') + (when ? ' rv-g' : '')} disabled={!flip || busy} onClick={() => rate(g)}
-        aria-label={when ? `${l}: ${when.toLowerCase()}` : undefined}>
-        {when ? <><span className="rv-when">{when}</span><small>{l}</small></> : l}<kbd>{k + 1}</kbd></button> })}</div>
+    <Grades c={c} on={flip} busy={busy} onRate={rate} />
   </div>{flank}</div>
 }
 
@@ -66,6 +73,32 @@ function Flank({ cards, mix, weak, tomorrow, onFix }) {
       {fromTop > 0 && <p>{fromTop === cards.length ? 'Every card today is' : `${plural(fromTop, 'card')} today ${fromTop === 1 ? 'is' : 'are'}`} from <b>{top.topic}</b>, your weakest topic. A Quick fix there is the best next step.</p>}
       <p>{tomorrow > 0 ? `Tomorrow: ${plural(tomorrow, 'card')} come${tomorrow === 1 ? 's' : ''} back.` : 'Nothing is due tomorrow yet. The cards you grade now set what comes back.'}</p></div>
   </aside>
+}
+
+// Up first on Today: the next due card, answered where it is. Answer it turns it over and grades it exactly as the
+// session does (rateCard); Skip moves on to the next due card for this visit and tells the server nothing.
+function UpFirst({ due, gone, onGone }) {
+  const [flip, setFlip] = useState(false); const [busy, setBusy] = useState(false); const toast = useToast()
+  const c = due.find(x => !gone.includes(x.id))
+  useEffect(() => { setFlip(false) }, [c?.id])
+  async function rate(g) {
+    if (busy) return; setBusy(true)
+    try { await rateCard(c, g); onGone(c.id, true) } catch (e) { toast(e.message, true) }
+    setBusy(false)
+  }
+  if (!c) return <div className="rv-peek"><Icon n="check" s={30} /><b>You're up to date</b></div>
+  return <div className={'rv-peek' + (flip ? ' on' : '')}>
+    <div className="muted" style={{ fontSize: 12 }}>Up first · {KIND[c.kind]}</div>
+    <div className="rv-peek-q"><MathText text={flip ? c.front : c.front.split('\n')[0]} /></div>
+    <div className="muted" style={{ fontSize: 12 }}>{c.where}</div>
+    {flip ? <>
+      <div className="rv-peek-a" aria-live="polite"><small>Answer</small><MathText text={c.back} /></div>
+      <Grades c={c} on busy={busy} onRate={rate} keys={false} />
+    </> : <div className="rv-peek-go">
+      <button type="button" className="ev-btn-red" onClick={() => setFlip(true)}>Answer it</button>
+      <button type="button" className="ev-pill-white" onClick={() => onGone(c.id)}>Skip</button>
+    </div>}
+  </div>
 }
 
 function MistakeCard({ m, onTry, onDismiss }) {
@@ -107,7 +140,7 @@ export default function Revise() {
   const [sp, setSp] = useSearchParams(); const tab = sp.get('tab') || 'today'; const toast = useToast()
   const [d, setD] = useState(null); const [ms, setMs] = useState(null); const [cards, setCards] = useState(null)
   const [session, setSession] = useState(null); const [tryM, setTryM] = useState(null); const [fix, setFix] = useState(null)
-  const [stars, setStars] = useState(null)
+  const [stars, setStars] = useState(null); const [gone, setGone] = useState([])   // Up first: cards graded or skipped on this visit
   const loadStars = () => api('/api/universe/me/review/today').then(setStars).catch(() => setStars(null))
   useEffect(() => { loadStars() }, [])
   const load = () => api('/api/student/study/revise').then(setD).catch(e => toast(e.message, true))
@@ -126,21 +159,22 @@ export default function Revise() {
   const mixText = d ? Object.entries(d.mix).map(([k, n]) => `${n} ${{ mistake: n === 1 ? 'mistake' : 'mistakes', not_sure: 'not sure', word: n === 1 ? 'word' : 'words', saved: 'saved', note: n === 1 ? 'note' : 'notes' }[k]}`) : []
   const weakList = (d?.weak || [])
   return <Page title="Revise" sub={session ? null : 'Your mistakes, the answers you were not sure about and what you saved, brought back just before you forget them.'}>
+    <div className={session ? '' : 'ev-page rvp'}>
     {session ? <Session cards={session} onDone={() => { setSession(null); toast('Revision done. See you tomorrow!'); load() }} onStop={() => { setSession(null); load() }}
       flank={d && <Flank cards={session} mix={session === d.due ? d.mix : null} weak={weakList} tomorrow={d.tomorrow} onFix={quickfix} />} /> : <>
-    <div className="seg rv-tabs">{TABS.map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => go(k)}>{l}{count[k] ? <em>{count[k]}</em> : null}</button>)}</div>
+    <div className="rv-pills" role="group" aria-label="Show">{TABS.map(([k, l]) => <button key={k} type="button" className={tab === k ? 'ev-btn-red' : 'ev-pill-white'} aria-pressed={tab === k}
+      onClick={() => go(k)}>{l}{count[k] ? <em>{count[k]}</em> : null}</button>)}</div>
     {tab === 'today' && d && <>
       <div className="rv-hero">
-        <div className="rv-today"><div className="k">Today's revision</div>
-          <h2>{d.due_total ? `${plural(Math.min(d.due_total, 20), 'card')}, about ${Math.max(2, Math.round(Math.min(d.due_total, 20) * 1.3))} minutes` : 'All caught up'}</h2>
+        <div className="ev-hero rv-banner"><div className="ev-hero-k">Today's revision</div>
+          <h2 className="rv-today-h">{d.due_total ? `${plural(Math.min(d.due_total, 20), 'card')}, about ${Math.max(2, Math.round(Math.min(d.due_total, 20) * 1.3))} minutes` : 'All caught up'}</h2>
           {d.due_total > 0 && <div className="rv-mix">{mixText.map(t => <span key={t}>{t}</span>)}</div>}
-          <div className="rv-cta">{d.due_total > 0 ? <button className="btn primary lg" onClick={() => setSession(d.due)}>Start revision</button>
+          <div className="rv-cta">{d.due_total > 0 ? <button type="button" className="ev-hero-btn" onClick={() => setSession(d.due)}>Start revision</button>
             : <span>Nothing due today. Take a test or a Quick fix to find what needs work.</span>}
             {d.tomorrow > 0 && <span className="rv-next">Tomorrow: {plural(d.tomorrow, 'card')}</span>}</div>
           <div><div className="rv-streak-l">Revision streak: {plural(d.streak, 'day')}</div><div className="rv-streak">{d.week.map((x, i) => <i key={i} className={x ? 'd' : ''} />)}</div></div>
         </div>
-        <div className="rv-peek">{d.due[0] ? <><div className="muted" style={{ fontSize: 12 }}>Up first · {KIND[d.due[0].kind]}</div><div className="rv-peek-q"><MathText text={d.due[0].front.split('\n')[0]} /></div>
-          <div className="muted" style={{ fontSize: 12 }}>{d.due[0].where}</div></> : <><Icon n="check" s={30} /><b>You're up to date</b></>}</div>
+        <UpFirst due={d.due} gone={gone} onGone={(id, graded) => { setGone(g => [...g, id]); if (graded) load() }} />
       </div>
       <FadingStars r={stars} onStart={(qs, title) => setFix({ title, qs, stars: true })} />
       <WeakTopics list={weakList} onFix={quickfix} />
@@ -156,6 +190,7 @@ export default function Revise() {
       {cards?.length > 0 && <button className="btn primary" style={{ marginTop: 16 }} onClick={() => setSession(cards.slice(0, 20))}>Practise these now</button>}</>}
     {tab === 'weak' && d && <WeakTopics list={weakList} onFix={quickfix} full />}
     </>}
+    </div>
     {tryM && <TryAgain m={tryM} onClose={() => setTryM(null)} onDone={() => { setTryM(null); go(tab); api('/api/student/study/mistakes?show=' + (tab === 'mistakes' ? 'open' : 'not_sure')).then(setMs); load() }} />}
     {fix && <TryAgain qs={fix.qs} title={fix.title} onClose={() => setFix(null)} onDone={async (s, n) => {
       const before = stars?.fading.length || 0; setFix(null); load()
@@ -184,12 +219,13 @@ function FadingStars({ r, onStart }) {
 }
 
 function WeakTopics({ list, onFix, full, flank }) {
-  return <div className={'card rv-weak' + (flank ? ' rv-fl' : '')}>{flank ? <h3>Weak topics</h3> : <div className="card-h"><h3>Weak topics</h3><span className="sub">Where you lose the most marks, from tests, practice and "not sure"</span></div>}
+  return <div className={(flank ? 'card rv-fl' : 'ev-card') + ' rv-weak'}>{flank ? <h3>Weak topics</h3> : <div className="card-h"><h3>Weak topics</h3><span className="sub">Where you lose the most marks, from tests, practice and "not sure"</span></div>}
     {!list.length ? <div className="empty">No weak topics yet. They appear once you have answered a few questions on a topic.</div>
       : <div>{(full ? list : list.slice(0, flank ? 3 : 5)).map(w => <div key={w.book_id + w.topic} className="wk-row">
         <div className="wk-name"><b>{w.topic}</b><span className="muted">{[w.book, w.open ? plural(w.open, 'open mistake') : ''].filter(Boolean).join(' · ')}</span></div>
         <div className="wk-meter"><i style={{ width: w.accuracy + '%' }} /></div><span className="wk-pct">{w.accuracy}% right</span>
-        <button className={'btn sm' + (w.accuracy < 60 ? ' primary' : '')} onClick={() => onFix(w)}>Quick fix</button></div>)}
+        {flank ? <button className={'btn sm' + (w.accuracy < 60 ? ' primary' : '')} onClick={() => onFix(w)}>Quick fix</button>
+          : <button type="button" className="ev-btn-red" onClick={() => onFix(w)}>Quick fix</button>}</div>)}
         {!full && !flank && list.length > 5 && <Link className="linkbtn" to="?tab=weak" style={{ display: 'inline-block', marginTop: 10 }}>See all {list.length}</Link>}</div>}
   </div>
 }
