@@ -630,19 +630,44 @@ export default function Whiteboard() {
     if (!await ask(`Delete "${r.title}"? Its pages cannot be brought back.`, { yes: 'Delete', danger: true })) return
     await api(`/api/student/boards/${r.id}`, { method: 'DELETE' }); load()
   }
+  const open = r => nav(`/student/board/${r.id}`)
+  const where = r => [r.book && r.book + (r.chapter ? ' · unit ' + r.chapter : ''), `${r.pages} ${r.pages === 1 ? 'page' : 'pages'}`, when(r.updated_at)].filter(Boolean).join(' · ')
+  const last = rows?.[0]
+  // The list in the student design language (whiteboard.css, wbl-): its own class names, because the teacher's class
+  // page lists shared boards with the wb-grid / wb-card ones and keeps its look.
   return <Page title="Whiteboard" sub="Scribble and work things out with a pen tablet, stylus, finger or mouse"
-    actions={<button className="btn primary" onClick={make}><Icon n="plus" s={16} />New board</button>}>
-    {rows && !rows.length && <div className="wb-empty card">
-      <Icon n="pen" s={30} /><h3>No boards yet</h3>
-      <p>Pressure from a pen tablet or stylus makes lines thicker and thinner, and the pen's eraser end rubs out strokes. While you read a book, Scribble opens a board for that unit.</p>
-      <button className="btn primary" onClick={make}><Icon n="plus" s={16} />Start a board</button></div>}
-    {rows?.length > 0 && <div className="wb-grid">{rows.map(r =>
-      <div key={r.id} className="wb-card">
-        <button className="wb-open" onClick={() => nav(`/student/board/${r.id}`)}>
-          {r.thumb ? <img src={r.thumb} alt="" /> : <div className="wb-blank" />}
-          <b>{r.title}</b>{r.video?.title && <span className="wb-vid"><Icon n="play" s={12} /> {r.video.title}</span>}<span>{r.book ? `${r.book}${r.chapter ? ' · unit ' + r.chapter : ''} · ` : ''}{r.pages} {r.pages === 1 ? 'page' : 'pages'} · {when(r.updated_at)}{r.shared ? ' · shared with teacher' : ''}</span></button>
-        <button className="btn ghost sm wb-del" onClick={() => drop(r)} aria-label={'Delete ' + r.title}><Icon n="trash" s={16} /></button>
-      </div>)}</div>}
+    actions={<button type="button" className="ev-btn-red wbl-new" onClick={make}><Icon n="plus" s={16} />New board</button>}>
+    <div className="ev-page wbl">
+      {rows && (last ? <section className="ev-hero wbl-hero" aria-label="Last board">
+        <button type="button" className="wbl-hero-tile" onClick={() => open(last)} aria-label={'Open ' + last.title}>{last.thumb ? <img src={last.thumb} alt="" /> : <span className="wbl-paper" />}</button>
+        <div className="wbl-hero-t">
+          <span className="ev-hero-k">Last board</span>
+          <b className="ev-hero-h">{last.title}</b>
+          <span className="ev-hero-m">{where(last)}</span>
+        </div>
+        <button type="button" className="ev-hero-btn wbl-hero-btn" onClick={() => open(last)}>Open the board</button>
+      </section> : <section className="ev-hero wbl-hero" aria-label="Start a board">
+        <span className="wbl-hero-tile wbl-hero-pen" aria-hidden="true"><Icon n="pen" s={34} /></span>
+        <div className="wbl-hero-t">
+          <b className="ev-hero-h wbl-invite">Sketching an idea is one of the best ways to learn it</b>
+          <span className="wbl-hero-tip">Pressure from a pen tablet or stylus makes lines thicker and thinner, and the pen's eraser end rubs out strokes. While you read a book, Scribble opens a board for that unit.</span>
+        </div>
+        <button type="button" className="ev-hero-btn wbl-hero-btn" onClick={make}>New board</button>
+      </section>)}
+      {rows?.length > 0 && <div className="wbl-grid">{rows.map(r =>
+        <div key={r.id} className="ev-card wbl-card">
+          <button type="button" className="wbl-open" onClick={() => open(r)}>
+            <span className="wbl-tile">{r.thumb ? <img src={r.thumb} alt="" /> : <span className="wbl-paper" />}</span>
+            <b>{r.title}</b>
+            {r.video?.title && <span className="wbl-vid"><Icon n="play" s={12} /> {r.video.title}</span>}
+            {r.book && <span className="wbl-src">{r.book}{r.chapter ? ' · unit ' + r.chapter : ''}</span>}
+            <span className="wbl-when">{r.pages} {r.pages === 1 ? 'page' : 'pages'} · {when(r.updated_at)}{r.shared ? ' · shared with teacher' : ''}</span>
+          </button>
+          <button type="button" className="wbl-del" onClick={() => drop(r)} aria-label={'Delete ' + r.title}><Icon n="trash" s={16} /></button>
+        </div>)}
+        <button type="button" className="wbl-add" onClick={make}><span className="wbl-add-plus"><Icon n="plus" s={22} /></span><b>New board</b><span>Start a fresh page</span></button>
+      </div>}
+    </div>
     {id && <BoardEditor id={+id} onClose={() => nav('/student/board')} />}
   </Page>
 }

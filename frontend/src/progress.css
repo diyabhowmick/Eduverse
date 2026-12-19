@@ -37,12 +37,12 @@
 .ps-side .ps-tests{padding-top:18px;border-top:1px solid var(--ev-hairline)}
 
 /* the banner: Home's hero, short and full width; no book, so no pedestal or its glow */
-.ps .ps-next-banner{aspect-ratio:auto;display:flex;align-items:center;gap:24px;min-height:96px;box-sizing:border-box;padding:18px 24px 18px 30px;background-position:center 85%}
+.ps .ps-next-banner{aspect-ratio:auto;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:96px;box-sizing:border-box;padding:18px 24px 18px 30px;background-position:center 85%}
 .ps .ps-next-banner::before,.ps .ps-next-banner::after{content:none}
-.ps-next-t{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+.ps-next-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px 22px}
 .ps-next-h{font-size:22px;font-weight:700;line-height:1.25;color:#fff}
 .ps-next-h span{font-weight:500;color:rgba(255,255,255,.88)}
-.ps-next-more{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.ps-next-more{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .ps-next-more a{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:12.5px;font-weight:600;color:#fff;text-decoration:none;
   background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 .ps-next-more a:hover{background:rgba(255,255,255,.18)}
@@ -110,6 +110,7 @@
 .ps-mix li b{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
 
 @media (max-width:1400px){   /* the subjects keep room beside the squares: reading and tests go under, side by side */
+  .ps-next-h{max-width:480px}   /* the headline wraps first, so its button stays clear of the corner Eddie */
   .ps-cards{grid-template-columns:minmax(0,1fr)}
   .ps-side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
   .ps-side .ps-tests{padding-top:0;border-top:0;border-left:1px solid var(--ev-hairline);padding-left:28px}
@@ -120,5 +121,5 @@
   .ps-stat .ps-big{font-size:26px}
   .ps-side{grid-template-columns:minmax(0,1fr);gap:22px}
   .ps-side .ps-tests{border-left:0;padding-left:0;border-top:1px solid var(--ev-hairline);padding-top:18px}
-  .ps .ps-next-banner{flex-wrap:wrap;padding:18px}
+  .ps .ps-next-banner{padding:18px}
 }

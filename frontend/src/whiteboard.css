@@ -77,3 +77,57 @@
 .wb-seg,.wb-paper,.wb-voice,.wb-selbar{background:#fff}
 [data-theme="dark"] .wb-seg,[data-theme="dark"] .wb-paper,[data-theme="dark"] .wb-voice,[data-theme="dark"] .wb-selbar{background:var(--panel)}
 .wb-seg.wb-extra button.rec{background:#e0212f;color:#fff}
+
+/* ---- the student's list of boards (pages/student/Whiteboard.jsx), in the student design language ----
+   Its own wbl- names: the teacher's class page lists shared boards with the wb-grid / wb-card rules above, which stay
+   as they are. Every colour is an ev.css token, the white paper a sketch is drawn on, or the hero's white on red. */
+.wbl{display:flex;flex-direction:column;gap:22px;padding-bottom:40px;color:var(--ev-text)}
+.wbl>*{flex-shrink:0}
+.wbl-new{padding:10px 18px;font-size:13.5px}
+
+/* the banner: the last board, or an invitation to start one; Home's hero, sized to what it holds, no pedestal */
+.wbl .wbl-hero{aspect-ratio:auto;display:flex;align-items:center;gap:26px;padding:18px 26px 18px 18px;background-position:center 85%}
+.wbl .wbl-hero::before,.wbl .wbl-hero::after{content:none}
+.wbl-hero-tile{flex:none;display:block;width:176px;aspect-ratio:16/11;box-sizing:border-box;padding:6px;border:0;border-radius:14px;background:#fff;cursor:pointer;
+  box-shadow:0 6px 16px rgba(60,0,10,.25)}
+.wbl-hero-tile img,.wbl-hero-tile .wbl-paper{display:block;width:100%;height:100%;object-fit:cover;border-radius:9px;background:#fff}
+.wbl-hero-tile:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.wbl-hero-pen{display:grid;place-items:center;width:120px;cursor:default;color:var(--ev-accent)}
+.wbl-hero-t{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+.wbl-hero-t .ev-hero-h{white-space:normal}
+.wbl-hero-t .wbl-invite{font-size:22px}
+.wbl-hero-tip{max-width:640px;font-size:13px;line-height:1.5;color:rgba(255,255,255,.88)}
+.wbl .wbl-hero-btn{flex:none;border:0;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.wbl .wbl-hero-btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
+
+/* the boards, each a card with its sketch on white paper; then a dashed tile for a new one. Above phone widths the grid
+   keeps clear of the corner Eddie's column (him and his bubble), so a short grid never sits under him. */
+.wbl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+@media (min-width:901px){.wbl-grid{margin-right:250px}}
+.wbl-card{position:relative;min-width:0}
+.wbl-open{display:flex;flex-direction:column;gap:3px;width:100%;padding:10px 10px 14px;border:0;background:none;text-align:left;cursor:pointer;color:var(--ev-text);font:inherit;border-radius:inherit}
+.wbl-open:focus-visible{outline:2px solid var(--ev-link);outline-offset:2px}
+.wbl-tile{display:block;margin-bottom:10px;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px var(--ev-hairline);overflow:hidden}
+.wbl-tile img,.wbl-tile .wbl-paper{display:block;width:100%;aspect-ratio:16/11;object-fit:cover;background:#fff}
+.wbl-open b{padding:0 4px;font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wbl-open:hover b{color:var(--ev-link)}
+.wbl-src,.wbl-when,.wbl-vid{padding:0 4px;font-size:12.5px;color:var(--ev-text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wbl-when{font-size:12px}
+.wbl-vid{display:flex;align-items:center;gap:4px;color:var(--ev-link)}
+.wbl-del{position:absolute;top:16px;right:16px;display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:10px;cursor:pointer;
+  background:var(--ev-card);color:var(--ev-text-muted);box-shadow:var(--ev-card-edge),var(--ev-card-shadow)}
+.wbl-del:hover{color:var(--ev-link)}
+.wbl-del:focus-visible{outline:2px solid var(--ev-link);outline-offset:2px}
+.wbl-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:220px;padding:20px;border-radius:var(--ev-card-radius);cursor:pointer;
+  font:inherit;color:var(--ev-link);border:2px dashed color-mix(in srgb,var(--ev-accent) 40%,transparent);background:color-mix(in srgb,var(--ev-accent) 5%,transparent)}
+.wbl-add:hover{background:color-mix(in srgb,var(--ev-accent) 9%,transparent)}
+.wbl-add:focus-visible{outline:2px solid var(--ev-link);outline-offset:2px}
+.wbl-add-plus{display:grid;place-items:center;width:44px;height:44px;margin-bottom:6px;border-radius:50%;background:var(--ev-icon-sq);color:var(--ev-icon-glyph)}
+.wbl-add b{font-size:15px;font-weight:700}
+.wbl-add span:last-child{font-size:12.5px;color:var(--ev-text-muted)}
+
+@media (max-width:900px){
+  .wbl .wbl-hero{flex-wrap:wrap;padding:16px}
+  .wbl-hero-tile{width:140px}
+  .wbl-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+}

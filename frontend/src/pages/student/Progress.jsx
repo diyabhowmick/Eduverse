@@ -92,18 +92,18 @@ function nextItems(d) {
   return items.filter(it => it.act)
 }
 
-// The page ends on something to do: the first thing as the headline with its button, the rest as links under it.
-// Nothing to do, no banner.
+// The page ends on something to do: the first thing as the headline, its button right beside it on the left (the
+// corner Eddie floats over the banner's right end until you scroll), the rest as links under it. Nothing to do, no banner.
 function NextBanner({ d }) {
   const [first, ...rest] = nextItems(d)
   if (!first) return null
   return <section className="ev-hero ps-next-banner" aria-label="What to do next">
-    <div className="ps-next-t">
-      <span className="ev-hero-k">What to do next</span>
+    <span className="ev-hero-k">What to do next</span>
+    <div className="ps-next-row">
       <b className="ps-next-h">{first.fact}{first.why && <span> · {first.why}</span>}</b>
-      {rest.length > 0 && <span className="ps-next-more">{rest.map(it => <Link key={it.k} to={it.act[1]}>{it.fact}{it.why && ' · ' + it.why}<i aria-hidden="true">→</i></Link>)}</span>}
+      <Link className="ev-hero-btn ps-next-btn" to={first.act[1]}>{first.act[0]}</Link>
     </div>
-    <Link className="ev-hero-btn ps-next-btn" to={first.act[1]}>{first.act[0]}</Link>
+    {rest.length > 0 && <span className="ps-next-more">{rest.map(it => <Link key={it.k} to={it.act[1]}>{it.fact}{it.why && ' · ' + it.why}<i aria-hidden="true">→</i></Link>)}</span>}
   </section>
 }
 
