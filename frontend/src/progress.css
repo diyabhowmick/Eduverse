@@ -1,38 +1,61 @@
-/* Progress: one white sheet, ruled like a printed report. Sections are divided by hairlines, never boxed. Colours that
-   carry meaning (the heatmap's five tints, the subject bands) are written here for both themes, on the elements that
-   use them, rather than read from a token that resolves on the page root. */
-.ps-sheet{background:var(--bg);border-radius:var(--card-r,14px);box-shadow:var(--card-elev);padding:22px 28px 26px;color:var(--ink)}
-.ps-sheet h2{font:700 10.5px/1.3 'Inter',-apple-system,'Segoe UI',sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);margin:0 0 8px}
-.ps-sheet h3{font-size:15px;font-weight:600;margin:0 0 14px;color:var(--ink)}
-.ps-sheet h3 small{font:400 12px 'Inter',-apple-system,'Segoe UI',sans-serif;color:var(--ink-3);margin-left:6px;letter-spacing:0}
-.ps-none{margin:0;font-size:13px;color:var(--ink-3);line-height:1.5}
+/* Progress (pages/student/Progress.jsx) in the student design language: the figures, the days and subjects, and reading
+   and tests each on an ev-card, and the page ends on the What to do next banner. Neutral colours are ev.css tokens;
+   the colours that carry meaning (the heatmap's five tints, the subject bands) are written here for both themes, on the
+   elements that use them, as before. The ps- classes are this page's own. */
+.page:has(>.ps),.ps{color:var(--ev-text)}
+.ps{display:flex;flex-direction:column;gap:20px;padding-bottom:230px}   /* the banner clears the corner Eddie and his bubble */
+.ps>*{flex-shrink:0}
+.ps h2{font-family:'Inter',-apple-system,'Segoe UI',sans-serif;font-size:11px;font-weight:700;line-height:1.3;letter-spacing:.09em;text-transform:uppercase;color:var(--ev-text-muted);margin:0}
+.ps h3{font-size:15px;font-weight:600;margin:0 0 14px;color:var(--ev-text)}
+.ps h3 small{font-family:'Inter',-apple-system,'Segoe UI',sans-serif;font-size:12px;font-weight:400;color:var(--ev-text-muted);margin-left:6px;letter-spacing:0}
+.ps-none{margin:0;font-size:13px;color:var(--ev-text-muted);line-height:1.5}
 
-.ps-range{display:flex;gap:2px;width:max-content;margin:0 0 18px auto;background:var(--panel);border-radius:9px;padding:3px}
-.ps-range button{border:0;background:none;border-radius:7px;padding:6px 12px;font:inherit;font-size:12.5px;color:var(--ink-2);cursor:pointer}
-.ps-range button.on{background:var(--control,var(--bg));color:var(--ink);font-weight:600;box-shadow:var(--elev-1)}
+/* the range, on the heading row: pills, the chosen one filled red */
+.ps-range{display:flex;gap:8px}
+.ps-range button{padding:7px 14px;font-size:13px}
 
-/* the four figures, hairlines between */
-.ps-figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:22px}
-.ps-figs>div{padding:0 22px;border-left:1px solid var(--line-2);min-width:0}
-.ps-figs>div:first-child{padding-left:0;border-left:0}
-.ps-figs p{margin:0;font-size:12.5px;line-height:1.5;color:var(--ink-2)}
-.ps-figs .ps-big{font:600 34px/1.1 'Source Serif 4',Georgia,serif;letter-spacing:-.02em;color:var(--ink);margin:0 0 6px;font-variant-numeric:tabular-nums}
-.ps-q{display:flex;gap:14px;align-items:flex-start}
-.ps-q .ring{flex:none;margin-top:4px}.ps-q .ring-in span{font-size:12px;font-weight:700;color:var(--ink)}
+/* the four figures */
+.ps-figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.ps-stat{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:18px 20px;min-width:0}
+.ps-stat .ev-icon-sq{margin-bottom:8px}
+.ps-stat .ps-big{margin:0;font-size:30px;font-weight:700;line-height:1.1;letter-spacing:-.01em;color:var(--ev-text);font-variant-numeric:tabular-nums}
+.ps-stat p:not(.ps-big){margin:2px 0 0;font-size:12.5px;line-height:1.5;color:var(--ev-text-muted)}
 
-.ps-row{display:grid;gap:32px;border-top:1px solid var(--line-2);padding-top:20px;margin-top:2px}
-.ps-row+.ps-row{margin-top:24px}
-.ps-two{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
-.ps-three{grid-template-columns:repeat(3,minmax(0,1fr)) 270px}
-.ps-row>*{min-width:0}
+/* the days and subjects, and beside them reading and tests */
+.ps-cards{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:18px;align-items:start}
+.ps-wide{display:flex;flex-wrap:wrap;gap:28px 36px;padding:20px 24px 22px}
+.ps-heatbox{flex:0 1 var(--heat-w,560px)}   /* as wide as the squares; By subject takes the rest, or goes under them */
+.ps-subj{flex:1 1 300px}
+.ps-wide>*,.ps-side>*{min-width:0}
+.ps-mixbox{margin-top:22px;padding-top:18px;border-top:1px solid var(--ev-hairline)}
+.ps-empty{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding-top:4px}
+.ps-empty .ev-icon-sq{margin-bottom:6px}
+.ps-empty b{font-size:15px;font-weight:700}
+.ps-empty .ev-pill-white{text-decoration:none}
+.ps-empty p{margin:0 0 8px;font-size:13px;line-height:1.5;color:var(--ev-text-muted);max-width:340px}
+.ps-side{display:flex;flex-direction:column;gap:22px;padding:20px 22px 22px}
+.ps-side .ps-tests{padding-top:18px;border-top:1px solid var(--ev-hairline)}
+
+/* the banner: Home's hero, short and full width; no book, so no pedestal or its glow */
+.ps .ps-next-banner{aspect-ratio:auto;display:flex;align-items:center;gap:24px;min-height:96px;box-sizing:border-box;padding:18px 24px 18px 30px;background-position:center 85%}
+.ps .ps-next-banner::before,.ps .ps-next-banner::after{content:none}
+.ps-next-t{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+.ps-next-h{font-size:22px;font-weight:700;line-height:1.25;color:#fff}
+.ps-next-h span{font-weight:500;color:rgba(255,255,255,.88)}
+.ps-next-more{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.ps-next-more a{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:12.5px;font-weight:600;color:#fff;text-decoration:none;
+  background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.ps-next-more a:hover{background:rgba(255,255,255,.18)}
+.ps-next-more a:focus-visible,.ps .ps-next-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.ps .ps-next-btn{flex:none;text-decoration:none}
 
 /* heatmap: five tints, nothing to longest */
 .ps-heat{position:relative;padding-top:16px}
 .ps-heat svg{display:block;width:100%;height:auto}
 .ps-heat rect.l0{fill:var(--heat-0)}.ps-heat rect.l1{fill:var(--heat-1)}.ps-heat rect.l2{fill:var(--heat-2)}.ps-heat rect.l3{fill:var(--heat-3)}.ps-heat rect.l4{fill:var(--heat-4)}
-.ps-months{position:absolute;top:0;left:0;right:0;height:14px;font-size:10.5px;color:var(--ink-3)}
+.ps-months{position:absolute;top:0;left:0;right:0;height:14px;font-size:10.5px;color:var(--ev-text-muted)}
 .ps-months span{position:absolute;white-space:nowrap}
-.ps-scale{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px;color:var(--ink-3)}
+.ps-scale{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px;color:var(--ev-text-muted)}
 .ps-cap-dark{display:none}[data-theme=dark] .ps-cap-dark{display:inline}[data-theme=dark] .ps-cap-light{display:none}   /* in dark the ramp runs dark to bright */
 .ps-swatches{display:flex;gap:3px}.ps-swatches i{width:11px;height:11px;border-radius:2.5px}
 .ps-swatches .l0{background:var(--heat-0)}.ps-swatches .l1{background:var(--heat-1)}.ps-swatches .l2{background:var(--heat-2)}.ps-swatches .l3{background:var(--heat-3)}.ps-swatches .l4{background:var(--heat-4)}
@@ -40,74 +63,62 @@
 /* by subject: a dot plot. Track, filled segment, ringed dot at the value, tick at half right */
 .ps-dots{display:grid;gap:13px}
 .ps-dot{display:grid;grid-template-columns:minmax(70px,120px) minmax(0,1fr) 40px;align-items:center;gap:12px;font-size:13px}
-.ps-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
-.ps-dot b{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.ps-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ev-text)}
+.ps-dot b{text-align:right;font-variant-numeric:tabular-nums;color:var(--ev-text)}
 .ps-track{position:relative;height:12px}
-.ps-track::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--line-2)}
+.ps-track::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--ev-hairline)}
 .ps-track .fill{position:absolute;left:0;top:calc(50% - 1.5px);height:3px;border-radius:2px}
-.ps-track .half{position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--ink-3)}
-.ps-track .dot{position:absolute;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:var(--bg);border:2.5px solid}
+.ps-track .half{position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--ev-text-muted)}
+.ps-track .dot{position:absolute;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:var(--ev-card);border:2.5px solid}
 .ps-dot.hi .fill{background:#6E8F7D}.ps-dot.hi .dot{border-color:#6E8F7D}
 .ps-dot.mid .fill{background:#B8935A}.ps-dot.mid .dot{border-color:#B8935A}
 .ps-dot.lo .fill{background:#9E1B20}.ps-dot.lo .dot{border-color:#9E1B20}
 [data-theme=dark] .ps-dot.hi .fill{background:#86AA96}[data-theme=dark] .ps-dot.hi .dot{border-color:#86AA96}
 [data-theme=dark] .ps-dot.mid .fill{background:#CFA86C}[data-theme=dark] .ps-dot.mid .dot{border-color:#CFA86C}
 [data-theme=dark] .ps-dot.lo .fill{background:#E0605A}[data-theme=dark] .ps-dot.lo .dot{border-color:#E0605A}
-.ps-dotkey{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:4px;font-size:11.5px;color:var(--ink-3)}
+.ps-dotkey{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:4px;font-size:11.5px;color:var(--ev-text-muted)}
 .ps-dotkey span{display:flex;align-items:center;gap:5px}
 .ps-dotkey i{width:9px;height:9px;border-radius:50%}
 .ps-dotkey .hi{background:#6E8F7D}.ps-dotkey .mid{background:#B8935A}.ps-dotkey .lo{background:#9E1B20}
-.ps-dotkey .tick{width:1px;height:11px;border-radius:0;background:var(--ink-3)}
+.ps-dotkey .tick{width:1px;height:11px;border-radius:0;background:var(--ev-text-muted)}
 [data-theme=dark] .ps-dotkey .hi{background:#86AA96}[data-theme=dark] .ps-dotkey .mid{background:#CFA86C}[data-theme=dark] .ps-dotkey .lo{background:#E0605A}
 
 /* test scores */
 .ps-line{display:block;width:100%;height:auto;overflow:visible}
-.ps-line .grid{stroke:var(--line);stroke-width:1}.ps-line .mid{stroke:var(--line-2);stroke-width:1;stroke-dasharray:3 3}
-.ps-line polyline{fill:none;stroke:var(--ink);stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round}
-.ps-line circle{fill:var(--ink)}
-.ps-line .ax{font-size:10px;fill:var(--ink-3)}
-.ps-line .last{font:600 13px 'Source Serif 4',Georgia,serif;fill:var(--ink)}
+.ps-line .grid{stroke:var(--ev-hairline);stroke-width:1}.ps-line .mid{stroke:var(--ev-hairline);stroke-width:1;stroke-dasharray:3 3}
+.ps-line polyline{fill:none;stroke:var(--ev-text);stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round}
+.ps-line circle{fill:var(--ev-text)}
+.ps-line .ax{font-size:10px;fill:var(--ev-text-muted)}
+.ps-line .last{font:600 13px 'Source Serif 4',Georgia,serif;fill:var(--ev-text)}
 
 /* reading */
 .ps-read{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .ps-read li{display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:6px 10px;align-items:center;font-size:13px}
 .ps-read a{grid-column:1;grid-row:1}.ps-read .ps-bar{grid-column:1;grid-row:2}
-.ps-read a{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none}
+.ps-read a{color:var(--ev-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none}
 .ps-read a:hover{text-decoration:underline}
-.ps-read b{grid-column:2;grid-row:1/3;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
-.ps-bar{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
-.ps-bar i{display:block;height:100%;background:var(--ink-2);border-radius:2px}
+.ps-read b{grid-column:2;grid-row:1/3;text-align:right;font-variant-numeric:tabular-nums;color:var(--ev-text)}
+.ps-bar{height:6px;border-radius:999px;background:var(--ev-hairline);overflow:hidden}
+.ps-bar i{display:block;height:100%;background:var(--ev-accent);border-radius:inherit}
 
 /* practice by subject: one stacked bar and its legend */
 .ps-stack{display:flex;height:14px;border-radius:4px;overflow:hidden;gap:2px}
 .ps-stack i{display:block;min-width:3px}
-.ps-mix ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:7px;font-size:13px;color:var(--ink)}
+.ps-mix ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:7px;font-size:13px;color:var(--ev-text)}
 .ps-mix li{display:flex;align-items:center;gap:8px}
 .ps-mix li i{width:9px;height:9px;border-radius:2px;flex:none}
 .ps-mix li b{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
 
-/* what to do next: a flank, set off by a rule, not a box */
-.ps-flank{border-left:1px solid var(--line-2);padding-left:24px}
-.ps-next{list-style:none;margin:0;padding:0;display:grid;gap:16px}
-.ps-next li{display:grid;gap:8px;justify-items:start}
-.ps-next li+li{border-top:1px solid var(--line);padding-top:14px}
-.ps-next p{margin:0;font-size:13px;line-height:1.5;color:var(--ink-2)}
-.ps-next p b{color:var(--ink);font-weight:600}
-.ps-next .btn{text-decoration:none}
-
-@media (max-width:1180px){
-  .ps-three{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .ps-flank{border-left:0;padding-left:0;border-top:1px solid var(--line-2);padding-top:18px;grid-column:1/-1}
+@media (max-width:1400px){   /* the subjects keep room beside the squares: reading and tests go under, side by side */
+  .ps-cards{grid-template-columns:minmax(0,1fr)}
+  .ps-side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+  .ps-side .ps-tests{padding-top:0;border-top:0;border-left:1px solid var(--ev-hairline);padding-left:28px}
 }
 @media (max-width:900px){
-  .ps-sheet{padding:16px 16px 20px}
-  .ps-range{margin:0 0 16px;width:100%}.ps-range button{flex:1;padding:8px 0}
-  .ps-figs{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px}
-  .ps-figs>div{padding:0 0 0 14px}
-  .ps-figs>div:nth-child(odd){padding-left:0;border-left:0}
-  .ps-figs .ps-big{font-size:28px}
-  .ps-q{flex-direction:column;gap:6px}.ps-q .ring{display:none}
-  .ps-two,.ps-three{grid-template-columns:minmax(0,1fr);gap:24px}
-  .ps-two>*+*,.ps-three>*+*{border-top:1px solid var(--line);padding-top:18px}
-  .ps-flank{border-top:1px solid var(--line);padding-top:18px}
+  .ps-range{width:100%}.ps-range button{flex:1}
+  .ps-figs{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .ps-stat .ps-big{font-size:26px}
+  .ps-side{grid-template-columns:minmax(0,1fr);gap:22px}
+  .ps-side .ps-tests{border-left:0;padding-left:0;border-top:1px solid var(--ev-hairline);padding-top:18px}
+  .ps .ps-next-banner{flex-wrap:wrap;padding:18px}
 }
