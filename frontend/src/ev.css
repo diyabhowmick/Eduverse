@@ -61,6 +61,14 @@ a.ev-card:hover,button.ev-card:hover{box-shadow:var(--ev-card-edge),var(--ev-car
 .ev-pill-white{padding:5px 12px;border:0;border-radius:999px;background:#fff;color:var(--ev-text);font:inherit;font-size:12px;font-weight:700;
   cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 :root[data-theme=dark] .ev-pill-white{background:rgba(255,255,255,.1);box-shadow:none}
+/* filled red: the one thing on a page most wanted pressed (Add to my books, New note, Browse the store). The white
+   pill's size and weight, filled with the accent, white text, in both themes (white on #EA0312 reads on dark too);
+   a little darker on hover. .ev-pill-red stays for the quiet actions inside a card. */
+.ev-btn-red{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:5px 12px;border:0;border-radius:999px;
+  background:var(--ev-accent);color:#fff;font:inherit;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;cursor:pointer;
+  box-shadow:0 2px 6px rgba(234,3,18,.25)}
+.ev-btn-red:hover{background:color-mix(in srgb,var(--ev-accent) 86%,#000)}
+.ev-btn-red:focus-visible{outline:2px solid var(--ev-link);outline-offset:2px}
 
 /* ---------- the hero banner: the red banner (public/home/hero-bg.png), 7:1. A size container, so cqw is 1% of its
    width and anything placed in it scales with it. The pedestal stands at 4%, 11% wide, on the bottom edge, and its
