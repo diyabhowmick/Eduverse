@@ -4,7 +4,7 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { api } from '../../api'
+import { api, when } from '../../api'
 import { Page, Icon, useToast, ask } from '../../ui'
 import '../../videos.css'
 
@@ -106,29 +106,38 @@ export default function Videos() {
   const clear = async () => { if (await ask('Clear the list of videos you played?', { yes: 'Clear list', danger: true })) { await api('/api/student/videos', { method: 'DELETE' }); load() } }
 
   if (data && !data.enabled) return <Page title="Videos"><div className="card vd-off"><Icon n="play" s={28} /><h3>Videos are turned off</h3><p>{data.why === 'exam' ? `Videos are off during ${data.exam}. They come back when it ends.` : 'Your school has turned off YouTube videos in EduVerse.'}</p></div></Page>
+  const recent = data?.recent?.length > 0 && <section className="ev-card vd-recent" aria-label="Played recently">
+    <div className="vd-recent-h"><h2>Played recently</h2><button type="button" className="ev-pill-white" onClick={clear}>Clear list</button></div>
+    <div className="vd-list">{data.recent.map(v => <div key={keyOf(v)} className={'vd-card' + (now && keyOf(now) === keyOf(v) ? ' on' : '')}>
+      <button type="button" className="vd-open" onClick={() => go(watchUrl(v), v.title)} disabled={busy}>
+        <span className="vd-th">{thumb(v) ? <img src={thumb(v)} alt="" loading="lazy" /> : <span className="vd-pl"><Icon n="play" s={20} />Playlist</span>}</span>
+        <span className="vd-tt"><b>{v.title || (v.id ? 'YouTube video' : 'YouTube playlist')}</b>{v.at && <small>{now && keyOf(now) === keyOf(v) ? 'Playing now' : when(v.at)}</small>}</span></button>
+      <button type="button" className="vd-x" onClick={() => forget(v)} aria-label={'Remove ' + (v.title || 'this video')}><Icon n="x" s={14} /></button>
+    </div>)}</div>
+  </section>
+  const withNotes = notes && now
   return <Page title="Videos" sub="Watch YouTube videos here, and keep one playing in the corner while you read or scribble">
-    <form className="vd-form" onSubmit={submit}>
-      <input className="input" value={link} onChange={e => setLink(e.target.value)} placeholder="Paste a YouTube link, or type words to search YouTube" aria-label="YouTube link or search words" />
-      <button className="btn primary" disabled={busy || !link.trim()}>{looksLikeLink(link.trim()) ? <><Icon n="play" s={16} />Play</> : <><Icon n="scan" s={16} />Search YouTube</>}</button>
-    </form>
-    <p className="vd-hint">Search opens YouTube in a new tab. Copy the link of the video you want, paste it here, and it plays inside EduVerse.</p>
-    <div className={'vd-stage' + (notes && now ? ' with-notes' : '')}>
-      <div className="vd-left">
-        <div className="vd-slot" ref={slot}>{!now && <div className="vd-empty"><Icon n="play" s={34} /><span>Paste a YouTube link to start</span></div>}</div>
-        {now && <div className="vd-now"><b>{now.title || 'YouTube video'}</b>
-          <span>{!notes && <><button type="button" className="btn sm primary vd-notes-btn" onClick={() => setNotes(true)}><Icon n="note" s={14} />Take notes</button> · </>}
-            <a href={watchUrl(now)} target="_blank" rel="noopener noreferrer">Open on YouTube</a> · <button type="button" className="vd-link" onClick={stopVideo}>Stop</button></span></div>}
+    <div className="ev-page vdp">
+    <form className="ev-hero vd-form" onSubmit={submit}>
+      <b className="vd-form-h">Learn from any YouTube video, right here in EduVerse</b>
+      <div className="vd-form-row">
+        <input value={link} onChange={e => setLink(e.target.value)} placeholder="Paste a YouTube link, or type words to search YouTube" aria-label="YouTube link or search words" />
+        <button type="submit" className="ev-hero-btn vd-go" disabled={busy || !link.trim()}>{looksLikeLink(link.trim()) ? <><Icon n="play" s={16} />Play</> : 'Search YouTube'}</button>
       </div>
-      {notes && now && <Suspense fallback={<aside className="vn">Opening notes</aside>}><VideoNotes video={now} onClose={() => setNotes(false)} onBoard={setBoardOpen} /></Suspense>}
+    </form>
+    <div className={'vd-stage' + (withNotes ? ' with-notes' : '')}>
+      <div className="vd-left">
+        <div className="ev-card vd-player">
+          <div className="vd-slot" ref={slot}>{!now && <div className="vd-empty"><span className="vd-glyph"><Icon n="play" s={40} /></span><b>Paste a YouTube link to start</b>
+            <p className="vd-hint">Search opens YouTube in a new tab. Copy the link of the video you want, paste it here, and it plays inside EduVerse.</p></div>}</div>
+          {now && <div className="vd-now"><b>{now.title || 'YouTube video'}</b>
+            <span>{!notes && <><button type="button" className="ev-btn-red vd-notes-btn" onClick={() => setNotes(true)}><Icon n="note" s={14} />Take notes</button> · </>}
+              <a href={watchUrl(now)} target="_blank" rel="noopener noreferrer">Open on YouTube</a> · <button type="button" className="vd-link" onClick={stopVideo}>Stop</button></span></div>}
+        </div>
+        {withNotes && recent}
+      </div>
+      {withNotes ? <Suspense fallback={<aside className="vn">Opening notes</aside>}><VideoNotes video={now} onClose={() => setNotes(false)} onBoard={setBoardOpen} /></Suspense> : recent}
     </div>
-    {data?.recent?.length > 0 && <section className="vd-recent">
-      <div className="vd-recent-h"><h2>Played recently</h2><button className="btn ghost sm" onClick={clear}>Clear list</button></div>
-      <div className="vd-grid">{data.recent.map(v => <div key={keyOf(v)} className={'vd-card' + (now && keyOf(now) === keyOf(v) ? ' on' : '')}>
-        <button className="vd-open" onClick={() => go(watchUrl(v), v.title)} disabled={busy}>
-          {thumb(v) ? <img src={thumb(v)} alt="" loading="lazy" /> : <div className="vd-pl"><Icon n="play" s={26} />Playlist</div>}
-          <b>{v.title || (v.id ? 'YouTube video' : 'YouTube playlist')}</b></button>
-        <button className="btn ghost sm vd-x" onClick={() => forget(v)} aria-label={'Remove ' + (v.title || 'this video')}><Icon n="x" s={14} /></button>
-      </div>)}</div>
-    </section>}
+    </div>
   </Page>
 }

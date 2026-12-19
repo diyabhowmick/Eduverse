@@ -7,37 +7,77 @@
 .vd-bar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vd-bar button{width:30px;height:30px;display:grid;place-items:center;border:0;border-radius:6px;background:transparent;color:#eceef2;cursor:pointer}
 .vd-bar button:hover{background:rgba(255,255,255,.12)}
-.vd-form{display:flex;gap:10px;max-width:960px}
-.vd-form .input{flex:1;min-width:0}
-.vd-hint{font-size:13px;color:var(--ink-3);margin:8px 0 16px;max-width:960px}
-.vd-stage{max-width:960px}
-.vd-slot{width:100%;aspect-ratio:16/9;border-radius:12px;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center}
-.vd-empty{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--ink-3);font-size:14px}
-.vd-empty svg{color:var(--red)}
-.vd-now{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;padding:12px 2px;font-size:14px}
-.vd-now b{font-size:16px;color:var(--ink)}
-.vd-now span{color:var(--ink-3)}
-.vd-now a,.vd-link{color:var(--red);font:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
-.vd-recent{margin-top:22px;max-width:960px}
-.vd-recent-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-.vd-recent-h h2{font-size:17px;margin:0}
-.vd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
-.vd-card{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
-.vd-card.on{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
-.vd-open{display:flex;flex-direction:column;width:100%;border:0;background:none;padding:0 0 10px;text-align:left;cursor:pointer;color:var(--ink);font:inherit}
-.vd-open img,.vd-pl{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:var(--panel)}
-.vd-pl{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--ink-3);font-size:13px}
-.vd-open b{padding:8px 10px 0;font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.vd-open:hover b{color:var(--red)}
-.vd-x{position:absolute;top:6px;right:6px;background:rgba(255,255,255,.92)!important;width:28px;height:28px;padding:0!important}
+/* ---- the Videos page in the student design language (pages/student/Videos.jsx). Only this page uses these vd- rules;
+   the floating player above (.vd, .vd-bar) and the notes panel below (.vn) are left as they are. Colours are ev.css
+   tokens, or the hero's white on red. ---- */
+.vdp{display:flex;flex-direction:column;gap:20px;padding-bottom:40px;color:var(--ev-text)}
+.vdp>*{flex-shrink:0}
+
+/* the banner: a headline over the paste field, the hero's white button beside it */
+.vdp .vd-form{aspect-ratio:auto;display:flex;flex-direction:column;gap:14px;padding:24px 28px 26px;background-position:center 85%}
+.vdp .vd-form::before,.vdp .vd-form::after{content:none}
+.vd-form-h{font-size:24px;font-weight:700;line-height:1.25;color:#fff}
+.vd-form-row{display:flex;align-items:center;gap:12px}
+.vd-form-row input{flex:1;min-width:0;height:42px;box-sizing:border-box;padding:0 20px;border:0;border-radius:21px;background:#fff;color:#230509;font:inherit;font-size:14.5px;
+  box-shadow:0 6px 16px rgba(60,0,10,.25);outline:none}
+.vd-form-row input::placeholder{color:#7A7682}
+.vd-form-row input:focus-visible{box-shadow:0 6px 16px rgba(60,0,10,.25),0 0 0 3px rgba(255,255,255,.45)}
+.vdp .vd-go{flex:none;display:flex;gap:6px;width:auto;min-width:156px;padding:0 22px;border:0;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.vdp .vd-go:disabled{cursor:default;opacity:.85}
+.vdp .vd-go:focus-visible{outline:2px solid #fff;outline-offset:3px}
+
+/* the player, about 60% of the width, and Played recently beside it */
+.vd-stage{display:grid;grid-template-columns:minmax(0,60fr) minmax(0,40fr);gap:20px;align-items:start}
+.vd-left{display:flex;flex-direction:column;gap:20px;min-width:0}
+.vd-player{padding:14px}
+.vd-slot{width:100%;aspect-ratio:16/9;border-radius:12px;display:grid;place-items:center}
+.vd-empty{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:440px;padding:0 20px;text-align:center}
+.vd-glyph{display:grid;place-items:center;width:84px;height:84px;margin-bottom:6px;border-radius:50%;background:var(--ev-icon-sq);color:var(--ev-icon-glyph)}
+.vd-glyph svg{margin-left:4px}   /* a play triangle looks centred a little right of the middle */
+.vd-empty b{font-size:17px;font-weight:700;color:var(--ev-text)}
+.vd-hint{margin:0;font-size:13px;line-height:1.5;color:var(--ev-text-muted)}
+.vd-now{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 16px;padding:12px 4px 2px;font-size:14px}
+.vd-now b{font-size:16px;color:var(--ev-text)}
+.vd-now span{color:var(--ev-text-muted)}
+.vd-now a,.vd-link{color:var(--ev-link);font:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+.vd-now .vd-notes-btn{text-decoration:none}
+
+.vd-recent{display:flex;flex-direction:column;min-height:0;padding:16px 10px 10px 16px}
+.vd-recent-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 6px 10px 0}
+.vd-recent-h h2{font-size:16px;margin:0;color:var(--ev-text)}
+/* the list scrolls inside the card, so the card ends above the corner Eddie on first load (see the media rule below) */
+.vd-list{display:flex;flex-direction:column;gap:4px;overflow:auto;max-height:calc(100vh - 690px);padding-right:6px;scrollbar-width:thin}
+.vd-left .vd-list{max-height:none}
+.vd-card{position:relative;border-radius:12px}
+.vd-card:hover{background:var(--ev-hairline)}
+.vd-card.on{background:var(--ev-icon-sq)}
+.vd-open{display:flex;align-items:flex-start;gap:12px;width:100%;padding:8px 38px 8px 8px;border:0;background:none;text-align:left;cursor:pointer;color:var(--ev-text);font:inherit;border-radius:inherit}
+.vd-open:focus-visible{outline:2px solid var(--ev-link);outline-offset:-2px}
+.vd-th{flex:none;width:120px;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:var(--ev-hairline)}
+.vd-th img{display:block;width:100%;height:100%;object-fit:cover}
+.vd-pl{display:flex;align-items:center;justify-content:center;gap:6px;height:100%;color:var(--ev-text-muted);font-size:12px}
+.vd-tt{display:flex;flex-direction:column;gap:4px;min-width:0}
+.vd-tt b{font-size:13.5px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vd-tt small{font-size:12px;color:var(--ev-text-muted)}
+.vd-card.on .vd-tt small{color:var(--ev-link);font-weight:600}
+.vd-open:hover b{color:var(--ev-link)}
+.vd-x{position:absolute;top:8px;right:6px;display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:8px;background:none;color:var(--ev-text-muted);cursor:pointer}
+.vd-x:hover{background:var(--ev-hairline);color:var(--ev-link)}
+.vd-x:focus-visible{outline:2px solid var(--ev-link)}
+/* a short window has no room beside the player above the corner Eddie: Played recently goes under the player, in its column */
+@media (max-height:899px) and (min-width:901px){
+  .vd-stage:not(.with-notes){grid-template-areas:"left ." "recent ."}
+  .vd-stage:not(.with-notes)>.vd-left{grid-area:left}
+  .vd-stage:not(.with-notes)>.vd-recent{grid-area:recent}
+  .vd-stage:not(.with-notes) .vd-list{max-height:none}
+}
 .vd-off{max-width:520px;margin:20px auto;padding:36px 24px;text-align:center;color:var(--ink-2)}
 .vd-off svg{color:var(--red)}
-@media (max-width:640px){.vd-form{flex-direction:column}}
+@media (max-width:640px){.vd-form-row{flex-direction:column;align-items:stretch}.vdp .vd-go{width:100%}}
 
 /* v69: notes beside the video */
 .vd.docked.ontop{z-index:100000}
-.vd-stage.with-notes{max-width:none;display:grid;grid-template-columns:minmax(0,60fr) minmax(300px,40fr);gap:16px;align-items:start}
-.vd-notes-btn{text-decoration:none}
+.vd-stage.with-notes{grid-template-columns:minmax(0,60fr) minmax(300px,40fr)}
 .vn{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;position:sticky;top:8px;max-height:calc(100vh - 120px);overflow:auto}
 .vn-h{display:flex;align-items:center;gap:10px}
 .vn-h>b{font-size:15px}
@@ -54,7 +94,7 @@
 .vn-note small{display:block;color:var(--ink-3);margin-top:4px;font-size:11.5px}
 .vn-board{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 .vn-thumb{max-width:100%;border:1px solid var(--line);border-radius:8px;background:#fff}
-@media (max-width:900px){.vd-stage.with-notes{grid-template-columns:1fr}.vn{position:static;max-height:none}}
+@media (max-width:900px){.vd-stage,.vd-stage.with-notes{grid-template-columns:1fr}.vd-list{max-height:none}.vn{position:static;max-height:none}}
 .nb-vid{display:flex;align-items:center;gap:8px;margin:4px 0 6px;font-size:12.5px;min-width:0}
 .nb-vid .tag{display:inline-flex;align-items:center;gap:4px}
 .nb-vid-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-3)}
