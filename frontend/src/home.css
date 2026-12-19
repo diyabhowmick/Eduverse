@@ -157,8 +157,9 @@
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}   /* two lines, so "Social Science" fits */
 .hm-book small{font-size:11px;color:var(--hm-mute);white-space:nowrap}
 .hm-book.soon{opacity:.6}
-/* the covers are flat thumbnails (Book3D's b3-flat): its inside faces are not drawn, so the inside title page's board
-   name, wider than the book at this size, no longer shows beside it */
+/* each face of a cover clips what is printed on it: at this size the inside title page's board name is wider than the
+   book and showed beside it, over the next cover */
+.hm-book .b3-face,.hm-book .b3-cv{overflow:hidden}
 .hm-book .b3-img{object-fit:cover}
 
 /* ---------- column 3: the encouragement, and Eddie ---------- */
