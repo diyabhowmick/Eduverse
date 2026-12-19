@@ -4,6 +4,7 @@ import { api } from '../../api'
 import { Icon, Sheet, MathText, useToast, ask } from '../../ui'
 import { Composer, Player, Tags } from '../../Study'
 import { playVideo } from './Videos'
+import '../../notebook.css'
 
 // Every note, highlight, voice note and saved explanation from every book, private to the learner. A quiet rail of
 // filters on the left, the notes on the right.
@@ -42,7 +43,7 @@ function WallCard({ it, onOpen, onCard, onDelete, onUnsave, onSaved }) {
   const act = n ? (!n.carded ? ['Make a card', () => onCard(n)] : n.book_id ? ['Open', () => onOpen(n)] : null) : s.book_id ? ['Open', () => onOpen(s)] : null
   const extra = n ? [n.book_id && act?.[0] !== 'Open' && ['Open in the book', () => onOpen(n)], ['Edit', () => { setMore(false); setEdit({ body: n.body || '', tags: (n.tags || []).map(x => '#' + x).join(' ') }) }], ['Delete', () => onDelete(n)]].filter(Boolean)
     : [['Remove', () => onUnsave(s)]]
-  return <article className={'nb-card k-' + kind}>
+  return <article className={'ev-card nb-card k-' + kind}>
     <div className="nb-top"><i className={'nb-dot k-' + kind} /><b>{LABEL[kind]}</b><span title={where}>{where}</span></div>
     {n?.video?.title !== undefined && (n.video.id || n.video.list) && <div className="nb-vid"><span className="tag"><Icon n="play" s={12} />From video</span>
       <span className="nb-vid-t" title={n.video.title}>{n.video.title || 'YouTube video'}</span>
@@ -115,16 +116,25 @@ export default function Notebook() {
   const topics = data?.topics || []
   const isTopic = t => topic && topic.book_id === t.book_id && topic.chapter === t.chapter && topic.section === t.section
   const uncarded = kind === 'saved' ? 0 : data?.uncarded || 0
+  const todo = notes.filter(n => !n.carded).length   // what Make cards turns into cards: the notes loaded (the API sends up to 300)
   const active = [since || until, topic, book, tag].filter(Boolean).length   // what the phone's Filters button hides
   const groups = GROUPS.map(([d, l], k) => [l, items.filter(it => { const n = daysAgo(it.at)[0]; return n < d && (k === 0 || n >= GROUPS[k - 1][0]) })]).filter(([, g]) => g.length)
-  return <div className="page nb">
+  return <div className="page nb ev-page">
     <div className="nb-head">
       <h1>Notebook</h1><p>Your notes, highlights and voice notes from every book. Only you can see them.</p>
       <div className="nb-search"><input placeholder="Search notes and transcripts" value={q} onChange={e => setQ(e.target.value)} aria-label="Search notes" /></div>
-      <button className="btn primary" onClick={() => setCompose({})}><Icon n="plus" s={16} />New note</button>
+      <button type="button" className="ev-btn-red nb-new" onClick={() => setCompose({})}><Icon n="plus" s={16} />New note</button>
     </div>
+    {/* the nudge: notes that have never become revision cards. Gone at 0, never "0 notes". */}
+    {uncarded > 0 && todo > 0 && <section className="ev-hero nb-banner" aria-label="Notes without revision cards">
+      <div className="nb-banner-t">
+        <b className="nb-banner-h">{uncarded === 1 ? '1 note has never become a revision card' : `${uncarded} notes have never become revision cards`}</b>
+        <span className="nb-banner-m">Turning a note into a card is how it comes back in Revise, just before you forget it.</span>
+      </div>
+      <button type="button" className="ev-hero-btn nb-banner-btn" disabled={making} onClick={makeCards}>{making ? 'Making cards' : todo === 1 ? 'Make 1 card' : `Make ${todo} cards`}</button>
+    </section>}
     <div className="nb-body">
-      <aside className={'nb-rail' + (filters ? ' open' : '')} aria-label="Filters">
+      <aside className={'ev-card nb-rail' + (filters ? ' open' : '')} aria-label="Filters">
         <section className="nb-pan nb-kinds">
           <h2 className="nb-cap">Everything</h2>
           {KINDS.map(([k, l]) => <button key={k} type="button" className={'nb-row' + (kind === k ? ' on' : '')} aria-pressed={kind === k} onClick={() => setKind(k)}>
@@ -154,10 +164,6 @@ export default function Notebook() {
         {data?.tags?.length > 0 && <section className="nb-pan">
           <h2 className="nb-cap">Your tags</h2>
           <div className="nb-tags">{data.tags.map(t => <button key={t} type="button" className={tag === t ? 'on' : ''} aria-pressed={tag === t} onClick={() => setTag(tag === t ? '' : t)}>#{t}</button>)}</div>
-        </section>}
-        {uncarded > 0 && <section className="nb-pan nb-cardup">
-          <p><b>{uncarded}</b> of these {uncarded === 1 ? 'has' : 'have'} never been turned into a revision card</p>
-          <button type="button" className="btn nb-make" disabled={making} onClick={makeCards}>{making ? 'Making cards' : 'Make cards from them'}</button>
         </section>}
       </aside>
       <div className="nb-main">

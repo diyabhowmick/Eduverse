@@ -1,0 +1,78 @@
+/* Notebook (pages/student/Notebook.jsx) in the student design language. Its layout stays in study.css (the nb- classes
+   are Notebook's own); this restyles it on ev.css's tokens, scoped to the page (.nb) so nothing else that borrows a
+   class, such as Revise's .nb-empty, changes. Every colour is a token, or the white on red the hero banner uses. */
+.page.nb{padding-bottom:260px;color:var(--ev-text)}   /* the last row of notes clears the corner Eddie and his bubble */
+
+/* the heading row: the heading, its line, the search and New note */
+.nb .nb-head h1{color:var(--ev-text)}
+.nb .nb-head p{color:var(--ev-text-muted)}
+.nb .nb-search input{background:var(--ev-card);color:var(--ev-text);box-shadow:var(--ev-card-edge),var(--ev-card-shadow)}
+.nb .nb-search input::placeholder{color:var(--ev-text-muted)}
+.nb .nb-search input:focus{box-shadow:var(--ev-card-edge),var(--ev-card-shadow),0 0 0 2px var(--ev-link)}
+.nb .nb-new{padding:10px 18px;font-size:13.5px}
+@media (min-width:901px){   /* one row: the line under the heading wraps instead of New note */
+  .nb .nb-head{flex-wrap:nowrap}
+  .nb .nb-head p{flex:1 1 auto;line-height:1.45}
+  .nb .nb-new{flex:none}
+}
+
+/* the banner: Home's hero as a short strip; no book, so no pedestal or its glow */
+.nb .nb-banner{aspect-ratio:auto;background-position:center 60%;display:flex;align-items:center;gap:24px;min-height:86px;box-sizing:border-box;padding:14px 22px 14px 30px;margin:0 0 20px}
+.nb .nb-banner::before,.nb .nb-banner::after{content:none}
+.nb-banner-t{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.nb-banner-h{font-size:20px;font-weight:700;line-height:1.25;color:#fff}
+.nb-banner-m{font-size:13px;color:rgba(255,255,255,.88)}
+.nb .nb-banner-btn{flex:none;border:0;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.nb .nb-banner-btn:disabled{cursor:default;filter:brightness(.92)}
+.nb .nb-banner-btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
+
+/* the filter rail: one card, its panels divided by hairlines */
+.nb .nb-rail.ev-card{gap:0;padding:6px 8px}
+.nb .nb-pan{background:none;box-shadow:none;border-radius:0;padding:12px 4px}
+.nb .nb-rail>.nb-pan~.nb-pan{border-top:1px solid var(--ev-hairline)}
+.nb .nb-cap{color:var(--ev-text-muted)}
+.nb .nb-row{color:var(--ev-text);border-radius:10px}
+.nb .nb-row:hover{background:var(--ev-hairline)}
+.nb .nb-row em{color:var(--ev-text-muted)}
+.nb .nb-row.on{background:var(--ev-icon-sq);box-shadow:inset 3px 0 0 var(--ev-accent);border-radius:3px 10px 10px 3px}
+.nb .nb-row.on em{color:var(--ev-link)}
+.nb .nb-seg{background:var(--ev-hairline)}
+.nb .nb-seg button{color:var(--ev-text)}
+.nb .nb-seg button.on{background:var(--ev-accent);color:#fff;box-shadow:none}
+.nb .nb-dates{color:var(--ev-text-muted)}
+.nb .nb-date{background:none;border-color:var(--ev-hairline);color:var(--ev-text)}
+.nb .nb-date:focus-within{outline-color:var(--ev-link)}
+.nb .nb-tags button{background:none;border-color:var(--ev-hairline);color:var(--ev-text)}
+.nb .nb-tags button.on{background:var(--ev-accent);border-color:var(--ev-accent);color:#fff}
+.nb .nb-all{color:var(--ev-link)}
+
+/* the notes: cards at the shared radius, the time and its action on a footer row */
+.nb .nb-wallhead h2{color:var(--ev-text)}
+.nb .nb-wallhead i{background:var(--ev-hairline)}
+.nb .nb-wallhead span{color:var(--ev-text-muted)}
+.nb .nb-card.ev-card{border-radius:var(--ev-card-radius);padding:14px 16px 10px;gap:10px}
+.nb .nb-top{color:var(--ev-text-muted)}
+.nb .nb-top b{color:var(--ev-text)}
+.nb .nb-text,.nb .nb-quote{color:var(--ev-text)}
+.nb .nb-trans,.nb .nb-vid-t{color:var(--ev-text-muted)}
+.nb .nb-foot{color:var(--ev-text-muted);border-top:1px solid var(--ev-hairline);padding-top:8px}
+.nb .nb-edit .nb-foot{border-top:0;padding-top:0}
+.nb .nb-act{color:var(--ev-link)}
+.nb .nb-more{color:var(--ev-text-muted)}
+.nb .nb-more:hover,.nb .nb-more[aria-expanded=true]{background:var(--ev-hairline);color:var(--ev-text)}
+.nb .nb-extra{border-top-color:var(--ev-hairline)}
+.nb .nb-extra button{color:var(--ev-text)}
+.nb .nb-extra button:hover{background:var(--ev-hairline)}
+.nb .nb-empty.ev-card,.nb .nb-main>.card.nb-empty{background:var(--ev-card);border-radius:var(--ev-card-radius);box-shadow:var(--ev-card-edge),var(--ev-card-shadow);color:var(--ev-text-muted)}
+
+/* phone and narrow tablet (study.css's own layout): the rail is no longer one card; the kinds scroll as pills and the
+   other panels, behind Filters, are cards of their own */
+@media (max-width:900px){
+  .nb .nb-banner{flex-wrap:wrap;padding:16px 18px;gap:12px}
+  .nb .nb-rail.ev-card{background:none;box-shadow:none;border-radius:0;padding:0;gap:10px}
+  .nb .nb-rail>.nb-pan~.nb-pan{border-top:0}
+  .nb .nb-kinds .nb-row{background:var(--ev-card);box-shadow:var(--ev-card-edge),var(--ev-card-shadow);border-radius:999px}
+  .nb .nb-kinds .nb-row.on{background:var(--ev-icon-sq);box-shadow:inset 0 0 0 1.5px var(--ev-accent)}
+  .nb .nb-rail>.nb-pan:not(.nb-kinds){background:var(--ev-card);border-radius:var(--ev-card-radius);box-shadow:var(--ev-card-edge),var(--ev-card-shadow);padding:12px 10px}
+  .nb .nb-filters{background:var(--ev-card);box-shadow:var(--ev-card-edge),var(--ev-card-shadow);color:var(--ev-text)}
+}
