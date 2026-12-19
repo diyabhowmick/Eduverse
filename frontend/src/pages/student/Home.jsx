@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../api'
 import { useLoad, Page, Icon, Sheet, Field, useToast, plural } from '../../ui'
 import { openPath } from './common'
-import Book3D, { CoverArt, tintOf } from '../../Book3D'
+import Book3D from '../../Book3D'
+import HeroBook from './HeroBook'
 import '../../study.css'
 import EddieBuddy from '../../EddieBuddy'
 import { useBlink } from '../../blink'
@@ -36,21 +37,14 @@ const ago = t => { if (!t) return ''; const n = Math.floor((new Date(new Date().
 const PED = 1100 / 340                                   // pedestal.png's width over its height
 const DONUT = 2 * Math.PI * 50
 function HeroBanner({ book, to, label, eyebrow, title, meta, pct, button }) {
-  // CoverArt's type is sized by --k (1 at a 150px cover); the cover here is 7% of the hero's width
-  const el = useRef(null), [k, setK] = useState(.5)
-  useLayoutEffect(() => {
-    const h = el.current; if (!h) return
-    const fit = () => setK(h.clientWidth * .07 / 150)
-    fit(); const ro = new ResizeObserver(fit); ro.observe(h); return () => ro.disconnect()
-  }, [])
   const p = pct == null ? null : Math.max(0, Math.min(100, Math.round(pct)))
-  return <Link ref={el} className="ev-hero" to={to} aria-label={label}>
+  return <Link className="ev-hero" to={to} aria-label={label}>
     <img className="ev-ped" src="/home/pedestal.png" alt="" draggable="false" style={{ '--ped': PED }} />
-    {book && <span className="hm-bk" style={{ '--k': k, '--tint': tintOf(book).c }} aria-hidden="true"><span className="hm-cover"><span className="hm-face"><CoverArt b={book} /></span></span></span>}
+    {book && <HeroBook b={book} />}
     <span className="hm-hero-t">
-      <span className="hm-hero-k">{eyebrow}</span>
-      <span className="hm-hero-h">{title}</span>
-      <span className="hm-hero-m">{meta.filter(Boolean).join('  \u2022  ')}</span>
+      <span className="ev-hero-k">{eyebrow}</span>
+      <span className="ev-hero-h">{title}</span>
+      <span className="ev-hero-m">{meta.filter(Boolean).join('  \u2022  ')}</span>
     </span>
     <span className="hm-hero-go" aria-hidden="true">
       {p != null && <svg className="hm-donut" viewBox="0 0 109 109"><circle cx="54.5" cy="54.5" r="50" fill="none" stroke="rgba(255,255,255,.3)" strokeWidth="9" />

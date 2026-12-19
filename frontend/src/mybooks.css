@@ -1,0 +1,82 @@
+/* My books (pages/student/MyBooks.jsx) in the student design language: every colour here is an ev.css token, or the
+   white-on-red the hero banner already uses. */
+.mb{display:flex;flex-direction:column;gap:22px;padding-bottom:140px;color:var(--ev-text)}   /* the last card clears the corner Eddie */
+
+/* the banner: Home's hero (.ev-hero), with the book being read on the pedestal, its line and bar, Continue, and the other
+   started books on the right. The "Also started" cards are links of their own, so they lie over the banner's link. */
+.mb-hero{position:relative;container-type:inline-size}
+.mb-hero-t{position:absolute;left:19cqw;top:50%;transform:translateY(-50%);width:calc(57cqw - 19cqw - 120px);display:flex;flex-direction:column;gap:4px}
+.mb-hero-prog{display:flex;align-items:center;gap:12px;margin-top:8px;font-size:13px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mb-hero-prog .mb-bar{flex:none;width:min(100%,240px)}
+.mb-hero-go{position:absolute;left:57cqw;top:50%;transform:translate(-50%,-50%)}
+
+.mb-bar{display:block;height:6px;border-radius:999px;background:var(--ev-hairline);overflow:hidden}
+.mb-bar>i{display:block;height:100%;border-radius:inherit;background:var(--ev-accent)}
+.mb-bar.on-hero{background:rgba(255,255,255,.18)}
+.mb-bar.on-hero>i{background:#fff}
+
+.mb-also{position:absolute;left:66cqw;right:3cqw;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;color:#fff}
+.mb-also-k{font-size:13px;color:rgba(255,255,255,.88)}
+.mb-also-list{display:grid;gap:8px}
+.mb-also.two .mb-also-list{grid-template-columns:1fr 1fr}
+.mb-also-card{display:flex;flex-direction:column;gap:7px;min-width:0;padding:9px 12px;border-radius:12px;color:#fff;text-decoration:none;
+  background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);backdrop-filter:blur(6px)}
+.mb-also-card:hover{background:rgba(255,255,255,.18)}
+.mb-also-card:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.mb-also-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px}
+.mb-also-row b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mb-also-row small{flex:none;font-size:12px;font-weight:700;color:rgba(255,255,255,.88);font-variant-numeric:tabular-nums}
+.mb-also .mb-bar{height:4px}
+/* a shorter banner holds two rows: the two furthest along, in one column */
+@container (max-width:1200px){
+  .mb-also,.mb-also-list{gap:6px}
+  .mb-also.two .mb-also-list{grid-template-columns:1fr}
+  .mb-also-card:nth-child(n+3){display:none}
+  .mb-also-card{padding:7px 12px}
+}
+/* a narrow banner has no room on the right: the text and Continue keep it */
+@container (max-width:860px){
+  .mb-also{display:none}
+  .mb-hero-t{width:calc(76cqw - 19cqw - 40px)}
+  .mb-hero-go{left:84cqw}
+}
+
+/* the filter: pills, the chosen one filled red (.ev-btn-red), the rest white (.ev-pill-white), all one height */
+.mb-tabs{display:flex;flex-wrap:wrap;gap:8px}
+.mb-tabs button{padding:7px 16px;font-size:13px}
+
+/* the shelves: each book on its own card, the cover in Book3D's own pose over a soft shadow on the card */
+.mb-shelf{display:flex;flex-direction:column;gap:12px}
+.mb-h{display:flex;align-items:baseline;gap:8px;margin:0;font-size:17px;font-weight:700;color:var(--ev-text)}
+.mb-h span{font-size:12px;font-weight:600;color:var(--ev-text-muted)}
+.mb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}
+.mb-card{display:flex;flex-direction:column;align-items:stretch;min-width:0;padding:22px 18px 18px}
+.mb-stand{position:relative;display:grid;place-items:end center;height:232px}
+.mb-stand::before{content:'';position:absolute;left:50%;bottom:-8px;width:170px;height:18px;transform:translateX(-50%);border-radius:50%;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 50%,color-mix(in srgb,var(--ev-text) 22%,transparent),transparent 70%)}
+.mb-stand>*{position:relative}
+.mb-stand a{display:block;border-radius:8px}
+.mb-stand a:focus-visible{outline:2px solid var(--ev-link);outline-offset:4px}
+.mb-cap{display:flex;flex-direction:column;gap:6px;padding-top:20px;min-width:0}
+.mb-cap b{font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mb-sub{margin-top:-4px;font-size:12.5px;color:var(--ev-text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mb-cap .mb-bar{margin-top:4px}
+.mb-status{font-size:12.5px;font-weight:600;color:var(--ev-text-muted);font-variant-numeric:tabular-nums}
+.mb-muted-pill{align-self:flex-start;margin-top:4px;padding:4px 11px;border-radius:999px;background:var(--ev-hairline);color:var(--ev-text-muted);font-size:12px;font-weight:700}
+.mb-shelf.soon .mb-stand>*{filter:grayscale(.85);opacity:.7}
+.mb-shelf.soon .b3{cursor:default}
+
+/* exam packs, when there are none; and the "nothing here" line */
+.mb-empty{display:flex;align-items:center;gap:14px;padding:18px 20px}
+.mb-empty-t{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.mb-empty-t b{font-size:15px;font-weight:700}
+.mb-empty-t span{font-size:13px;color:var(--ev-text-muted)}
+.mb-empty .ev-btn-red{flex:none;padding:7px 16px;font-size:13px}
+.mb-none{padding:22px;text-align:center;color:var(--ev-text-muted)}
+
+@media (max-width:640px){
+  .mb-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .mb-card{padding:16px 10px 14px}
+  .mb-stand{height:212px}.mb-stand .b3-md{--w:132px;--h:182px;--d:23px;--k:.88}
+  .mb-empty{flex-wrap:wrap}
+}

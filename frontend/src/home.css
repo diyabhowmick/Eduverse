@@ -41,24 +41,7 @@
    overhang the bottom edge. ---------- */
 .hm-hero{display:grid;gap:var(--hm-gap)}
 .hm-hero > *{width:100%;box-sizing:border-box;margin:0}   /* the banner, and the demo student's Unit test card under it */
-/* the book stands on the pedestal's top surface (about a quarter of the way down pedestal.png), centred on it, turned
-   in space: perspective on the wrapper, the cover turned about its right edge, a spine on its left edge in a dark shade
-   of the book's tint, and a shadow falling right */
-.hm-bk{position:absolute;left:calc(9.5cqw - 3.5cqw);bottom:calc(11cqw / var(--ped,3.235) * .74);width:7cqw;aspect-ratio:150/206;
-  perspective:350px;filter:drop-shadow(1.3cqw .6cqw .8cqw rgba(35,0,5,.6))}
-.hm-bk::before{content:'';position:absolute;left:15%;right:-45%;bottom:-.4cqw;height:1.4cqw;border-radius:50%;
-  background:radial-gradient(ellipse at 40% 50%,rgba(30,0,4,.6),rgba(30,0,4,0) 70%)}   /* where the book meets the pedestal */
-.hm-cover{position:absolute;inset:0;transform:rotateY(-18deg) rotateX(2deg);transform-origin:right center}
-.hm-cover::before{content:'';position:absolute;top:0;bottom:0;right:calc(100% - 1px);width:7px;
-  background:linear-gradient(90deg,color-mix(in srgb,var(--tint,#E0212F) 16%,#060607),color-mix(in srgb,var(--tint,#E0212F) 30%,#141418) 70%,rgba(255,255,255,.18));
-  clip-path:polygon(0 3%,100% 0,100% 100%,0 97%)}   /* skewed to meet the cover: its outer edge, further back, is shorter */
-.hm-face{position:absolute;inset:0;overflow:hidden;border-radius:1px 6px 6px 1px;background:#111317;box-shadow:inset 3px 0 0 rgba(255,255,255,.08)}
-.hm-face .b3-pat,.hm-face .b3-foot{display:none}
-.hm-face .b3-img{object-fit:cover}
 .hm-hero-t{position:absolute;left:19cqw;top:50%;transform:translateY(-50%);width:calc(64cqw - 19cqw - 80px);display:flex;flex-direction:column;gap:4px}
-.hm-hero-k{font-size:17px;color:rgba(255,255,255,.95)}
-.hm-hero-h{font-size:26px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hm-hero-m{font-size:13px;color:rgba(255,255,255,.88);white-space:pre;overflow:hidden;text-overflow:ellipsis}
 /* the donut over the Continue button, centred at 64%; the donut gives way when the hero is short (a 1280px screen) */
 .hm-hero-go{position:absolute;left:64cqw;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:8px}
 .hm-donut{display:block;width:min(109px,calc(100cqw / 7 - 66px));height:auto}
