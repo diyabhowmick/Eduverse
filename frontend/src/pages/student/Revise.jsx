@@ -49,7 +49,7 @@ function Session({ cards, onDone, onStop, flank }) {
       {cards.map((x, k) => <i key={x.id + '-' + k} className={res[k] || (k === i ? 'now' : '')} />)}</div>
     <div className={'rv-flip' + (flip ? ' on' : '')} onClick={() => setFlip(true)} role="button" tabIndex={0} aria-label="Show the answer">
       <div className="rv-face rv-front"><div className="rv-q"><MathText text={c.front} /></div>{c.where && <div className="muted rv-where">{c.where}</div>}
-        <span className="btn">Show answer</span></div>
+        <span className="ev-btn-red rv-show">Show answer</span></div>
       <div className="rv-face rv-back"><div className="rv-a"><MathText text={c.back} /></div></div>
     </div>
     <Grades c={c} on={flip} busy={busy} onRate={rate} />
@@ -66,10 +66,10 @@ function Flank({ cards, mix, weak, tomorrow, onFix }) {
   const counts = mix || cards.reduce((o, c) => ({ ...o, [c.kind]: (o[c.kind] || 0) + 1 }), {})
   const top = weak[0]; const fromTop = top ? cards.filter(c => topicOf(c) === top.topic).length : 0
   return <aside className="rv-flank">
-    <div className="card rv-fl"><h3>In this session</h3>
+    <div className="ev-card rv-fl"><h3>In this session</h3>
       <ul className="rv-fl-mix">{MIX.filter(([k]) => counts[k]).map(([k, l]) => <li key={k}><span>{l}</span><b>{counts[k]}</b></li>)}</ul></div>
     <WeakTopics list={weak} onFix={onFix} flank />
-    <div className="card rv-fl"><h3>After this</h3>
+    <div className="ev-card rv-fl"><h3>After this</h3>
       {fromTop > 0 && <p>{fromTop === cards.length ? 'Every card today is' : `${plural(fromTop, 'card')} today ${fromTop === 1 ? 'is' : 'are'}`} from <b>{top.topic}</b>, your weakest topic. A Quick fix there is the best next step.</p>}
       <p>{tomorrow > 0 ? `Tomorrow: ${plural(tomorrow, 'card')} come${tomorrow === 1 ? 's' : ''} back.` : 'Nothing is due tomorrow yet. The cards you grade now set what comes back.'}</p></div>
   </aside>
@@ -102,7 +102,7 @@ function UpFirst({ due, gone, onGone }) {
 }
 
 function MistakeCard({ m, onTry, onDismiss }) {
-  return <div className="card mk-card">
+  return <div className="ev-card mk-card">
     <div className="mk-top"><div className="sv-where"><b className={m.wrong_count ? 'k-mistake' : 'k-unsure'}>{m.origin || 'Test'}</b><span>{[m.book, m.topic].filter(Boolean).join(' · ')}</span></div>
       {m.not_sure && !m.wrong_count ? <span className="mk-flag">Not sure</span> : <span className="mk-dots" title="Answer it right on two different days to clear it">Cleared <i className={m.right_days > 0 ? 'f' : ''} /><i className={m.right_days > 1 ? 'f' : ''} /></span>}</div>
     <div className="mk-q"><MathText text={m.text} /></div>
@@ -110,8 +110,8 @@ function MistakeCard({ m, onTry, onDismiss }) {
       <div className="good"><small>Right answer</small><MathText text={m.right} /></div></div>
     {m.solution && <div className="mk-sol"><MathText text={m.solution} /></div>}
     <div className="sv-foot"><span>{m.wrong_count ? `Wrong ${plural(m.wrong_count, 'time')}` : 'Marked not sure'} · {when(m.updated_at)}</span>
-      <button type="button" className="linkbtn" onClick={() => onDismiss(m)}>I know this now</button>
-      {m.options?.length > 0 && <button type="button" className="sv-go" onClick={() => onTry(m)}>Try again</button>}</div>
+      <button type="button" className="ev-pill-white mk-know" onClick={() => onDismiss(m)}>I know this now</button>
+      {m.options?.length > 0 && <button type="button" className="ev-btn-red" onClick={() => onTry(m)}>Try again</button>}</div>
   </div>
 }
 
@@ -159,7 +159,7 @@ export default function Revise() {
   const mixText = d ? Object.entries(d.mix).map(([k, n]) => `${n} ${{ mistake: n === 1 ? 'mistake' : 'mistakes', not_sure: 'not sure', word: n === 1 ? 'word' : 'words', saved: 'saved', note: n === 1 ? 'note' : 'notes' }[k]}`) : []
   const weakList = (d?.weak || [])
   return <Page title="Revise" sub={session ? null : 'Your mistakes, the answers you were not sure about and what you saved, brought back just before you forget them.'}>
-    <div className={session ? '' : 'ev-page rvp'}>
+    <div className={'ev-page rvp' + (session ? ' rvp-session' : '')}>
     {session ? <Session cards={session} onDone={() => { setSession(null); toast('Revision done. See you tomorrow!'); load() }} onStop={() => { setSession(null); load() }}
       flank={d && <Flank cards={session} mix={session === d.due ? d.mix : null} weak={weakList} tomorrow={d.tomorrow} onFix={quickfix} />} /> : <>
     <div className="rv-pills" role="group" aria-label="Show">{TABS.map(([k, l]) => <button key={k} type="button" className={tab === k ? 'ev-btn-red' : 'ev-pill-white'} aria-pressed={tab === k}
@@ -180,14 +180,14 @@ export default function Revise() {
       <WeakTopics list={weakList} onFix={quickfix} />
     </>}
     {(tab === 'mistakes' || tab === 'not_sure') && <>
-      {ms && !ms.items.length && <div className="card empty nb-empty"><Icon n="check" s={28} /><b>{tab === 'mistakes' ? 'No open mistakes' : 'Nothing marked not sure'}</b>
+      {ms && !ms.items.length && <div className="ev-card empty nb-empty"><Icon n="check" s={28} /><b>{tab === 'mistakes' ? 'No open mistakes' : 'Nothing marked not sure'}</b>
         <span>{tab === 'mistakes' ? 'Wrong answers from tests, practice and past papers appear here, and clear themselves once you get them right twice.' : 'Tap "Not sure" when you answer a question you guessed.'}</span></div>}
       <div className="mk-grid">{ms?.items.map(m => <MistakeCard key={m.id} m={m} onTry={setTryM} onDismiss={dismiss} />)}</div></>}
     {tab === 'cards' && <>
-      {cards && !cards.length && <div className="card empty nb-empty"><Icon n="repeat" s={28} /><b>No flashcards yet</b><span>Save an explanation, or tap "Make a card" on a note.</span></div>}
-      <div className="fc-grid">{cards?.map(c => <div key={c.id} className="fc-card"><div className="fc-k">{KIND[c.kind]}</div><div className="fc-front"><MathText text={c.front.split('\n')[0]} /></div>
+      {cards && !cards.length && <div className="ev-card empty nb-empty"><Icon n="repeat" s={28} /><b>No flashcards yet</b><span>Save an explanation, or tap "Make a card" on a note.</span></div>}
+      <div className="fc-grid">{cards?.map(c => <div key={c.id} className="ev-card fc-card"><div className="fc-k">{KIND[c.kind]}</div><div className="fc-front"><MathText text={c.front.split('\n')[0]} /></div>
         <div className="muted" style={{ fontSize: 12 }}>Next: {c.due <= new Date().toISOString().slice(0, 10) ? 'today' : c.due}</div></div>)}</div>
-      {cards?.length > 0 && <button className="btn primary" style={{ marginTop: 16 }} onClick={() => setSession(cards.slice(0, 20))}>Practise these now</button>}</>}
+      {cards?.length > 0 && <button type="button" className="ev-btn-red rv-practise" onClick={() => setSession(cards.slice(0, 20))}>Practise these now</button>}</>}
     {tab === 'weak' && d && <WeakTopics list={weakList} onFix={quickfix} full />}
     </>}
     </div>
@@ -205,14 +205,14 @@ export default function Revise() {
 function FadingStars({ r, onStart }) {
   if (!r || (!r.fading.length && !r.next.length)) return null
   const qs = r.fading.filter(f => f.question).map(f => f.question)
-  return <div className="card rv-stars"><div className="card-h"><h3>Your universe</h3>
+  return <div className="ev-card rv-stars"><div className="card-h"><h3>Your universe</h3>
     <span className="sub">{!r.fading.length ? 'Nothing is fading. Here is what to light next.'
       : qs.length === r.fading.length ? `${plural(r.fading.length, 'star')} fading. A quick check brings each one back.`
       : qs.length ? `${plural(r.fading.length, 'star')} fading. ${qs.length} can come back with a quick check now; the rest return with their chapter tests.`
       : `${plural(r.fading.length, 'star')} fading. They come back when you take their chapter tests again.`}</span>
     <Link className="sub" to="/student/universe" style={{ marginLeft: 'auto' }}>Open my universe</Link></div>
     {r.fading.length > 0 && <div className="rv-star-row">{r.fading.map(f => <span key={f.id} className="rv-star fading"><i style={{ background: f.colour }} />{f.name}<small>{f.subject}</small></span>)}</div>}
-    {qs.length > 0 && <button className="btn primary" onClick={() => onStart(qs.map(q => ({ ...q })), 'Bring your stars back')}>Bring them back: {plural(qs.length, 'quick check')}</button>}
+    {qs.length > 0 && <button type="button" className="ev-btn-red rv-stars-go" onClick={() => onStart(qs.map(q => ({ ...q })), 'Bring your stars back')}>Bring them back: {plural(qs.length, 'quick check')}</button>}
     {r.next.length > 0 && <div className="rv-next-stars"><span className="muted">Next to light</span>{r.next.map(n => <button key={n.id} className="rv-star"
       onClick={() => n.question && onStart([n.question], 'Light up ' + n.name)} title={n.why}><i style={{ background: n.colour }} />{n.name}<small>{n.why}</small></button>)}</div>}
   </div>

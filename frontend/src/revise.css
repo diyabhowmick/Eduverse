@@ -1,5 +1,5 @@
 /* Revise (pages/student/Revise.jsx) in the student design language: every colour is an ev.css token, or the white on
-   red the hero banner already uses. The session stage (study.css) is left as it is. */
+   red the hero banner already uses. The session (study.css's stage) is restyled at the end of this file, under .rvp-session. */
 .rvp{display:flex;flex-direction:column;gap:20px;padding-bottom:180px;color:var(--ev-text)}   /* the last row clears the corner Eddie and his bubble */
 .rvp>*{flex-shrink:0}   /* a long list grows the page; the column never squeezes a card */
 .rvp .rv-stars{margin:0}
@@ -52,6 +52,72 @@
 .rvp .ev-card.rv-weak .wk-meter i{background:var(--ev-accent)}
 .rvp .ev-card.rv-weak .ev-btn-red{padding:7px 16px;font-size:13px}
 .rvp .ev-card.rv-weak .linkbtn{margin:10px 20px 4px!important;color:var(--ev-link)}
+
+/* the grade buttons, in the session and in Up first: white pills, Good filled red */
+.rvp .rv-rate .btn{border:0;border-radius:999px;background:#fff;color:var(--ev-text);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+:root[data-theme=dark] .rvp .rv-rate .btn{background:rgba(255,255,255,.1);box-shadow:none}
+.rvp .rv-rate .btn.primary,:root[data-theme=dark] .rvp .rv-rate .btn.primary{background:var(--ev-accent);color:#fff;box-shadow:0 2px 6px rgba(234,3,18,.25)}
+.rvp .rv-rate .btn:not(:disabled):hover{box-shadow:var(--ev-card-edge),var(--ev-card-shadow-hover)}
+.rvp .rv-rate .btn.primary:not(:disabled):hover{background:color-mix(in srgb,var(--ev-accent) 86%,#000)}
+.rvp .rv-rate kbd{border-color:var(--ev-hairline);background:transparent;color:inherit}
+.rvp .rv-rate .btn.primary kbd{border-color:rgba(255,255,255,.18)}
+
+/* Mistake book and Not sure: each mistake a card; its two actions as pills */
+.rvp .mk-card{border:0;padding:18px;background:var(--ev-card);border-radius:var(--ev-card-radius);box-shadow:var(--ev-card-edge),var(--ev-card-shadow)}
+.rvp .mk-q{color:var(--ev-text)}
+.rvp .mk-sol,.rvp .mk-card .sv-where,.rvp .mk-card .sv-foot,.rvp .mk-dots{color:var(--ev-text-muted)}
+.rvp .mk-card .sv-foot .mk-know{margin-left:auto}
+.rvp .mk-card .sv-foot button{padding:6px 14px}
+
+/* the empty states: Notebook's .nb-empty, on a card here (.nb-empty itself is Notebook's and stays as it is) */
+.rvp .nb-empty.ev-card{border:0;color:var(--ev-text-muted)}
+.rvp .nb-empty.ev-card b{color:var(--ev-text)}
+.rvp .nb-empty.ev-card svg{color:var(--ev-icon-glyph)}
+
+/* Flashcards */
+.rvp .fc-card{border:0;background:var(--ev-card);border-radius:var(--ev-card-radius);box-shadow:var(--ev-card-edge),var(--ev-card-shadow);color:var(--ev-text)}
+.rvp .fc-card:hover{box-shadow:var(--ev-card-edge),var(--ev-card-shadow-hover)}
+.rvp .fc-k{color:var(--ev-link)}
+.rvp .fc-front{color:var(--ev-text)}
+.rvp .fc-card .muted{color:var(--ev-text-muted)}
+.rvp .rv-practise{align-self:flex-start;padding:8px 18px;font-size:13px}
+
+/* Your universe, on Today */
+.rvp .ev-card.rv-stars{border:0;padding-bottom:18px}
+.rvp .rv-stars .card-h{border-bottom-color:var(--ev-hairline);padding:14px 20px 12px}
+.rvp .rv-stars .card-h h3{color:var(--ev-text)}
+.rvp .rv-stars .sub,.rvp .rv-next-stars .muted,.rvp .rv-star small{color:var(--ev-text-muted)}
+.rvp .rv-stars a.sub{color:var(--ev-link);font-weight:700}
+.rvp .rv-star{background:transparent;border-color:var(--ev-hairline);color:var(--ev-text)}
+.rvp button.rv-star:hover{background:var(--ev-icon-sq)}
+.rvp .rv-stars>.rv-stars-go{margin:0 20px;padding:8px 18px;font-size:13px}
+.rvp .rv-stars .rv-star-row,.rvp .rv-stars .rv-next-stars{margin-left:20px;margin-right:20px}
+.rvp .rv-stars .card-h+*{margin-top:14px}
+.rvp .rv-next-stars .muted{font-size:13px}
+
+/* the session: on the page's gradient instead of its own dark stage. The stage's own colour variables are restated as
+   the shared tokens, so everything that reads them (the buttons, the flank, the dots) follows the theme. */
+.rvp-session .rv-stage,.rvp-session .rv-stage .rv-flip{--bg:var(--ev-card);--panel:var(--ev-icon-sq);--line:var(--ev-hairline);--line-2:var(--ev-hairline);
+  --ink:var(--ev-text);--ink-2:var(--ev-text-muted);--ink-3:var(--ev-text-muted);
+  --red:var(--ev-accent);--red-ink:var(--ev-link);--red-soft:var(--ev-icon-sq);--red-rgb:234,3,18;--on-red:#fff;
+  --primary-bg:var(--ev-accent);--primary-edge:var(--ev-accent);--primary-ink:#fff;--primary-hover:color-mix(in srgb,var(--ev-accent) 86%,#000);
+  --primary-shadow:none;--primary-shadow-hover:none;color:var(--ev-text)}
+.rvp-session .rv-stage{min-height:0;padding:4px 0 0;border-radius:0;background:none;box-shadow:none}
+.rvp-session .rv-stage .rv-face{border:0;border-radius:var(--ev-card-radius);background:var(--ev-card);color:var(--ev-text);box-shadow:var(--ev-card-edge),var(--ev-card-shadow-hover)}
+.rvp-session .rv-where{color:var(--ev-text-muted)}
+.rvp-session .rv-show{padding:8px 18px;font-size:13px}
+.rvp-session .rv-stage-top{color:var(--ev-text-muted)}
+.rvp-session .rv-stage .rv-stop{color:var(--ev-link)}
+/* where you are: a dot per card, the current one ringed in red, red to see again, green right first time */
+.rvp-session .rv-dots i{border-color:var(--ev-text-muted)}
+.rvp-session .rv-dots i.now{border-color:var(--ev-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--ev-accent) 18%,transparent)}
+.rvp-session .rv-dots i.again{background:var(--ev-accent);border-color:var(--ev-accent)}
+/* beside it: the flank's cards */
+.rvp-session .rv-fl{border:0;padding:16px 18px;background:var(--ev-card);border-radius:var(--ev-card-radius);box-shadow:var(--ev-card-edge),var(--ev-card-shadow)}
+.rvp-session .rv-fl h3{color:var(--ev-text)}
+.rvp-session .rv-fl.rv-weak .btn{min-height:0;padding:5px 12px;border-radius:999px;font-size:12px}
+.rvp-session .rv-fl.rv-weak .btn:not(.primary){border:0;background:#fff;color:var(--ev-text);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+:root[data-theme=dark] .rvp-session .rv-fl.rv-weak .btn:not(.primary){background:rgba(255,255,255,.1);box-shadow:none}
 
 @media (max-width:1100px){.rv-hero{grid-template-columns:1fr}}
 @media (max-width:900px){
