@@ -25,17 +25,17 @@ function openTest() {
 const ago = t => { if (!t) return ''; const n = Math.floor((new Date(new Date().toDateString()) - new Date(new Date(t + (String(t).endsWith('Z') ? '' : 'Z')).toDateString())) / 86400000)
   return n <= 0 ? 'Last read today' : n === 1 ? 'Last read yesterday' : `Last read ${n} days ago` }
 
-/* The hero: the book being read, on a red banner (public/home/hero-bg.png, 7:1). Everything is placed in percentages of
-   the hero's width (cqw: it is a size container) so it scales as one picture. On the left the book's cover stands on a
-   glowing pedestal (public/home/pedestal.png), the dark generic cover when it has no image, so the pedestal is never
-   empty. The book is turned in space in CSS, on whichever cover it has (home.css: the hero's book): a spine in a dark
-   shade of the book's tint, a shadow falling right, and the pedestal's light on it; then what to continue, and when it was last read; the book's progress as a donut over the Continue button;
-   and Eddie, thumbs up, free to overhang the bottom edge rather than be cut off by it (hidden below 1100px). */
+/* The hero: a red banner (public/home/hero-bg.png, 7:1), the same in each of its states. Everything is placed in
+   percentages of the hero's width (cqw: it is a size container) so it scales as one picture. On the left a book stands
+   on a glowing pedestal (public/home/pedestal.png): its cover, or the dark generic cover when it has no image, turned in
+   space in CSS (home.css: the hero's book), with a spine in a dark shade of the book's tint, a shadow falling right and
+   the pedestal's light on it. With no book (no books at all) the pedestal stands alone and still glows. Then the
+   eyebrow, the title and a meta line; the progress as a donut over the button (no donut where there is no progress to
+   show: the button takes its place); and Eddie, thumbs up, free to overhang the bottom edge rather than be cut off by
+   it (hidden below 1100px). Each state below fills it in. */
 const PED = 1100 / 340                                   // pedestal.png's width over its height
-function Hero({ b, at }) {
-  const sec = at?.section, unit = at?.chapter ?? b.position?.chapter
-  const book = b.grade && b.subject ? `Class ${b.grade} ${b.subject}` : b.title
-  const pct = Math.max(0, Math.min(100, Math.round(b.progress || 0)))
+const DONUT = 2 * Math.PI * 50
+function HeroBanner({ book, to, label, eyebrow, title, meta, pct, button }) {
   // CoverArt's type is sized by --k (1 at a 150px cover); the cover here is 7% of the hero's width
   const el = useRef(null), [k, setK] = useState(.5)
   useLayoutEffect(() => {
@@ -43,24 +43,81 @@ function Hero({ b, at }) {
     const fit = () => setK(h.clientWidth * .07 / 150)
     fit(); const ro = new ResizeObserver(fit); ro.observe(h); return () => ro.disconnect()
   }, [])
-  const C = 2 * Math.PI * 50
-  return <Link ref={el} className="hm-heroc" to={openPath(b)} aria-label={`Continue ${sec ? `${sec.number} ${sec.title}` : b.title}, ${pct}% of ${b.title} read`}>
+  const p = pct == null ? null : Math.max(0, Math.min(100, Math.round(pct)))
+  return <Link ref={el} className="hm-heroc" to={to} aria-label={label}>
     <img className="hm-ped" src="/home/pedestal.png" alt="" draggable="false" style={{ '--ped': PED }} />
-    <span className="hm-bk" style={{ '--k': k, '--tint': tintOf(b).c }} aria-hidden="true"><span className="hm-cover"><span className="hm-face"><CoverArt b={b} /></span></span></span>
+    {book && <span className="hm-bk" style={{ '--k': k, '--tint': tintOf(book).c }} aria-hidden="true"><span className="hm-cover"><span className="hm-face"><CoverArt b={book} /></span></span></span>}
     <span className="hm-hero-t">
-      <span className="hm-hero-k">Continue Learning</span>
-      <span className="hm-hero-h">{sec ? `${sec.number} ${sec.title}` : b.title}</span>
-      <span className="hm-hero-m">{[book, unit != null && `Unit ${unit}`, ago(b.last_read) || 'Pick up where you stopped'].filter(Boolean).join('  •  ')}</span>
+      <span className="hm-hero-k">{eyebrow}</span>
+      <span className="hm-hero-h">{title}</span>
+      <span className="hm-hero-m">{meta.filter(Boolean).join('  \u2022  ')}</span>
     </span>
     <span className="hm-hero-go" aria-hidden="true">
-      <svg className="hm-donut" viewBox="0 0 109 109"><circle cx="54.5" cy="54.5" r="50" fill="none" stroke="rgba(255,255,255,.3)" strokeWidth="9" />
-        <circle cx="54.5" cy="54.5" r="50" fill="none" stroke="#fff" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${C * pct / 100} ${C}`} transform="rotate(-90 54.5 54.5)" />
-        <text x="54.5" y="54.5" textAnchor="middle" dominantBaseline="central" fill="#fff" fontSize="22" fontWeight="700">{pct}%</text></svg>
-      <span className="hm-hero-btn">Continue</span>
+      {p != null && <svg className="hm-donut" viewBox="0 0 109 109"><circle cx="54.5" cy="54.5" r="50" fill="none" stroke="rgba(255,255,255,.3)" strokeWidth="9" />
+        <circle cx="54.5" cy="54.5" r="50" fill="none" stroke="#fff" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${DONUT * p / 100} ${DONUT}`} transform="rotate(-90 54.5 54.5)" />
+        <text x="54.5" y="54.5" textAnchor="middle" dominantBaseline="central" fill="#fff" fontSize="22" fontWeight="700">{p}%</text></svg>}
+      <span className="hm-hero-btn">{button}</span>
     </span>
     <img className="hm-hero-eddie" src="/eddie/eddie-thumbs-up.webp" alt="" draggable="false" />
   </Link>
 }
+
+// The book being read: the section to continue, the book, unit and when it was last read; the book's progress.
+function Hero({ b, at }) {
+  const sec = at?.section, unit = at?.chapter ?? b.position?.chapter
+  const book = b.grade && b.subject ? `Class ${b.grade} ${b.subject}` : b.title
+  const pct = Math.max(0, Math.min(100, Math.round(b.progress || 0)))
+  const name = sec ? `${sec.number} ${sec.title}` : b.title
+  return <HeroBanner book={b} to={openPath(b)} label={`Continue ${name}, ${pct}% of ${b.title} read`} eyebrow="Continue Learning" title={name}
+    meta={[book, unit != null && `Unit ${unit}`, ago(b.last_read) || 'Pick up where you stopped']} pct={pct} button="Continue" />
+}
+
+// When a test left running on this device was started: "Started 12 minutes ago", "Started yesterday".
+const startedAgo = t => { if (!t) return ''; const m = Math.floor((Date.now() - t) / 60000)
+  if (m < 1) return 'Started just now'; if (m < 60) return `Started ${plural(m, 'minute')} ago`
+  const h = Math.floor(m / 60); if (h < 24) return `Started ${plural(h, 'hour')} ago`
+  const d = Math.floor(h / 24); return d === 1 ? 'Started yesterday' : `Started ${d} days ago` }
+
+// A test left running on this device (TestRunner keeps it in localStorage): the question it is on, when it began, and
+// how much of it is answered; on the pedestal, the pack it belongs to.
+function TestHero({ t, books }) {
+  const n = t.questions?.length || 0, answered = Object.keys(t.answers || {}).length
+  const at = Math.min((t.idx ?? 0) + 1, n || 1)
+  return <HeroBanner book={books.find(b => b.id === t.bid)} to={`/student/exam/${t.bid}?tab=tests`} label={`Resume ${t.title}: ${answered} of ${n} answered`}
+    eyebrow="Test in progress" title={t.title} meta={[n && `Question ${at} of ${n}`, startedAgo(t.started)]} pct={n ? answered / n * 100 : null} button="Resume test" />
+}
+
+// The exam pack practised last (home()'s last_exam): the chapter it was on and how far through that chapter's questions
+// the student is (the pack as a whole when its questions have no chapter); the pack's cover on the pedestal.
+function PracticeHero({ x }) {
+  const total = x.total || 0, done = Math.min(x.done ?? x.practised ?? 0, total || Infinity)
+  const to = `/student/exam/${x.id}?tab=practice${x.chapter ? '&chapter=' + encodeURIComponent(x.chapter) : ''}`
+  return <HeroBanner book={x} to={to} label={`Continue practice: ${x.chapter || x.title}`} eyebrow="Continue practice" title={x.chapter || x.title}
+    meta={[x.chapter && x.title, total ? `${done} of ${plural(total, 'question')} done` : x.practised ? `${plural(x.practised, 'question')} done` : 'Start with a few questions']}
+    pct={total ? done / total * 100 : null} button="Continue practice" />
+}
+
+// A book the student has and has never opened, what a new student sees first: where it begins, the first unit and its
+// first section (study/places, which lists each book's units and sections). No donut: an empty ring reading 0% is no
+// welcome.
+function StartHero({ b }) {
+  const [first, setFirst] = useState(null)
+  useEffect(() => {
+    let live = true
+    api('/api/student/study/places').then(r => {
+      const bk = (r.books || []).find(x => x.book_id === b.id), ch = bk?.chapters?.find(c => c.number > 0) || bk?.chapters?.[0]
+      if (live && ch) setFirst({ ch, sec: ch.sections?.find(s => /^\d/.test(s.title)) || ch.sections?.[0] })
+    }).catch(() => {})
+    return () => { live = false }
+  }, [b.id])
+  const meta = first ? [`Unit ${first.ch.number}${first.ch.title ? ': ' + first.ch.title : ''}`, first.sec?.title] : ['Start with Unit 1']
+  const to = first?.sec ? `/student/read/${b.id}?ch=${first.ch.number}&sec=${encodeURIComponent(first.sec.id)}` : '/student/read/' + b.id
+  return <HeroBanner book={b} to={to} label={`Start reading ${b.title}`} eyebrow="Start here" title={b.title} meta={meta} button="Start reading" />
+}
+
+// No books at all: the pedestal stands empty, and the way to the books.
+const WelcomeHero = ({ store }) => <HeroBanner to={store ? '/student/store' : '/student/books'} label="Find your books" eyebrow="Welcome to EduVerse"
+  title="Let's find your books" meta={['Pick your board and class, and your textbooks appear.']} button={store ? 'Browse the store' : 'My books'} />
 
 // Due today names what is due, from the cards' own topics (study.due_groups): a mistake "4 wrong", a saved explanation
 // "not sure", a word to recall, notes.
@@ -304,18 +361,13 @@ export default function Home() {
 
       {/* the hero: still the old one (Part 2 replaces it), stretched to the content width */}
       <div className="hm-hero">
-        {running ? <Link className="hero" to={`/student/exam/${running.bid}?tab=tests`}><div className="hero-body"><div className="k">Test in progress</div><h2>{running.title}</h2>
-            <div className="muted">{Object.keys(running.answers || {}).length} of {running.questions.length} answered. Your answers are saved on this device.</div></div>
-            <span className="btn primary lg inline"><Icon n="play" s={16} />Resume test</span></Link>
+        {/* the same banner in every state, in the order they have always taken: a test running, the book being read, the
+            exam pack practised last, a book not yet opened, no books */}
+        {running ? <TestHero t={running} books={d.books} />
           : reading ? <Hero b={reading} at={at} />
-          : x ? <Link className="hero" to={`/student/exam/${x.id}?tab=practice`}><div className="hero-body"><div className="k">Keep practising</div><h2>{x.title}</h2>
-            <div className="muted">{x.practised ? `${plural(x.practised, 'question')} practised so far. Pick up where you left off.` : 'Start with a few questions. Every answer shows you the solution.'}</div></div>
-            <span className="btn primary lg inline">{x.practised ? 'Continue' : 'Start practising'}</span></Link>
-          : startBook ? <Link className="hero" to={'/student/read/' + startBook.id}><Book3D b={startBook} size="sm" /><div className="hero-body"><div className="k">{startBook.owned === 'school' ? 'From your school' : 'Your book'}</div><h2>{startBook.title}</h2>
-            <div className="muted">Start with Unit 1. Tap any highlighted word and Eddie explains it.</div></div>
-            <span className="btn primary lg inline">Start reading</span></Link>
-          : <Link className="hero" to={d.store_on ? '/student/store' : '/student/books'}><div className="hero-body"><div className="k">Start here</div><h2>Find your textbooks and exam packs</h2>
-            <div className="muted">Pick your board and class, or the exam you are preparing for.</div></div><span className="btn primary lg inline">Browse</span></Link>}
+          : x ? <PracticeHero x={x} />
+          : startBook ? <StartHero b={startBook} />
+          : <WelcomeHero store={d.store_on} />}
         <DemoStart />
       </div>
 

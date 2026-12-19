@@ -295,7 +295,17 @@ def _last_exam(db, me, mine):
     a = db.query(MockAttempt).filter(MockAttempt.user_id == me.id, MockAttempt.book_id.in_(list(packs))).order_by(MockAttempt.started_at.desc()).first()
     when = [(x.updated, x.book_id) for x in [p] if x] + [(x.started_at, x.book_id) for x in [a] if x]
     bid = max(when)[1] if when else next(iter(packs))
-    return {**packs[bid], "practised": db.query(QuestionProgress).filter(QuestionProgress.user_id == me.id, QuestionProgress.book_id == bid, QuestionProgress.status != "").count()}
+    done = lambda ids: db.query(QuestionProgress).filter(QuestionProgress.user_id == me.id, QuestionProgress.book_id == bid,
+                                                         QuestionProgress.status != "", *([QuestionProgress.question_id.in_(ids)] if ids is not None else [])).count()
+    # What Home's hero continues: the chapter of the question practised last in this pack, and how far through that
+    # chapter's approved questions the student is (the pack as a whole when the question has no chapter)
+    from ..models import Question
+    from .exams import approved_qs
+    last = db.query(QuestionProgress).filter(QuestionProgress.user_id == me.id, QuestionProgress.book_id == bid).order_by(QuestionProgress.updated.desc()).first()
+    q = db.get(Question, last.question_id) if last else None
+    ch = (q.chapter or "") if q else ""
+    ids = [x.id for x, _ in approved_qs(db, bid, chapter=ch or None)]
+    return {**packs[bid], "practised": done(None), "chapter": ch, "done": done(ids if ch else None), "total": len(ids)}
 
 
 RANGES = {"30d": 30, "12w": 84, "year": 364}   # "All year" is the last 52 weeks

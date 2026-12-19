@@ -55,7 +55,7 @@
 /* ---------- the hero (Home.jsx's Hero): a 7:1 red banner. A size container, so cqw is 1% of its width and every
    position and size below scales with it. Nothing clips: Eddie may overhang the bottom edge. ---------- */
 .hm-hero{display:grid;gap:var(--hm-gap)}
-.hm-hero > *{width:100%;box-sizing:border-box;margin:0}   /* the other heroes (a test running, an exam pack, a first book) */
+.hm-hero > *{width:100%;box-sizing:border-box;margin:0}   /* the banner, and the demo student's Unit test card under it */
 .hm-heroc{position:relative;display:block;aspect-ratio:7/1;container-type:inline-size;border-radius:22px;color:#fff;text-decoration:none;
   background:#8E0A14 url(/home/hero-bg.png) center/cover no-repeat;box-shadow:0 10px 30px rgba(140,10,25,.25)}
 .hm-heroc:focus-visible{outline:3px solid var(--hm-red);outline-offset:3px}

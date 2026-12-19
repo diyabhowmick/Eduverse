@@ -9,7 +9,7 @@ import Login from './pages/Login'
 import { LaunchHost } from './Launch'
 import { HOME_CHUNKS } from './homeChunks'
 import { MyAvatar } from './avatars'
-import { Bell, SEARCH, TopSearch } from './pages/student/TopTools'
+import { Bell, TopSearch } from './pages/student/TopTools'
 import StatusBar from './pages/student/StatusBar'
 import YouMenu from './pages/student/YouMenu'
 import { VideoDock, stopVideo } from './pages/student/Videos'
@@ -151,8 +151,8 @@ function StudentShell() {
   useEffect(() => { if (status?.videos === false) stopVideo() }, [status?.videos])
   const nav = status?.videos === false ? ST_NAV.filter(n => n[0] !== 'videos') : ST_NAV
   const home = loc.pathname.replace(/\/+$/, '') === '/student'
-  // Home's bar also holds the search field, once there is a search to put in it (TopTools.jsx's SEARCH)
-  const bar = home ? <div className="st-bar"><img className="topbar-mark" src="/brand/eduverse_mark.png" alt="EduVerse" />{SEARCH && <TopSearch onSearch={SEARCH} />}</div> : <StatusBar s={status} />
+  // Home's bar also holds the search field: the student's books, their sections and notes (TopTools.jsx)
+  const bar = home ? <div className="st-bar"><img className="topbar-mark" src="/brand/eduverse_mark.png" alt="EduVerse" /><TopSearch /></div> : <StatusBar s={status} />
   return (
     <Layout nav={nav} base="/student" role={u?.school || 'Learner'} loginPath="/login/student" collapse={loc.pathname.includes('/read/')} counts={{ revise: status?.due || 0 }} topbar={bar} avatar={<MyAvatar />} onAvatar={() => setYouOpen(true)} avatarLabel="You: my avatar and my data" tools={<Bell />} avatarMenu>
       <Routes><Route index element={<SHome />} /><Route path="universe" element={<SUniverse />} /><Route path="map" element={<SMap />} /><Route path="map/:id" element={<SMap />} /><Route path="books" element={<SBooks />} /><Route path="store" element={<SStore />} /><Route path="notebook" element={<SNotebook />} /><Route path="board" element={<SBoard />} /><Route path="board/:id" element={<SBoard />} /><Route path="videos" element={<SVideos />} /><Route path="revise" element={<SRevise />} /><Route path="progress" element={<SProgress />} /><Route path="picture" element={<><SHome /><SPicture /></>} /><Route path="read/:id" element={<SReader />} /><Route path="exam/:id" element={<SExam />} /><Route path="test/:bid/:ch" element={<STest />} /><Route path="result/:aid" element={<SResult />} /></Routes>
