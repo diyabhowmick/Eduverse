@@ -19,6 +19,10 @@ const EDDIE_IMG_RATIO = 440 / 556   // the artwork's width over its height; ever
 // Wide screens: the part of his height above the card's top edge; the rest (legs and boots) is behind the card. Just
 // below his lowest hand (0.78 in greet, 0.82 in yes and sorry), so his head, arms and hands always show.
 const EDDIE_IMG_CUT = 0.83
+// How far the perched login Eddie rises above the card's top edge on wide screens. The login page reserves this above
+// the card, so the two are centred as one block and a tall card can never push his head off the window. (The drawn
+// Eddie, 60px, rises 58px.)
+export const EDDIE_OVERHANG = EDDIE_IMG ? `calc(${EDDIE_IMG_H} * ${EDDIE_IMG_CUT})` : '58px'
 const EDDIE_IMG_HOLD = 2000         // how long the sorry and yes poses hold before he goes back to greet
 
 const FORGOT = {

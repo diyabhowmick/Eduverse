@@ -10,7 +10,7 @@ const Tour = lazy(() => import('../LoginStory').then(m => ({ default: m.Tour }))
 const Intro = lazy(() => import('../Intro'))
 const HERO_DUR = 12
 import FoldLogo from '../FoldLogo'
-import Eddie from '../Eddie'
+import Eddie, { EDDIE_OVERHANG } from '../Eddie'
 import { launcher, LAUNCH } from '../Launch'
 import { prefetchHome } from '../homeChunks'
 import SoundToggle from '../SoundToggle'
@@ -101,6 +101,9 @@ export default function Login({ portal }) {
       </section>
       <section className="login-form">
         {narrow && <div className="login-strip"><div className="fold-slot" style={{ width: heroW, height: heroW / 1.574 }}><FoldLogo width={heroW} dur={HERO_DUR} offset={heroOff} theme={portal} hold={!shown} onBurst={onBurst} className={shown ? heroCls : 'fold-wait'} /></div><Suspense fallback={null}><LoginStory portal={story} compact /></Suspense></div>}
+        {/* Eddie and the card as one block: on wide screens the space his overhang needs is reserved above the card and the
+            block is centred, so a taller card sits lower instead of pushing him off the top; taller than the window, the page scrolls */}
+        <div className="lux-stage" style={narrow ? undefined : { paddingTop: EDDIE_OVERHANG }}>
         <form onSubmit={submit}>
           {shown && <Eddie perch portal={portal} returning={last ? (last.nick || last.name) : ''} entrance={played} delay={intro ? 1350 : 700} onTour={portal === 'student' ? () => setTour(true) : null} />}
           <span className="portal"><i />{P.label}</span>
@@ -118,6 +121,7 @@ export default function Login({ portal }) {
             {' '}or <button type="button" className="linkbtn" style={{ fontSize: 14 }} onClick={() => setTour(true)}>see how EduVerse works</button></span>}
           <span style={{ color: 'var(--ink-3)', fontSize: 12 }}>{portal === 'student' ? 'Forgot your password? If your school or college gave you this account, ask them to reset it. Otherwise contact EduVerse support.' : portal !== 'super_admin' ? 'Forgot your password? Ask EduVerse support to reset it.' : 'School admins, reviewers and students sign in on their own login page.'}</span>
         </form>
+        </div>
       </section>
       {tour && <Suspense fallback={null}><Tour onClose={() => setTour(false)} /></Suspense>}
       <SoundToggle />

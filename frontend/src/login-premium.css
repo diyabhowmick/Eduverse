@@ -132,6 +132,9 @@
 @keyframes aur-a{to{transform:translate(-80px,90px) scale(1.12)}}
 @keyframes aur-b{to{transform:translate(90px,-70px) scale(1.1)}}
 .lux .login-form form{z-index:1}
+/* Eddie and the card, centred as one block (Login.jsx reserves his overhang as its top padding); the card is centred
+   across inside it, as it was in the section */
+.lux .lux-stage{width:100%;display:flex;flex-direction:column;align-items:center;box-sizing:border-box}
 .in-wrap{position:relative}
 .in-wrap .in-ic{position:absolute;left:14px;top:50%;width:18px;height:18px;margin-top:-9px;fill:none;stroke:var(--ink-3);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;transition:stroke .18s}
 .in-wrap .input{padding-left:42px}
