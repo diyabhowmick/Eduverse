@@ -126,13 +126,18 @@
 .eddie.perch{position:absolute;top:auto;bottom:calc(100% - 9px);right:26px;left:auto;z-index:6;display:block;animation:none}
 .eddie.perch .ed-btn{display:block}
 .eddie.perch .ed-btn{filter:drop-shadow(0 8px 10px rgba(20,22,28,.18))}
+/* the login Eddie has no hover lift: it would open a gap between his cut-off legs and the card's edge. He still grows
+   a little on hover and gives on press, from his feet, so that edge stays where it is. */
+.eddie.perch .ed-btn{transform-origin:50% 100%}
+.eddie.perch .ed-btn:hover{transform:scale(1.04)}
+.eddie.perch .ed-btn:active{transform:scale(.96)}
 .eddie.perch .eddie-svg .ed-shadow{opacity:.18}
 .eddie.perch .eddie-svg .ed-float{animation:ed-breathe 4.2s ease-in-out infinite;transform-origin:50px 100px}
 @keyframes ed-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.015,.985)}}
 .eddie.perch .ed-bubble{position:absolute;right:0;top:calc(100% + 4px);width:300px;border-radius:18px 6px 18px 18px;transform-origin:100% 0}
 .eddie.perch.peeking .ed-bubble{top:auto;bottom:12px;right:calc(100% + 10px);width:max-content;max-width:220px;border-radius:16px 16px 6px 16px;transform-origin:100% 100%}
-/* narrow: inside the card's top-right corner, clear of the story strip above the card */
-@media (max-width:900px){.eddie.perch{right:16px;top:12px;bottom:auto}.eddie.perch .ed-bubble{width:min(300px,calc(100vw - 48px))}
+/* narrow: inside the card's top-right corner, clear of the story strip above the card and of the greeting below him */
+@media (max-width:900px){.eddie.perch{right:16px;top:0;bottom:auto}.eddie.perch .ed-bubble{width:min(300px,calc(100vw - 48px))}
   .eddie.perch.peeking .ed-bubble{bottom:auto;top:calc(100% + 2px);right:0;border-radius:16px 6px 16px 16px;transform-origin:100% 0}}
 
 /* exhaust */

@@ -14,11 +14,11 @@ import { speak, hush, mayTalkNow, canTalk, playClip } from './voice'
 const EDDIE_IMG = pose => `/eddie/eddie-login-${pose}.webp`
 // The login Eddie's height on a wide screen: gives way on short windows.
 const EDDIE_IMG_H = 'clamp(140px, 20vh, 220px)'
-const EDDIE_IMG_H_NARROW = '120px'  // on narrow layouts he stands inside the card's top-right corner
+const EDDIE_IMG_H_NARROW = '110px'  // narrow layouts: inside the card's top-right corner, his boots clear of the greeting line
 const EDDIE_IMG_RATIO = 440 / 556   // the artwork's width over its height; every pose is aligned on his feet
 // Wide screens: the part of his height above the card's top edge; the rest (legs and boots) is behind the card. Just
-// below his lowest hand (about 0.76 in greet, sorry and yes), so his head, arms and hands always show.
-const EDDIE_IMG_CUT = 0.77
+// below his lowest hand (0.78 in greet, 0.82 in yes and sorry), so his head, arms and hands always show.
+const EDDIE_IMG_CUT = 0.83
 const EDDIE_IMG_HOLD = 2000         // how long the sorry and yes poses hold before he goes back to greet
 
 const FORGOT = {
