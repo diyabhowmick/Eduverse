@@ -131,7 +131,8 @@
 @keyframes ed-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.015,.985)}}
 .eddie.perch .ed-bubble{position:absolute;right:0;top:calc(100% + 4px);width:300px;border-radius:18px 6px 18px 18px;transform-origin:100% 0}
 .eddie.perch.peeking .ed-bubble{top:auto;bottom:12px;right:calc(100% + 10px);width:max-content;max-width:220px;border-radius:16px 16px 6px 16px;transform-origin:100% 100%}
-@media (max-width:900px){.eddie.perch{right:16px;bottom:calc(100% - 16px)}.eddie.perch .ed-bubble{width:min(300px,calc(100vw - 48px))}
+/* narrow: inside the card's top-right corner, clear of the story strip above the card */
+@media (max-width:900px){.eddie.perch{right:16px;top:12px;bottom:auto}.eddie.perch .ed-bubble{width:min(300px,calc(100vw - 48px))}
   .eddie.perch.peeking .ed-bubble{bottom:auto;top:calc(100% + 2px);right:0;border-radius:16px 6px 16px 16px;transform-origin:100% 0}}
 
 /* exhaust */
