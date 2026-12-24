@@ -8,9 +8,14 @@ import { play, buzz } from './sound'
 import { LAUNCH } from './Launch'
 import { speak, hush, mayTalkNow, canTalk, playClip } from './voice'
 
-// Eddie, the EduVerse helper bot. To use the final artwork, set EDDIE_IMG to its path
-// (e.g. '/brand/eddie.png', transparent PNG or SVG) and the drawn Eddie below is replaced.
-const EDDIE_IMG = null
+// Eddie, the EduVerse helper bot. The login Eddie is the rendered artwork: EDDIE_IMG gives a pose's path, in the same
+// /eddie/eddie-<pose>.webp convention as the corner Eddie (PageEddie.jsx). Set it to null and the drawn Eddie (EddieBot,
+// below) is back on the login pages. The drawn Eddie is also the fallback whenever an image fails to load.
+const EDDIE_IMG = pose => `/eddie/eddie-login-${pose}.webp`
+// The login Eddie's height in px on a wide screen. Narrow screens scale it as they always scaled him (52 of 60).
+const EDDIE_IMG_H = 220
+const EDDIE_IMG_RATIO = 440 / 556   // the artwork's width over its height; every pose is aligned on his feet
+const EDDIE_IMG_HOLD = 2000         // how long the sorry and yes poses hold before he goes back to greet
 
 const FORGOT = {
   student: 'If your school or college gave you this account, ask them to reset your password. Otherwise contact EduVerse support and we will help you back in.',
@@ -80,7 +85,6 @@ export function EddieBot({ size = 76, look = { x: 0, y: 0 }, waving, flying, wal
   // busy at the small sizes he is drawn. The class is set on the lids directly, so a blink never re-renders the SVG.
   const lids = useRef(null)
   useBlinker(!talking, shut => lids.current?.classList.toggle('shut', shut))
-  if (EDDIE_IMG) return <img src={EDDIE_IMG} alt="" width={size} height={size} style={{ objectFit: 'contain' }} />
   const ex = look.x * 3.2, ey = look.y * 2.4, U = id => `url(#${u}${id})`
   return <svg className={'eddie-svg' + (baby ? ' baby' : '') + (waving ? ' waving' : '') + (flying ? ' flying' : '') + (walking ? ' walking' : '') + (mood ? ' mood-' + mood : '') + (talking ? ' talking' : '')} width={size} height={size * 1.12} viewBox="0 0 100 112" aria-hidden="true" style={{ overflow: 'visible' }}>
     <defs>
@@ -137,9 +141,29 @@ export function EddieBot({ size = 76, look = { x: 0, y: 0 }, waving, flying, wal
   </svg>
 }
 
+// The rendered login Eddie. The poses sit stacked in one box and only opacity changes, never the src (as the corner
+// Eddie's blink frame), so a pose change never flashes while an image decodes. Greet (and the pose asked for) load
+// first; the rest only once greet has, and a pose that is not loaded yet shows greet meanwhile. These poses have no
+// blink/ or head/ frames and none are asked for: the login Eddie does not blink. If the pose on show (or greet) fails
+// to load, `fallback`, the drawn Eddie, stands in.
+const LOGIN_POSES = ['greet', 'eyes', 'sorry', 'yes']
+function LoginArt({ pose, h, fallback }) {
+  const [loaded, setLoaded] = useState(() => new Set()), [broken, setBroken] = useState(() => new Set())
+  if (!EDDIE_IMG || broken.has(pose) || broken.has('greet')) return fallback
+  const on = loaded.has(pose) ? pose : 'greet'
+  const add = p => s => (s.has(p) ? s : new Set(s).add(p))
+  return <span style={{ position: 'relative', display: 'block', width: Math.round(h * EDDIE_IMG_RATIO), height: h }}>
+    {(loaded.has('greet') ? LOGIN_POSES : LOGIN_POSES.filter(p => p === 'greet' || p === pose)).map(p => <img key={p} src={EDDIE_IMG(p)} alt="" draggable="false" decoding="async"
+      onLoad={() => setLoaded(add(p))} onError={() => setBroken(add(p))}
+      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: p === on ? 1 : 0 }} />)}
+  </span>
+}
+
 // entrance: Eddie pops the lid of the folded logo cube, jumps out, lands and walks to his corner.
 export default function Eddie({ portal, delay = 800, onTour, inline, entrance, perch, returning = '' }) {
   const size = perch ? (matchMedia('(max-width:900px)').matches ? 52 : 60) : inline ? 44 : 64
+  const artH = Math.round(EDDIE_IMG_H * size / 60)
+  const [act, setAct] = useState('')   // the rendered Eddie's sign-in reaction from the bus: '' | 'sad' | 'happy'
   const [open, setOpen] = useState(false), [peek, setPeek] = useState(false)
   const [answer, setAnswer] = useState(null)
   const [look, setLook] = useState({ x: 0, y: 0 })
@@ -162,6 +186,7 @@ export default function Eddie({ portal, delay = 800, onTour, inline, entrance, p
       eddie.on('pw', v => setPw(v)),
       eddie.on('mood', ({ type }) => {
         setMood(type); clearTimeout(offs.t); offs.t = setTimeout(() => setMood(''), type === 'sad' ? 1600 : 2400)
+        setAct(type); clearTimeout(offs.a); offs.a = setTimeout(() => setAct(''), EDDIE_IMG_HOLD)
         if (type === 'sad') {   // a failed sign-in: he says so kindly and offers help
           setPeek(true); setMsg("Hmm, that didn't work. Check your email and password, or tap me for help.")
           clearTimeout(offs.m); offs.m = setTimeout(() => setMsg(''), 7000)
@@ -184,7 +209,7 @@ export default function Eddie({ portal, delay = 800, onTour, inline, entrance, p
         setLaunch({ sr: slot.getBoundingClientRect(), b: btn.current.getBoundingClientRect(), done })
       }),
     ]
-    return () => { offs.forEach(f => f()); clearTimeout(offs.t); clearTimeout(offs.c); clearTimeout(offs.m) }
+    return () => { offs.forEach(f => f()); clearTimeout(offs.t); clearTimeout(offs.c); clearTimeout(offs.m); clearTimeout(offs.a) }
   }, [])
 
   useEffect(() => {
@@ -353,11 +378,14 @@ export default function Eddie({ portal, delay = 800, onTour, inline, entrance, p
 
   const forgot = FORGOT[portal] || 'Ask EduVerse support to reset your password.'
   const isNew = NEW[portal]
+  // The rendered pose. He covers his eyes only while the password is hidden: with the eye toggle on it is visible.
+  // The caret-following `look` is for the drawn Eddie only; an image cannot follow it.
+  const artPose = act === 'sad' ? 'sorry' : act === 'happy' ? 'yes' : pw.focus && !pw.show ? 'eyes' : 'greet'
   return <div className={'eddie' + (open ? ' open' : '') + (peek && !open ? ' peeking' : '') + (inline ? ' inline' : '') + (perch ? ' perch' : '') + (arrived ? (entrance ? ' arrived' : '') : ' waiting') + (launch || gone ? ' launching' : '')}>
-    {launch && createPortal(<div ref={actorEl} className="ed-actor launch" style={{ width: launch.b.width, height: launch.b.height }}><div className="ed-actor-b" style={{ opacity: 1 }}><EddieBot size={size} look={{ x: -.6, y: .5 }} flying mood="happy" /></div></div>, document.body)}
+    {launch && createPortal(<div ref={actorEl} className="ed-actor launch" style={{ width: launch.b.width, height: launch.b.height }}><div className="ed-actor-b" style={{ opacity: 1 }}><LoginArt pose="yes" h={artH} fallback={<EddieBot size={size} look={{ x: -.6, y: .5 }} flying mood="happy" />} /></div></div>, document.body)}
     {actor && createPortal(<>
       <div ref={ringEl} className="ed-ring" style={{ left: actor.sr.left + actor.sr.width / 2 - 40, top: actor.sr.top + actor.sr.height * .12 - 40 }} />
-      <div ref={actorEl} className="ed-actor" style={{ width: actor.b.width, height: actor.b.height }}><div className="ed-actor-b"><div className="ed-actor-w"><EddieBot size={size} look={{ x: .5, y: .2 }} flying /></div></div></div>
+      <div ref={actorEl} className="ed-actor" style={{ width: actor.b.width, height: actor.b.height }}><div className="ed-actor-b"><div className="ed-actor-w"><LoginArt pose="greet" h={artH} fallback={<EddieBot size={size} look={{ x: .5, y: .2 }} flying />} /></div></div></div>
     </>, document.body)}
     {(open || peek) && <div ref={bubbleEl} className={'ed-bubble' + (peek && !open ? ' peek' : '')} role="dialog" aria-label="Eddie, your EduVerse helper" onClick={() => { if (!open) { setOpen(true); setPeek(false) } }}>
       {open && <button type="button" className="ed-x" aria-label="Close" onClick={e => { e.stopPropagation(); setOpen(false) }}>
@@ -398,7 +426,8 @@ export default function Eddie({ portal, delay = 800, onTour, inline, entrance, p
     </div>}
     <button ref={btn} type="button" className="ed-btn" aria-label={open ? 'Hide Eddie' : 'Ask Eddie for help'} aria-expanded={open}
       onClick={() => { setPeek(false); setOpen(o => !o); setAnswer(null) }}>
-      <EddieBot talking={talking} size={size} look={pw.focus && !pw.show ? { x: 0, y: 0 } : look} waving={(open && !mood) || cheer} mood={mood || (cheer ? 'happy' : pw.focus ? (pw.show ? 'peek' : 'shy') : '')} />
+      <LoginArt pose={artPose} h={artH} fallback={
+        <EddieBot talking={talking} size={size} look={pw.focus && !pw.show ? { x: 0, y: 0 } : look} waving={(open && !mood) || cheer} mood={mood || (cheer ? 'happy' : pw.focus ? (pw.show ? 'peek' : 'shy') : '')} />} />
     </button>
   </div>
 }
