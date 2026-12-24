@@ -28,7 +28,7 @@ RUN if [ "$OFFICE" = "1" ]; then apt-get update && apt-get install -y --no-insta
 
 WORKDIR /app
 COPY backend/requirements.txt backend/requirements.txt
-RUN pip install -r backend/requirements.txt
+RUN pip install --retries 10 --timeout 120 -r backend/requirements.txt
 
 # Eddie's own voice (Kokoro, CPU). Build with --build-arg EDDIE_VOICE=0 to leave it out; the app then uses the phone's voice.
 ARG EDDIE_VOICE=1
