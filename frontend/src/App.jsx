@@ -30,6 +30,7 @@ const Requests = lazy(() => import('./pages/Requests'))
 const Reviewers = lazy(() => import('./pages/Reviewers'))
 const AOverview = lazy(HOME_CHUNKS['/admin'])
 const AStudents = lazy(() => import('./pages/admin/Students'))
+const ATeachers = lazy(() => import('./pages/admin/Teachers'))
 const AClasses = lazy(() => import('./pages/admin/Classes'))
 const ABooks = lazy(() => import('./pages/admin/Books'))
 const AAnalytics = lazy(() => import('./pages/admin/Analytics'))
@@ -78,7 +79,7 @@ const SA_NAV = [
   ['__group', 'Settings'], ['demo', 'play', 'Showcase'], ['ai', 'ai', 'AI settings'], ['platform', 'settings', 'Platform settings'], ['audit', 'audit', 'Audit log'],
 ]
 const AD_NAV = [
-  ['', 'home', 'Overview'], ['students', 'admins', 'Students'], ['classes', 'school', 'Classes'], ['books', 'book', 'Books'],
+  ['', 'home', 'Overview'], ['students', 'admins', 'Students'], ['teachers', 'pen', 'Teachers'], ['classes', 'school', 'Classes'], ['books', 'book', 'Books'],
   ['analytics', 'chart', 'Analytics'], ['rules', 'shield', 'Learning rules'], ['requests', 'inbox', 'Requests'], ['profile', 'settings', 'Profile'],
 ]
 
@@ -109,7 +110,7 @@ function AdminShell() {
   return (
     <Layout nav={AD_NAV} base="/admin" role={o?.school.name || 'Organisation Admin'} loginPath="/login/admin" counts={counts} badge={badge}>
       <Routes>
-        <Route index element={<AOverview />} /><Route path="students" element={<AStudents />} /><Route path="classes" element={<AClasses />} />
+        <Route index element={<AOverview />} /><Route path="students" element={<AStudents />} /><Route path="teachers" element={<ATeachers />} /><Route path="classes" element={<AClasses />} />
         <Route path="books" element={<ABooks />} /><Route path="analytics" element={<AAnalytics />} /><Route path="rules" element={<ARules />} />
         <Route path="requests" element={<ARequests />} /><Route path="profile" element={<AProfile />} />
       </Routes>

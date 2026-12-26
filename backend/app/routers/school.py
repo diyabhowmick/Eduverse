@@ -105,16 +105,31 @@ def put_profile(body: ProfileIn, db: Session = Depends(get_db), me=Depends(schoo
 class ClassIn(BaseModel):
     grade: str = Field(min_length=1)
     section: str = ""
-    class_teacher: str = ""
+    class_teacher: str = ""        # the old free-text name: accepted, no longer written (see update_class)
+    teacher_id: int | None = None  # the teacher account that holds the class; sent as null to unlink
 
 
 def class_out(db, c: ClassRoom):
     bids = [b.book_id for b in db.query(ClassBook).filter(ClassBook.class_id == c.id)]
     books = db.query(Book).filter(Book.id.in_(bids)).all() if bids else []
+    t = db.get(User, c.teacher_id) if c.teacher_id else None
+    # Who teaches it: the linked teacher's real name where there is one; else the free-text name the class was made
+    # with (kept, read-only), so a school that has not linked anyone still sees what it had.
     return {"id": c.id, "grade": c.grade, "section": c.section, "class_teacher": c.class_teacher,
+            "teacher_id": c.teacher_id, "teacher": t.name if t else (c.class_teacher or ""),
             "label": f"Class {c.grade}{(' ' + c.section) if c.section else ''}",
             "students": db.query(User).filter(User.class_id == c.id, User.role == "student").count(),
             "books": [{"id": b.id, "title": b.title, "subject": b.subject} for b in books]}
+
+
+def own_teacher_id(db, me, tid: int | None) -> int | None:
+    """A class's teacher must be a teacher of this same school (or nobody)."""
+    if tid is None:
+        return None
+    t = db.get(User, tid)
+    if not t or t.role != "teacher" or t.school_id != me.school_id:
+        raise HTTPException(422, "Choose a teacher of your school")
+    return t.id
 
 
 def own_class(db, me, cid) -> ClassRoom:
@@ -136,7 +151,8 @@ def create_class(body: ClassIn, db: Session = Depends(get_db), me=Depends(school
     grade, sec = body.grade.strip(), body.section.strip().upper()
     if db.query(ClassRoom).filter(ClassRoom.school_id == me.school_id, ClassRoom.grade == grade, ClassRoom.section == sec).first():
         raise HTTPException(409, "This class and section already exist")
-    c = ClassRoom(school_id=me.school_id, grade=grade, section=sec, class_teacher=body.class_teacher)
+    c = ClassRoom(school_id=me.school_id, grade=grade, section=sec, class_teacher=body.class_teacher,
+                  teacher_id=own_teacher_id(db, me, body.teacher_id))
     db.add(c); db.flush()
     log(db, me, "class.create", "class", c.id, grade=grade, section=sec)
     db.commit()
@@ -146,8 +162,11 @@ def create_class(body: ClassIn, db: Session = Depends(get_db), me=Depends(school
 @router.put("/classes/{cid}")
 def update_class(cid: int, body: ClassIn, db: Session = Depends(get_db), me=Depends(school_admin)):
     c = own_class(db, me, cid)
-    c.grade, c.section, c.class_teacher = body.grade.strip(), body.section.strip().upper(), body.class_teacher
-    log(db, me, "class.update", "class", cid)
+    # class_teacher is read-only now: the linked teacher answers "who teaches this class", and the old text stays as it was
+    c.grade, c.section = body.grade.strip(), body.section.strip().upper()
+    if "teacher_id" in body.model_fields_set:
+        c.teacher_id = own_teacher_id(db, me, body.teacher_id)
+    log(db, me, "class.update", "class", cid, teacher_id=c.teacher_id)
     db.commit()
     return class_out(db, c)
 
@@ -365,6 +384,95 @@ def delete_student(uid: int, db: Session = Depends(get_db), me=Depends(school_ad
     u = own_student(db, me, uid)
     db.query(StudentProgress).filter(StudentProgress.user_id == uid).delete()
     log(db, me, "student.delete", "user", uid, name=u.name)
+    db.delete(u); db.commit()
+    return {"ok": True}
+
+
+# ---------- teachers ----------
+# The same shape as the students group. A teacher is always role "teacher" and always this admin's school; a teacher of
+# another school is "not found" here, never "forbidden". What a teacher can see is the classes whose teacher_id is theirs
+# (routers/teacher.py), which PUT /classes/{cid} sets.
+class TeacherIn(BaseModel):
+    name: str = Field(min_length=2)
+    email: str
+    phone: str = ""
+
+
+def teacher_out(db, u: User) -> dict:
+    held = db.query(ClassRoom).filter(ClassRoom.teacher_id == u.id).all()
+    held.sort(key=lambda c: (int(c.grade) if c.grade.isdigit() else 99, c.grade, c.section))
+    return {"id": u.id, "name": u.name, "email": u.email, "phone": u.phone, "status": u.status,
+            "last_login": u.last_login, "created_at": u.created_at, "classes": len(held),
+            "class_names": [f"Class {c.grade}{(' ' + c.section) if c.section else ''}" for c in held]}
+
+
+def own_teacher(db, me, uid) -> User:
+    u = db.get(User, uid)
+    if not u or u.role != "teacher" or u.school_id != me.school_id:
+        raise HTTPException(404, "Teacher not found")
+    return u
+
+
+@router.get("/teachers")
+def teachers(db: Session = Depends(get_db), me=Depends(school_admin)):
+    my_school(db, me)
+    return [teacher_out(db, u) for u in db.query(User).filter(User.role == "teacher", User.school_id == me.school_id).order_by(User.name)]
+
+
+@router.post("/teachers")
+def add_teacher(body: TeacherIn, db: Session = Depends(get_db), me=Depends(school_admin)):
+    s = my_school(db, me)
+    email = body.email.lower().strip()
+    if not email:
+        raise HTTPException(422, "Enter the teacher's email")
+    if db.query(User).filter(User.email == email).first():
+        raise HTTPException(409, "An account with this email already exists")
+    pw = secrets.token_urlsafe(9)
+    u = User(name=body.name.strip(), email=email, phone=body.phone.strip(), role="teacher", school_id=s.id, password_hash=hash_pw(pw))
+    db.add(u); db.flush()
+    log(db, me, "teacher.create", "user", u.id, email=email)
+    db.commit()
+    return {**teacher_out(db, u), "temp_password": pw}
+
+
+class TeacherPatch(BaseModel):
+    status: str
+
+
+@router.patch("/teachers/{uid}")
+def patch_teacher(uid: int, body: TeacherPatch, db: Session = Depends(get_db), me=Depends(school_admin)):
+    u = own_teacher(db, me, uid)
+    if body.status not in ("active", "suspended"):
+        raise HTTPException(422, "Status must be active or suspended")
+    u.status = body.status
+    log(db, me, "teacher.update", "user", uid, status=body.status)
+    db.commit()
+    return teacher_out(db, u)
+
+
+@router.post("/teachers/{uid}/reset-password")
+def reset_teacher(uid: int, db: Session = Depends(get_db), me=Depends(school_admin)):
+    u = own_teacher(db, me, uid)
+    pw = secrets.token_urlsafe(9)
+    u.password_hash = hash_pw(pw)
+    end_sessions(u)
+    log(db, me, "teacher.reset_password", "user", uid)
+    db.commit()
+    return {"email": u.email, "temp_password": pw}
+
+
+@router.delete("/teachers/{uid}")
+def delete_teacher(uid: int, db: Session = Depends(get_db), me=Depends(school_admin)):
+    """Blocked while they still hold classes, as a class with students cannot be deleted. The assignments they set stay
+    with their classes; the account they were created by has to go, so they pass to the admin removing it (the audit
+    log keeps who set each one: assignment.create)."""
+    from ..models import Assignment
+    u = own_teacher(db, me, uid)
+    n = db.query(ClassRoom).filter(ClassRoom.teacher_id == uid).count()
+    if n:
+        raise HTTPException(409, f"This teacher has {n} {'class' if n == 1 else 'classes'}. Reassign them first.")
+    moved = db.query(Assignment).filter(Assignment.created_by == uid).update({Assignment.created_by: me.id})
+    log(db, me, "teacher.delete", "user", uid, name=u.name, email=u.email, assignments_moved=moved)
     db.delete(u); db.commit()
     return {"ok": True}
 

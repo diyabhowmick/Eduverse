@@ -2,13 +2,23 @@ import { useState } from 'react'
 import { api } from '../../api'
 import { useLoad, Page, Modal, Field, useToast, useForm, Icon, Confirm } from '../../ui'
 
+// The class's teacher is a teacher account of the school (Teachers). The old free-text "class teacher" name, where a class
+// has one, is shown read-only: it no longer decides anything, and typing into it would change nothing.
 function ClassForm({ c, onClose, onSaved }) {
-  const [v, , bind] = useForm(c || { grade: '', section: '', class_teacher: '' }); const [err, setErr] = useState('')
-  async function save() { try { await api(c ? '/api/school/classes/' + c.id : '/api/school/classes', { method: c ? 'PUT' : 'POST', body: v }); onSaved(c ? 'Class updated' : 'Class added') } catch (e) { setErr(e.message) } }
+  const [v, , bind] = useForm(c ? { ...c, teacher_id: c.teacher_id ?? '' } : { grade: '', section: '', teacher_id: '' }); const [err, setErr] = useState('')
+  const teachers = useLoad('/api/school/teachers')
+  async function save() {
+    const body = { grade: v.grade, section: v.section, teacher_id: v.teacher_id ? +v.teacher_id : null }
+    try { await api(c ? '/api/school/classes/' + c.id : '/api/school/classes', { method: c ? 'PUT' : 'POST', body }); onSaved(c ? 'Class updated' : 'Class added') } catch (e) { setErr(e.message) }
+  }
   return <Modal title={c ? 'Edit class' : 'Add class'} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={save}>Save</button></>}>
     {err && <div className="err">{err}</div>}
     <div className="grid2"><Field label="Class"><input className="input" placeholder="8" {...bind('grade')} /></Field><Field label="Section"><input className="input" placeholder="A" {...bind('section')} /></Field></div>
-    <Field label="Class teacher"><input className="input" {...bind('class_teacher')} /></Field></Modal>
+    <Field label="Teacher" hint={teachers.data && !teachers.data.length ? 'No teachers yet. Add them on Teachers.' : 'The teacher who sees this class and sets its assignments'}>
+      <select className="input" {...bind('teacher_id')}><option value="">No teacher</option>
+        {teachers.data?.map(t => <option key={t.id} value={t.id}>{t.name}{t.status !== 'active' ? ' (suspended)' : ''}</option>)}</select></Field>
+    {c?.class_teacher && <Field label="Class teacher (old name)" hint="Kept from before teachers had accounts. Choose the teacher above instead.">
+      <input className="input" value={c.class_teacher} readOnly /></Field>}</Modal>
 }
 
 export function AssignBooks({ c, onClose, onSaved }) {
@@ -37,7 +47,7 @@ export default function Classes() {
       <div className="classes-grid">{data?.map(c => (
         <div className="class-card" key={c.id}>
           <h4>{c.label}</h4>
-          <div className="meta">{c.students} students{c.class_teacher ? `, ${c.class_teacher}` : ''}</div>
+          <div className="meta">{c.students} students{c.teacher ? `, ${c.teacher}` : ''}</div>
           <div className="chips">{c.books.length ? c.books.map(b => <span className="chip" key={b.id} title={b.title}>{b.title || b.subject}</span>) : <span className="tag warn">No books yet</span>}</div>
           <div className="foot"><button className="btn sm" onClick={() => setAssign(c)}>Assign books</button><button className="btn ghost sm" onClick={() => setEdit(c)}>Edit</button>
             <button className="btn ghost sm" style={{ color: 'var(--red)', marginLeft: 'auto' }} disabled={c.students > 0} title={c.students > 0 ? 'Move its students to another class first' : 'Delete this class'} onClick={() => setDel(c)}>Delete</button></div>
