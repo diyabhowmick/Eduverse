@@ -1,5 +1,5 @@
-from datetime import datetime
-from sqlalchemy import String, Integer, Float, Boolean, DateTime, ForeignKey, JSON, Text, UniqueConstraint
+from datetime import date, datetime
+from sqlalchemy import String, Integer, Float, Boolean, Date, DateTime, ForeignKey, JSON, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import TypeDecorator
 
@@ -115,6 +115,22 @@ class ClassBook(Base):
     class_id: Mapped[int] = mapped_column(ForeignKey("classes.id"), primary_key=True)
     book_id: Mapped[int] = mapped_column(ForeignKey("books.id"), primary_key=True)
     assigned_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+
+class Assignment(Base):
+    """A chapter to read, or its chapter test to take, that a teacher set for one of their classes by a date.
+    Deliberately no per-student row: whether a student has done it is worked out from what they did
+    (routers/teacher.py, assignment_done), so it can never disagree with their reading or their tests."""
+    __tablename__ = "assignments"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    class_id: Mapped[int] = mapped_column(ForeignKey("classes.id"), index=True)
+    book_id: Mapped[int] = mapped_column(ForeignKey("books.id"))
+    chapter: Mapped[int] = mapped_column(Integer)
+    kind: Mapped[str] = mapped_column(String(10))                     # read | test
+    due_on: Mapped[date] = mapped_column(Date)
+    note: Mapped[str] = mapped_column(String(200), default="")        # one optional line from the teacher
+    created_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
 
 
 class SchoolRequest(Base):

@@ -1,0 +1,101 @@
+import { useState } from 'react'
+import { api } from '../../api'
+import { useLoad, Page, Modal, Field, Tag, Icon, Confirm, useToast, useForm } from '../../ui'
+
+// "2026-12-30" -> "30 Dec 2026", read as a local date (new Date("2026-12-30") would be midnight UTC)
+const day = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) }
+const inDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+const what = a => `${a.book_title} · Chapter ${a.chapter}${a.chapter_title ? ': ' + a.chapter_title : ''}`
+
+function NewAssignment({ classes, onClose, onSaved }) {
+  const [v, setV, bind] = useForm({ class_id: classes[0]?.id ?? '', book_id: classes[0]?.books[0]?.id ?? '', chapter: '', kind: 'read', due_on: inDays(7), note: '' })
+  const [err, setErr] = useState('')
+  const books = classes.find(c => String(c.id) === String(v.class_id))?.books || []
+  const pickClass = e => { const c = classes.find(x => String(x.id) === e.target.value); setV(x => ({ ...x, class_id: e.target.value, book_id: c?.books[0]?.id ?? '' })) }
+  async function save() {
+    if (!v.class_id || !v.book_id || !v.chapter || !v.due_on) return setErr('Choose a class, a book, a chapter and a due date')
+    try {
+      await api('/api/teacher/assignments', { method: 'POST', body: { ...v, class_id: +v.class_id, book_id: +v.book_id, chapter: +v.chapter } })
+      onSaved()
+    } catch (e) { setErr(e.message) }
+  }
+  return <Modal title="New assignment" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={save}>Set assignment</button></>}>
+    {err && <div className="err">{err}</div>}
+    <div className="grid2">
+      <Field label="Class"><select className="input" value={v.class_id} onChange={pickClass}>{classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+      <Field label="Book"><select className="input" {...bind('book_id')} disabled={!books.length}>
+        {books.length ? books.map(b => <option key={b.id} value={b.id}>{b.title}</option>) : <option value="">No book assigned to this class</option>}</select></Field>
+    </div>
+    <div className="grid2">
+      <Field label="Chapter" hint="The chapter number in the book"><input className="input" type="number" min="1" placeholder="3" {...bind('chapter')} /></Field>
+      <Field label="What to do"><select className="input" {...bind('kind')}><option value="read">Read the chapter</option><option value="test">Take the chapter test</option></select></Field>
+    </div>
+    <Field label="Due"><input className="input" type="date" {...bind('due_on')} /></Field>
+    <Field label="Note" hint="Optional, one line your students will read"><input className="input" maxLength={200} placeholder="Finish before Friday's class" {...bind('note')} /></Field>
+  </Modal>
+}
+
+function AssignmentDetail({ id, onClose, onDeleted }) {
+  const { data, error } = useLoad(`/api/teacher/assignments/${id}`)
+  const toast = useToast()
+  const [del, setDel] = useState(false)
+  async function nudge(s) {
+    try { await api(`/api/teacher/students/${s.id}/nudge`, { method: 'POST' }); toast(`${s.name} has been nudged`) } catch (e) { toast(e.message, true) }
+  }
+  const a = data
+  return <Modal title={a ? `Class ${a.class_name} · ${a.kind === 'test' ? 'Chapter test' : 'Reading'}` : 'Assignment'} onClose={onClose}
+    footer={<><button className="btn ghost" style={{ marginRight: 'auto' }} onClick={() => setDel(true)} disabled={!a}><Icon n="trash" s={15} /> Delete</button><button className="btn" onClick={onClose}>Close</button></>}>
+    {error && <div className="err">{error}</div>}
+    {!a && !error && <div className="empty">Loading</div>}
+    {a && <>
+      <p style={{ margin: '0 0 4px' }}><b>{what(a)}</b></p>
+      <p className="muted" style={{ margin: '0 0 14px', color: a.overdue ? 'var(--red)' : undefined }}>
+        Due {day(a.due_on)}{a.overdue ? ' · overdue' : ''} · {a.done_count} of {a.total_count} done{a.note ? ` · “${a.note}”` : ''}</p>
+      <table className="t">
+        <thead><tr><th>Student</th><th>Roll no</th><th>{a.kind === 'test' ? 'Test' : 'Read'}</th><th /></tr></thead>
+        <tbody>{a.students.map(s => <tr key={s.id}>
+          <td><b>{s.name}</b></td>
+          <td className="muted">{s.roll_no || '—'}</td>
+          <td>{s.done ? <Tag s="ok">{s.score != null ? `Done · ${s.score}/${s.total}` : 'Done'}</Tag> : <Tag s={a.overdue ? 'bad' : ''}>Not yet</Tag>}</td>
+          <td className="acts">{!s.done && <button className="btn ghost sm" onClick={() => nudge(s)}>Nudge</button>}</td>
+        </tr>)}</tbody>
+      </table>
+      {!a.students.length && <div className="empty">No students in this class yet</div>}
+    </>}
+    {del && <Confirm text="Delete this assignment? Your students' reading and test results stay as they are." yes="Delete assignment" danger onClose={() => setDel(false)}
+      onYes={async () => { try { await api(`/api/teacher/assignments/${id}`, { method: 'DELETE' }); onDeleted() } catch (e) { toast(e.message, true) } setDel(false) }} />}
+  </Modal>
+}
+
+export default function Assignments() {
+  const { data, error, reload } = useLoad('/api/teacher/assignments')
+  const classes = useLoad('/api/teacher/classes')
+  const toast = useToast()
+  const [adding, setAdding] = useState(false)
+  const [open, setOpen] = useState(null)
+  if (error) return <Page title="Assignments"><div className="empty">{error}</div></Page>
+  if (!data) return <Page title="Assignments"><div className="empty">Loading</div></Page>
+  const mine = classes.data || []
+
+  return (
+    <Page title="Assignments" sub="A chapter to read or a chapter test, set for a class by a date. Done is counted from what each student has read and taken."
+      actions={<button className="btn primary" onClick={() => setAdding(true)} disabled={!mine.length}><Icon n="plus" s={16} /> New assignment</button>}>
+      <div className="card">
+        <table className="t">
+          <thead><tr><th>Class</th><th>Book and chapter</th><th>Type</th><th>Due</th><th className="num">Done</th><th /></tr></thead>
+          <tbody>{data.map(a => <tr key={a.id} onClick={() => setOpen(a.id)} style={{ cursor: 'pointer' }}>
+            <td><b>{a.class_name}</b></td>
+            <td>{what(a)}{a.note && <div className="muted">{a.note}</div>}</td>
+            <td><Tag s={a.kind === 'test' ? 'info' : ''}>{a.kind === 'test' ? 'Test' : 'Read'}</Tag></td>
+            <td style={a.overdue ? { color: 'var(--red)', fontWeight: 700 } : undefined}>{day(a.due_on)}{a.overdue && <> <Tag s="bad">Overdue</Tag></>}</td>
+            <td className="num">{a.done_count} of {a.total_count} done</td>
+            <td className="acts"><button className="btn ghost sm" onClick={e => { e.stopPropagation(); setOpen(a.id) }}>Open</button></td>
+          </tr>)}</tbody>
+        </table>
+        {!data.length && <div className="empty">{mine.length ? 'No assignments yet. Set one with New assignment.' : 'You have no classes yet. Your school admin links you to your classes.'}</div>}
+      </div>
+      {adding && <NewAssignment classes={mine} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); toast('Assignment set'); reload() }} />}
+      {open && <AssignmentDetail id={open} onClose={() => { setOpen(null); reload() }} onDeleted={() => { setOpen(null); toast('Assignment deleted'); reload() }} />}
+    </Page>
+  )
+}

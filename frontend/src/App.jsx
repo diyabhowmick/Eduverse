@@ -44,6 +44,7 @@ const TOverview = lazy(HOME_CHUNKS['/teacher'])
 const TClasses = lazy(() => import('./pages/teacher/Classes'))
 const TClass = lazy(() => import('./pages/teacher/ClassDetail'))
 const TAnalytics = lazy(() => import('./pages/teacher/Analytics'))
+const TAssignments = lazy(() => import('./pages/teacher/Assignments'))
 const SBooks = lazy(() => import('./pages/student/MyBooks'))
 const SStore = lazy(() => import('./pages/student/Store'))
 const SReader = lazy(() => import('./pages/student/Reader'))
@@ -128,13 +129,13 @@ function ReviewerShell() {
   )
 }
 
-const TE_NAV = [['', 'home', 'Home'], ['classes', 'admins', 'My classes'], ['analytics', 'chart', 'Analytics']]
+const TE_NAV = [['', 'home', 'Home'], ['assignments', 'check', 'Assignments'], ['classes', 'admins', 'My classes'], ['analytics', 'chart', 'Analytics']]
 
 function TeacherShell() {
   const u = auth.user()
   return (
     <Layout nav={TE_NAV} base="/teacher" role={u?.school || 'Teacher'} loginPath="/login/teacher">
-      <Routes><Route index element={<TOverview />} /><Route path="classes" element={<TClasses />} /><Route path="classes/:cid" element={<TClass />} /><Route path="analytics" element={<TAnalytics />} /></Routes>
+      <Routes><Route index element={<TOverview />} /><Route path="assignments" element={<TAssignments />} /><Route path="classes" element={<TClasses />} /><Route path="classes/:cid" element={<TClass />} /><Route path="analytics" element={<TAnalytics />} /></Routes>
     </Layout>
   )
 }
