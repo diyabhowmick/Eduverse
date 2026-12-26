@@ -191,6 +191,21 @@ def _chapter(b: Book | None, number: int) -> dict | None:
     return next((ch for ch in data.get("chapters", []) if ch.get("number") == number), None)
 
 
+def test_check(approved: int) -> tuple[str, str]:
+    """(error, warning) for setting a chapter's test with this many approved questions (tests.counts). None approved:
+    the test would be empty, so it cannot be set. Too few for the reader to offer the chapter test (it offers it only
+    above the quick check's size, tests.LEVELS["quick"]): it can be set, with a warning, and the To do row is then the
+    only way in."""
+    from .tests import LEVELS
+    if approved <= 0:
+        return ("This chapter's questions have not been approved yet, so its test would be empty. "
+                "Set it once a reviewer has approved them, or set the chapter to read."), ""
+    if approved <= LEVELS["quick"]:
+        return "", (f"Only {approved} approved {'question' if approved == 1 else 'questions'} in this chapter. "
+                    f"The reader offers a chapter test from {LEVELS['quick'] + 1}, so students can take it only from their To do.")
+    return "", ""
+
+
 def assignment_done(db: Session, a: Assignment, students: list[User]) -> dict[int, dict]:
     """Which of these students have done the assignment: {user_id: {"score", "total"} for a test, {} for reading}.
     A student not in the result has not done it. Worked out from what they did every time, never stored or cached,
@@ -228,6 +243,8 @@ def assignment_out(db: Session, a: Assignment, c: ClassRoom, students: list[User
         "chapter": a.chapter, "chapter_title": (ch or {}).get("title", ""),
         "kind": a.kind, "due_on": a.due_on.isoformat(), "note": a.note,
         "overdue": a.due_on < date.today(),
+        # a book students cannot open now (retired, or withdrawn): they do not see the assignment at all
+        "available": bool(b) and C.serving(b),
         "done_count": len(assignment_done(db, a, students)), "total_count": len(students),
         "created_at": a.created_at,
     }
@@ -248,8 +265,15 @@ def book_chapters(bid: int, db: Session = Depends(get_db), me=Depends(teacher)):
         data = C.load_ro(b, C.reader_key(b))
     except C.ContentMissing:
         return []
-    return [{"number": ch["number"], "title": ch.get("title", "")} for ch in data.get("chapters", [])
-            if isinstance(ch.get("number"), int)]
+    from .tests import counts
+    approved = counts(db, bid)
+    out = []
+    for ch in data.get("chapters", []):
+        if isinstance(ch.get("number"), int):
+            err, warn = test_check(approved.get(ch["number"], 0))
+            out.append({"number": ch["number"], "title": ch.get("title", ""), "questions": approved.get(ch["number"], 0),
+                        "test_error": err, "test_warning": warn})
+    return out
 
 
 @router.get("/assignments")
@@ -280,6 +304,12 @@ def create_assignment(body: AssignmentIn, db: Session = Depends(get_db), me=Depe
         raise HTTPException(400, "That book is not assigned to this class")
     if not _chapter(db.get(Book, body.book_id), body.chapter):
         raise HTTPException(400, "That book has no such chapter")
+    warning = ""
+    if body.kind == "test":
+        from .tests import counts
+        err, warning = test_check(counts(db, body.book_id).get(body.chapter, 0))
+        if err:
+            raise HTTPException(400, err)
     note = " ".join(body.note.split())[:200]     # one line
     a = Assignment(class_id=c.id, book_id=body.book_id, chapter=body.chapter, kind=body.kind, due_on=body.due_on,
                    note=note, created_by=me.id)
@@ -287,7 +317,7 @@ def create_assignment(body: AssignmentIn, db: Session = Depends(get_db), me=Depe
     log(db, me, "assignment.create", "assignment", a.id, klass=class_name(c), book_id=a.book_id, chapter=a.chapter,
         kind=a.kind, due_on=a.due_on.isoformat())
     db.commit()
-    return assignment_out(db, a, c, _students(db, c.id))
+    return {**assignment_out(db, a, c, _students(db, c.id)), "warning": warning}
 
 
 @router.get("/assignments/{aid}")

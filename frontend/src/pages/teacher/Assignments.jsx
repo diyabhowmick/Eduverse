@@ -24,14 +24,17 @@ function NewAssignment({ classes, onClose, onSaved }) {
     return () => { live = false }
   }, [v.book_id, setV])
   const pickClass = e => { const c = classes.find(x => String(x.id) === e.target.value); setV(x => ({ ...x, class_id: e.target.value, book_id: c?.books[0]?.id ?? '' })) }
+  // what the server says about setting this chapter's test (teacher.test_check): no approved questions blocks it, too few warns
+  const ch = chapters?.find(c => String(c.number) === String(v.chapter))
+  const testErr = v.kind === 'test' ? ch?.test_error : '', testWarn = v.kind === 'test' ? ch?.test_warning : ''
   async function save() {
     if (!v.class_id || !v.book_id || !v.chapter || !v.due_on) return setErr('Choose a class, a book, a chapter and a due date')
     try {
-      await api('/api/teacher/assignments', { method: 'POST', body: { ...v, class_id: +v.class_id, book_id: +v.book_id, chapter: +v.chapter } })
-      onSaved()
+      const r = await api('/api/teacher/assignments', { method: 'POST', body: { ...v, class_id: +v.class_id, book_id: +v.book_id, chapter: +v.chapter } })
+      onSaved(r.warning)
     } catch (e) { setErr(e.message) }
   }
-  return <Modal title="New assignment" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={save}>Set assignment</button></>}>
+  return <Modal title="New assignment" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={save} disabled={!!testErr}>Set assignment</button></>}>
     {err && <div className="err">{err}</div>}
     <div className="grid2">
       <Field label="Class"><select className="input" value={v.class_id} onChange={pickClass}>{classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
@@ -39,7 +42,7 @@ function NewAssignment({ classes, onClose, onSaved }) {
         {books.length ? books.map(b => <option key={b.id} value={b.id}>{b.title}</option>) : <option value="">No book assigned to this class</option>}</select></Field>
     </div>
     <div className="grid2">
-      <Field label="Chapter"><select className="input" {...bind('chapter')} disabled={!chapters?.length}>
+      <Field label="Chapter" hint={testErr ? <span style={{ color: 'var(--red)' }}>{testErr}</span> : testWarn ? <span style={{ color: 'var(--warn-ink)' }}>{testWarn}</span> : null}><select className="input" {...bind('chapter')} disabled={!chapters?.length}>
         {!v.book_id ? <option value="">Choose a book first</option> : !chapters ? <option value="">Loading chapters</option>
           : chapters.length ? chapters.map(c => <option key={c.number} value={c.number}>{c.title ? `${c.number} — ${c.title}` : `Chapter ${c.number}`}</option>)
           : <option value="">This book has no chapters yet</option>}</select></Field>
@@ -65,6 +68,7 @@ function AssignmentDetail({ id, onClose, onDeleted }) {
     {a && <>
       <p style={{ margin: '0 0 2px', fontSize: 16 }}><b>{chap(a)}</b></p>
       <p className="muted" style={{ margin: '0 0 4px' }}>{where(a)}</p>
+      {!a.available && <div className="err" style={{ margin: '8px 0' }}>{a.book_title} is not available to students right now, so they cannot see this assignment and nobody can do it.</div>}
       <p className="muted" style={{ margin: '0 0 14px', color: a.overdue ? 'var(--red)' : undefined }}>
         Due {day(a.due_on)}{a.overdue ? ' · overdue' : ''} · {a.done_count} of {a.total_count} done{a.note ? ` · “${a.note}”` : ''}</p>
       <table className="t">
@@ -101,7 +105,8 @@ export default function Assignments() {
           <thead><tr><th>Class</th><th>Book and chapter</th><th>Type</th><th>Due</th><th className="num">Done</th><th /></tr></thead>
           <tbody>{data.map(a => <tr key={a.id} onClick={() => setOpen(a.id)} style={{ cursor: 'pointer' }}>
             <td><b>{a.class_name}</b></td>
-            <td><b>{chap(a)}</b><div className="muted">{where(a)}</div>{a.note && <div className="muted">“{a.note}”</div>}</td>
+            <td><b>{chap(a)}</b><div className="muted">{where(a)}</div>{a.note && <div className="muted">“{a.note}”</div>}
+              {!a.available && <div style={{ marginTop: 4 }}><Tag s="warn">Unavailable</Tag> <span className="muted">Book not available to students: they cannot see this</span></div>}</td>
             <td><Tag s={a.kind === 'test' ? 'info' : ''}>{a.kind === 'test' ? 'Test' : 'Read'}</Tag></td>
             <td style={a.overdue ? { color: 'var(--red)', fontWeight: 700 } : undefined}>{day(a.due_on)}{a.overdue && <> <Tag s="bad">Overdue</Tag></>}</td>
             <td className="num">{a.done_count} of {a.total_count} done</td>
@@ -110,7 +115,7 @@ export default function Assignments() {
         </table>
         {!data.length && <div className="empty">{mine.length ? 'No assignments yet. Set one with New assignment.' : 'You have no classes yet. Your school admin links you to your classes.'}</div>}
       </div>
-      {adding && <NewAssignment classes={mine} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); toast('Assignment set'); reload() }} />}
+      {adding && <NewAssignment classes={mine} onClose={() => setAdding(false)} onSaved={warning => { setAdding(false); toast(warning ? `Assignment set. ${warning}` : 'Assignment set'); reload() }} />}
       {open && <AssignmentDetail id={open} onClose={() => { setOpen(null); reload() }} onDeleted={() => { setOpen(null); toast('Assignment deleted'); reload() }} />}
     </Page>
   )

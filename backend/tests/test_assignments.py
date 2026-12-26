@@ -20,7 +20,7 @@ from sqlalchemy.pool import StaticPool                     # noqa: E402
 from app import content as C                               # noqa: E402
 from app.db import get_db                                  # noqa: E402
 from app.main import app                                   # noqa: E402
-from app.models import (Assignment, Base, Book, ChapterAttempt, ClassBook, ClassRoom, School, StudentProgress,   # noqa: E402
+from app.models import (Assignment, Base, Book, ChapterAttempt, ChapterQuestion, ClassBook, ClassRoom, School, StudentProgress,   # noqa: E402
                         User, now)
 from app.security import current_user                      # noqa: E402
 
@@ -30,7 +30,11 @@ CHAPTERS = [
                                                  {"id": "1.1", "number": "1.1", "title": "What is a cell"},
                                                  {"id": "1.2", "number": "1.2", "title": "Parts of a cell"}]},
     {"number": 2, "title": "Tissues", "sections": [{"id": "2.1", "number": "2.1", "title": "Plant tissues"}]},
+    {"number": 3, "title": "Cell division", "sections": [{"id": "3.1", "number": "3.1", "title": "Mitosis"}]},
 ]
+# Approved test questions: chapter 2 has enough for the reader to offer its chapter test, chapter 1 has a few (drafts do
+# not count), chapter 3 none.
+QUESTIONS = {1: (3, 2), 2: (6, 0), 3: (0, 1)}    # chapter: (approved, draft)
 
 
 class World:
@@ -56,6 +60,9 @@ class World:
         # in the class but not a student, and a student in another class: neither counts
         db.add(User(email="helper@x", name="Helper", password_hash="-", role="teacher", class_id=self.klass.id))
         db.add(User(email="dev@x", name="Dev", password_hash="-", role="student", class_id=self.theirs.id))
+        for ch, (ok, draft) in QUESTIONS.items():
+            db.add_all([ChapterQuestion(book_id=self.book.id, chapter=ch, text=f"Q{i}", status="approved" if i < ok else "draft")
+                        for i in range(ok + draft)])
         db.commit()
         self._load_ro = C.load_ro
         C.load_ro = lambda book, key=None: {"chapters": CHAPTERS}
@@ -170,7 +177,8 @@ def test_students_only_teachers_only(w):
 @world
 def test_chapters_of_a_book_in_one_of_her_classes(w):
     r = w.http.get(f"/api/teacher/books/{w.book.id}/chapters"); assert r.status_code == 200, r.text
-    assert r.json() == [{"number": 1, "title": "Cells"}, {"number": 2, "title": "Tissues"}]
+    assert [(c["number"], c["title"], c["questions"], bool(c["test_error"]), bool(c["test_warning"])) for c in r.json()] == [
+        (1, "Cells", 3, False, True), (2, "Tissues", 6, False, False), (3, "Cell division", 0, True, False)]
     assert w.http.get(f"/api/teacher/books/{w.unassigned.id}/chapters").status_code == 404   # not in any of her classes
     assert w.http.get("/api/teacher/books/99999/chapters").status_code == 404
     only_theirs = Book(title="History 8", subject="History", board="TN", grade="8", status="live", content_key="k-h")
@@ -207,6 +215,27 @@ def test_a_student_with_no_class_has_nothing_to_do(w):
     loner = User(email="l@x", name="Lone", password_hash="-", role="student"); w.db.add(loner); w.db.commit()
     w.me = loner
     assert w.http.get("/api/student/assignments").json() == []
+
+
+@world
+def test_a_chapter_test_needs_approved_questions(w):
+    r = w.create(kind="test", chapter=3)                                   # none approved: an empty test
+    assert r.status_code == 400 and "not been approved" in r.json()["detail"], r.text
+    assert w.create(kind="read", chapter=3).status_code == 200             # reading it is fine
+    r = w.create(kind="test", chapter=1); assert r.status_code == 200, r.text   # 3 approved: allowed, with a warning
+    assert "Only 3 approved questions" in r.json()["warning"] and "from 6" in r.json()["warning"], r.json()
+    r = w.create(kind="test", chapter=2); assert r.status_code == 200 and r.json()["warning"] == ""
+    assert w.create(kind="read", chapter=1).json()["warning"] == ""        # reading never warns
+    assert w.db.query(Assignment).count() == 4
+
+
+@world
+def test_an_assignment_on_a_book_students_cannot_open_is_marked_unavailable(w):
+    a = w.create().json()
+    assert a["available"] is True
+    w.book.status = "retired"; w.db.commit()
+    assert w.http.get("/api/teacher/assignments").json()[0]["available"] is False
+    assert w.detail(a["id"])["available"] is False
 
 
 if __name__ == "__main__":
