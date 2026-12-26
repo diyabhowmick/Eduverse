@@ -850,3 +850,23 @@ def count_explanation(db, me, book_id=None, tokens=0):
         ev = db.query(UsageEvent).filter(UsageEvent.day == today, UsageEvent.school_id == me.school_id, UsageEvent.book_id == book_id).first()
         if ev:
             ev.explanations += 1; ev.llm_tokens += tokens
+
+
+@router.get("/assignments")
+def my_assignments(db: Session = Depends(get_db), me=Depends(student)):
+    """What this student's teacher has set for their class and they have not done yet, soonest due first: Home's To do.
+    Done is worked out by the teacher's own helper (teacher.assignment_done), so both sides always agree. A book that is
+    not being served right now is left out: its row would lead nowhere."""
+    from ..models import Assignment
+    from .teacher import assignment_done, _chapter
+    if not me.class_id:
+        return []
+    out = []
+    for a in db.query(Assignment).filter(Assignment.class_id == me.class_id).order_by(Assignment.due_on, Assignment.id):
+        b = db.get(Book, a.book_id)
+        if not b or not C.serving(b) or me.id in assignment_done(db, a, [me]):
+            continue
+        out.append({"id": a.id, "book_id": b.id, "book_title": b.title, "chapter": a.chapter,
+                    "chapter_title": (_chapter(b, a.chapter) or {}).get("title", ""), "kind": a.kind,
+                    "due_on": a.due_on.isoformat(), "note": a.note, "overdue": a.due_on < date.today()})
+    return out

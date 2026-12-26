@@ -233,6 +233,25 @@ def assignment_out(db: Session, a: Assignment, c: ClassRoom, students: list[User
     }
 
 
+
+@router.get("/books/{bid}/chapters")
+def book_chapters(bid: int, db: Session = Depends(get_db), me=Depends(teacher)):
+    """A book's chapters, number and title, for the assignment form. Only a book assigned to one of this teacher's
+    classes; 404 otherwise."""
+    mine = [c.id for c in my_classes(db, me)]
+    b = db.get(Book, bid)
+    if not b or not mine or not db.query(ClassBook).filter(ClassBook.book_id == bid, ClassBook.class_id.in_(mine)).first():
+        raise HTTPException(404, "That book is not assigned to any of your classes")
+    if not C.reader_key(b):
+        return []
+    try:
+        data = C.load_ro(b, C.reader_key(b))
+    except C.ContentMissing:
+        return []
+    return [{"number": ch["number"], "title": ch.get("title", "")} for ch in data.get("chapters", [])
+            if isinstance(ch.get("number"), int)]
+
+
 @router.get("/assignments")
 def assignments(db: Session = Depends(get_db), me=Depends(teacher)):
     mine = {c.id: c for c in my_classes(db, me)}

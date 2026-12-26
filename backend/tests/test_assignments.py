@@ -167,6 +167,48 @@ def test_students_only_teachers_only(w):
     assert w.http.get("/api/teacher/assignments").status_code in (401, 403)
 
 
+@world
+def test_chapters_of_a_book_in_one_of_her_classes(w):
+    r = w.http.get(f"/api/teacher/books/{w.book.id}/chapters"); assert r.status_code == 200, r.text
+    assert r.json() == [{"number": 1, "title": "Cells"}, {"number": 2, "title": "Tissues"}]
+    assert w.http.get(f"/api/teacher/books/{w.unassigned.id}/chapters").status_code == 404   # not in any of her classes
+    assert w.http.get("/api/teacher/books/99999/chapters").status_code == 404
+    only_theirs = Book(title="History 8", subject="History", board="TN", grade="8", status="live", content_key="k-h")
+    w.db.add(only_theirs); w.db.flush(); w.db.add(ClassBook(class_id=w.theirs.id, book_id=only_theirs.id)); w.db.commit()
+    assert w.http.get(f"/api/teacher/books/{only_theirs.id}/chapters").status_code == 404     # another teacher's class's book
+
+
+@world
+def test_the_student_sees_what_is_set_for_their_class_and_not_done(w):
+    read1 = w.create(chapter=1, due_on=(date.today() + timedelta(days=5)).isoformat(), note="Before Friday").json()
+    test2 = w.create(chapter=2, kind="test", due_on=(date.today() - timedelta(days=1)).isoformat()).json()
+    read2 = w.create(chapter=2, due_on=(date.today() + timedelta(days=2)).isoformat()).json()
+    w.db.add(Assignment(class_id=w.theirs.id, book_id=w.book.id, chapter=1, kind="read", due_on=date.today(), created_by=w.other.id))
+    asha = w.kids["Asha"]
+    w.db.add(StudentProgress(user_id=asha.id, book_id=w.book.id, sections=["2.1"], last_read=now()))   # chapter 2 read
+    w.db.commit()
+    w.me = asha
+    r = w.http.get("/api/student/assignments"); assert r.status_code == 200, r.text
+    rows = r.json()
+    assert [x["id"] for x in rows] == [test2["id"], read1["id"]], rows                   # read2 done; soonest due first
+    assert rows[0] == {"id": test2["id"], "book_id": w.book.id, "book_title": "Science 8", "chapter": 2, "chapter_title": "Tissues",
+                       "kind": "test", "due_on": test2["due_on"], "note": "", "overdue": True}
+    assert (rows[1]["note"], rows[1]["overdue"]) == ("Before Friday", False)
+    w.db.add(ChapterAttempt(user_id=asha.id, book_id=w.book.id, chapter=2, level="chapter", score=4, total=10, finished_at=now()))
+    w.db.commit()
+    assert [x["id"] for x in w.http.get("/api/student/assignments").json()] == [read1["id"]]
+    w.book.status = "retired"; w.db.commit()                                              # a book not being served: nothing to open
+    assert w.http.get("/api/student/assignments").json() == []
+
+
+@world
+def test_a_student_with_no_class_has_nothing_to_do(w):
+    w.create()
+    loner = User(email="l@x", name="Lone", password_hash="-", role="student"); w.db.add(loner); w.db.commit()
+    w.me = loner
+    assert w.http.get("/api/student/assignments").json() == []
+
+
 if __name__ == "__main__":
     tests = [v for k, v in dict(globals()).items() if k.startswith("test_")]
     for t in tests:

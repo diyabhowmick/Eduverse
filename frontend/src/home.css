@@ -27,6 +27,19 @@
 .hm a.hm-card,.hm button.hm-card{text-decoration:none;font:inherit;text-align:left;cursor:pointer}
 .hm a:focus-visible,.hm button:focus-visible{outline:2px solid var(--ev-link);outline-offset:2px}
 
+/* ---------- To do: what the teacher set, a row each, above everything else on the page ---------- */
+.hm-todo-rows{list-style:none;margin:10px 0 0;padding:0}
+.hm-todo-rows li + li{border-top:1px solid var(--ev-hairline)}
+.hm-todo-row{display:flex;align-items:center;gap:12px;padding:10px 6px;border-radius:12px;color:var(--ev-text);text-decoration:none}
+.hm-todo-row:hover{background:var(--ev-card-pink)}
+.hm-todo-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.hm-todo-t b{font-size:13.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hm-todo-due{flex:none;font-size:12.5px;font-weight:600;color:var(--ev-text-muted);white-space:nowrap}
+.hm-todo-row.late .hm-todo-due{color:var(--ev-link);font-weight:700}   /* overdue: red, as on the teacher's list */
+/* the teacher's note, under its row, lined up with the row's text (6px padding + the 8px dot + the 12px gap) */
+.hm-todo-note{margin:-6px 0 10px 26px;font-size:12.5px;line-height:1.45;color:var(--ev-text-muted)}
+@media (max-width:720px){.hm-todo-row{flex-wrap:wrap}.hm-todo-due{order:3;flex-basis:100%;padding-left:20px}.hm-todo-row .hm-chev{display:none}}
+
 /* ---------- stat row: three small cards, left-aligned ---------- */
 .hm-stats{display:flex;flex-wrap:wrap;gap:12px}
 .hm-stat{display:flex;align-items:center;gap:12px;min-width:172px;padding:12px 30px 12px 18px}

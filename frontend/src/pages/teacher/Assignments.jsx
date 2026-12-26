@@ -1,16 +1,28 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../../api'
 import { useLoad, Page, Modal, Field, Tag, Icon, Confirm, useToast, useForm } from '../../ui'
 
 // "2026-12-30" -> "30 Dec 2026", read as a local date (new Date("2026-12-30") would be midnight UTC)
 const day = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) }
 const inDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
-const what = a => `${a.book_title} · Chapter ${a.chapter}${a.chapter_title ? ': ' + a.chapter_title : ''}`
+// The chapter as a teacher knows it, "5 — Laws of Motion" (just "Chapter 5" if the book has no title for it), and where it is
+const chap = a => a.chapter_title ? `${a.chapter} — ${a.chapter_title}` : `Chapter ${a.chapter}`
+const where = a => `${a.book_title} · Chapter ${a.chapter}`
 
 function NewAssignment({ classes, onClose, onSaved }) {
   const [v, setV, bind] = useForm({ class_id: classes[0]?.id ?? '', book_id: classes[0]?.books[0]?.id ?? '', chapter: '', kind: 'read', due_on: inDays(7), note: '' })
   const [err, setErr] = useState('')
   const books = classes.find(c => String(c.id) === String(v.class_id))?.books || []
+  // the chosen book's chapters, for the dropdown; the first one is picked when the book changes
+  const [chapters, setChapters] = useState(null)
+  useEffect(() => {
+    let live = true
+    setChapters(null); setV(x => ({ ...x, chapter: '' }))
+    if (!v.book_id) return
+    api(`/api/teacher/books/${v.book_id}/chapters`).then(r => { if (live) { setChapters(r); setV(x => ({ ...x, chapter: r[0]?.number ?? '' })) } })
+      .catch(e => { if (live) { setChapters([]); setErr(e.message) } })
+    return () => { live = false }
+  }, [v.book_id, setV])
   const pickClass = e => { const c = classes.find(x => String(x.id) === e.target.value); setV(x => ({ ...x, class_id: e.target.value, book_id: c?.books[0]?.id ?? '' })) }
   async function save() {
     if (!v.class_id || !v.book_id || !v.chapter || !v.due_on) return setErr('Choose a class, a book, a chapter and a due date')
@@ -27,7 +39,10 @@ function NewAssignment({ classes, onClose, onSaved }) {
         {books.length ? books.map(b => <option key={b.id} value={b.id}>{b.title}</option>) : <option value="">No book assigned to this class</option>}</select></Field>
     </div>
     <div className="grid2">
-      <Field label="Chapter" hint="The chapter number in the book"><input className="input" type="number" min="1" placeholder="3" {...bind('chapter')} /></Field>
+      <Field label="Chapter"><select className="input" {...bind('chapter')} disabled={!chapters?.length}>
+        {!v.book_id ? <option value="">Choose a book first</option> : !chapters ? <option value="">Loading chapters</option>
+          : chapters.length ? chapters.map(c => <option key={c.number} value={c.number}>{c.title ? `${c.number} — ${c.title}` : `Chapter ${c.number}`}</option>)
+          : <option value="">This book has no chapters yet</option>}</select></Field>
       <Field label="What to do"><select className="input" {...bind('kind')}><option value="read">Read the chapter</option><option value="test">Take the chapter test</option></select></Field>
     </div>
     <Field label="Due"><input className="input" type="date" {...bind('due_on')} /></Field>
@@ -48,7 +63,8 @@ function AssignmentDetail({ id, onClose, onDeleted }) {
     {error && <div className="err">{error}</div>}
     {!a && !error && <div className="empty">Loading</div>}
     {a && <>
-      <p style={{ margin: '0 0 4px' }}><b>{what(a)}</b></p>
+      <p style={{ margin: '0 0 2px', fontSize: 16 }}><b>{chap(a)}</b></p>
+      <p className="muted" style={{ margin: '0 0 4px' }}>{where(a)}</p>
       <p className="muted" style={{ margin: '0 0 14px', color: a.overdue ? 'var(--red)' : undefined }}>
         Due {day(a.due_on)}{a.overdue ? ' · overdue' : ''} · {a.done_count} of {a.total_count} done{a.note ? ` · “${a.note}”` : ''}</p>
       <table className="t">
@@ -85,7 +101,7 @@ export default function Assignments() {
           <thead><tr><th>Class</th><th>Book and chapter</th><th>Type</th><th>Due</th><th className="num">Done</th><th /></tr></thead>
           <tbody>{data.map(a => <tr key={a.id} onClick={() => setOpen(a.id)} style={{ cursor: 'pointer' }}>
             <td><b>{a.class_name}</b></td>
-            <td>{what(a)}{a.note && <div className="muted">{a.note}</div>}</td>
+            <td><b>{chap(a)}</b><div className="muted">{where(a)}</div>{a.note && <div className="muted">“{a.note}”</div>}</td>
             <td><Tag s={a.kind === 'test' ? 'info' : ''}>{a.kind === 'test' ? 'Test' : 'Read'}</Tag></td>
             <td style={a.overdue ? { color: 'var(--red)', fontWeight: 700 } : undefined}>{day(a.due_on)}{a.overdue && <> <Tag s="bad">Overdue</Tag></>}</td>
             <td className="num">{a.done_count} of {a.total_count} done</td>

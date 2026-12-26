@@ -66,6 +66,35 @@ function Hero({ b, at }) {
     meta={[book, unit != null && `Unit ${unit}`, ago(b.last_read) || 'Pick up where you stopped']} pct={pct} button="Continue" />
 }
 
+/* To do: what the teacher has set for the class and this student has not done yet (/api/student/assignments, soonest
+   due first). A row says what it is, the book and chapter and when it is due, red once the date has passed, as on the
+   teacher's list; the teacher's note sits under it. Tapping opens the chapter, or starts its chapter test (the level that
+   counts it done). Nothing set: no card at all. */
+const dueLine = iso => {
+  const n = daysTo(iso), on = new Date(iso + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+  return n < 0 ? `Overdue · was due ${on}` : n === 0 ? 'Due today' : n === 1 ? 'Due tomorrow' : n < 7 ? `Due in ${n} days` : `Due ${on}`
+}
+function ToDo({ items }) {
+  if (!items?.length) return null
+  return <section className="ev-card hm-card hm-todo" aria-label="To do">
+    <div className="hm-head"><Sq n="check" /><div className="hm-ht"><b>To Do</b><span className="hm-muted">Set by your teacher · {items.length}</span></div></div>
+    <ul className="hm-todo-rows">{items.map(a => {
+      const title = a.chapter_title || `Chapter ${a.chapter}`
+      const to = a.kind === 'test' ? `/student/test/${a.book_id}/${a.chapter}?level=chapter` : `/student/read/${a.book_id}?ch=${a.chapter}`
+      return <li key={a.id}>
+        <Link className={'hm-todo-row' + (a.overdue ? ' late' : '')} to={to}>
+          <i className={'hm-dot' + (a.overdue ? ' red' : '')} />
+          <span className="hm-todo-t"><b>{a.kind === 'test' ? `Chapter test: ${title}` : `Read ${title}`}</b>
+            <span className="hm-muted">{a.book_title} · Chapter {a.chapter}</span></span>
+          <span className="hm-todo-due">{dueLine(a.due_on)}</span>
+          <span className="hm-chev"><Glyph n="chevron" s={16} /></span>
+        </Link>
+        {a.note && <p className="hm-todo-note">“{a.note}”</p>}
+      </li>
+    })}</ul>
+  </section>
+}
+
 // When a test left running on this device was started: "Started 12 minutes ago", "Started yesterday".
 const startedAgo = t => { if (!t) return ''; const m = Math.floor((Date.now() - t) / 60000)
   if (m < 1) return 'Started just now'; if (m < 60) return `Started ${plural(m, 'minute')} ago`
@@ -311,6 +340,7 @@ function DemoStart() {
 
 export default function Home() {
   const { data: d, reload } = useLoad('/api/student/home'); const toast = useToast()
+  const todo = useLoad('/api/student/assignments')
   const [goalOpen, setGoalOpen] = useState(false)
   // the goal card fills once, the first time Home is opened on the day the goal is passed
   const day = new Date().toDateString(), [filled] = useState(() => localStorage.getItem('ev_goal_fill'))
@@ -344,6 +374,8 @@ export default function Home() {
       </div>
       {d.nudge && <div className="note hm-note" role="status"><b>{d.nudge.from}</b> is checking in on your reading. Pick up where you left off today{c ? <> with <Link to={`/student/read/${c.id}`}>{c.title}</Link></> : ''}.</div>}
       {d.rules.exam_mode && <div className="note hm-note" style={{ borderLeft: '3px solid var(--red)' }}><b>{d.rules.exam_mode}</b> is on for your class. Explanations are short and exam focused until it ends.</div>}
+
+      <ToDo items={todo.data} />
 
       {/* the day in three numbers, three small cards side by side */}
       <div className="hm-stats">
