@@ -172,12 +172,14 @@ def join_figures(page, out_dir: str, cfg, ledger) -> int:
             if f is not keep:
                 removed.add(f.id)
                 ledger.drop(f.id, page.page, "joined_into_figure", f"piece of figure {keep.id}", list(f.bbox_pt))
+                ledger.emitted -= 1        # it was emitted as a figure of its own: now it is counted once, as dropped
                 for b in page.blocks:      # a description box or note bound to a removed piece now belongs to the whole
                     if b.caption_of == f.id:
                         b.caption_of = keep.id
         for t in labels:
             removed.add(t.id)
             ledger.drop(t.id, page.page, "joined_into_figure", f"label \"{(t.text or '').strip()}\" kept in figure {keep.id}", list(t.bbox_pt))
+            ledger.emitted -= 1            # emitted as text, now part of the picture: counted once, as dropped
         keep.bbox_pt = box
         keep.flags.append("figure_joined" if len(members) > 1 else "figure_labels_absorbed")
         if outside:
@@ -317,6 +319,7 @@ def join_across_pages(book, out_dir: str, cfg, ledger) -> int:
                 if a.redraw_ref:                       # a redraw of half a picture is wrong now
                     a.redraw_ref = None
                 ledger.drop(b.id, q.page, "joined_into_figure", f"rest of figure {a.id}, continued from page {p.page}", list(B))
+                ledger.emitted -= 1                    # emitted on its own page: counted once, as dropped
                 for c in q.blocks:                     # b's caption or description now belongs to the whole picture
                     if c.caption_of == b.id:
                         c.caption_of = a.id

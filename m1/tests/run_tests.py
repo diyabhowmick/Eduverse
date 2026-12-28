@@ -2425,6 +2425,7 @@ def test_figures_cut_by_the_page():
             return bk
 
         bk = book_of(bottom); led = Ledger()
+        led.detect(5); led.emit(5)            # the five blocks, each extracted and emitted before the join
         n = join_across_pages(bk, d, cfg, led)
         p1, p2 = bk.pages
         fa = next(b for b in p1.blocks if b.id == "fa")
@@ -2433,6 +2434,9 @@ def test_figures_cut_by_the_page():
         check("the caption follows the joined picture", next(b for b in p2.blocks if b.id == "c1").caption_of == "fa")
         check("the join is in the ledger and flagged", "figure_joined_across_pages" in fa.flags
               and any(e.get("reason") == "joined_into_figure" for e in led.entries))
+        # the joined half was emitted once already: dropping it must not count it twice (off by one per join)
+        check("the ledger still balances after a join", led.balanced() and led.emitted == 4,
+              f"imbalance {led.imbalance()}, emitted {led.emitted}")
 
         bk = book_of(other)
         check("a different picture on the next page stays apart", join_across_pages(bk, d, cfg, Ledger()) == 0)
