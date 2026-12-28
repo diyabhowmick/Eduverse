@@ -107,6 +107,15 @@ class Config:
     narrow_box_frac: float = 0.30     # narrower than this and lines always join
     # a short line repeated in the same band on many pages is a running head
     drop_repeating_furniture: bool = True
+    # Never furniture, however many pages it repeats on: the book's own structural labels. A block that is only one of
+    # these with its number and punctuation ("Example 1.2", "Solution:", "Fig. 3.1") is content. Extend per book.
+    # a grid too sparse to be a table is drawn as a figure when at least this many vector paths are inside it
+    sparse_grid_min_paths: int = 3
+    sparse_grid_label_gap_pt: float = 24.0   # short labels this close to the drawing belong to it (tick numbers)
+    furniture_keep_labels: tuple = (
+        "Solution", "Example", "Exercise", "Try these", "Try this", "Think", "Note",
+        "Do you know", "Activity", "Answer", "Fig.",
+    )
     # stitch a sentence back together when the layout split it across blocks
     join_fragments: bool = True
     merge_lone_bullets: bool = True   # a bullet mark joins the text beside it

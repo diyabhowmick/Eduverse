@@ -1019,6 +1019,117 @@ def test_repeating_furniture():
 
 
 @group
+def test_furniture_spares_maths_and_labels():
+    """The Class 7 Maths run dropped "=" 136 times, "100" 58 times and "Solution" 50 times as running heads, each
+    "on 47 pages": narrow blocks inside the text column, repeated, which is what a maths book is made of. They are
+    content however often they repeat; the real furniture beside them still goes."""
+    from eduverse_book2docx.structure import find_repeating_furniture, drop_furniture, is_furniture
+    from eduverse_book2docx.schema import Book as B
+
+    book = B(book_id="m", source_file="m.pdf")
+    for i in range(1, 21):
+        pg = Page(page=i, width_pt=595, height_pt=842)
+        pg.blocks = [
+            Block(id=f"h{i}", page=i, type="paragraph", bbox_pt=[56, 30, 260, 42], text="7th Standard Mathematics"),
+            Block(id=f"c{i}", page=i, type="paragraph", bbox_pt=[56, 800, 300, 812], text="CHAPTER 1 | NUMBER SYSTEM"),
+            Block(id=f"u{i}", page=i, type="paragraph", bbox_pt=[400, 815, 520, 826], text="www.kalvinews.com"),
+            Block(id=f"t{i}", page=i, type="paragraph", bbox_pt=[56, 828, 200, 838], text=f"5/3/2019 3:{i:02d}:44"),
+            Block(id=f"b{i}", page=i, type="paragraph", bbox_pt=[56, 200, 500, 300],
+                  text=f"Find the value of the expression on page {i} and write it in its simplest form."),
+            # narrow, inside the text column, in the middle of the page, on every page
+            Block(id=f"e{i}", page=i, type="paragraph", bbox_pt=[300, 400, 308, 412], text="="),
+            Block(id=f"n{i}", page=i, type="paragraph", bbox_pt=[250, 450, 270, 462], text="100"),
+            Block(id=f"s{i}", page=i, type="paragraph", bbox_pt=[56, 350, 110, 362], text="Solution"),
+            # an operator in the top band is still mathematics: the guard is checked first
+            Block(id=f"x{i}", page=i, type="paragraph", bbox_pt=[300, 60, 308, 72], text="\u00d7"),
+        ]
+        book.pages.append(pg)
+
+    reps = find_repeating_furniture(book, Config())
+    check("'=' mid-page is never furniture", not any(k in ("=", "@=") or k.startswith("@=|") for k in reps), str(reps))
+    check("'100' mid-page is never furniture", "#" not in reps and not any(k.startswith("@#|") for k in reps), str(reps))
+    check("'Solution' is never furniture", not any("solution" in k for k in reps), str(reps))
+    check("the running head still repeats", "#th standard mathematics" in reps, str(reps))
+
+    led = Ledger()
+    led.emit(9 * 20)
+    removed = drop_furniture(book, led, Config())
+    left = [b.text for p in book.pages for b in p.blocks]
+    check("every '=' kept, on all 20 pages", left.count("=") == 20, str(left.count("=")))
+    check("every '100' kept", left.count("100") == 20, str(left.count("100")))
+    check("every 'Solution' kept", left.count("Solution") == 20, str(left.count("Solution")))
+    check("an operator in the top band kept", left.count("\u00d7") == 20, str(left.count("\u00d7")))
+    check("running head, chapter footer, web address and timestamp still dropped",
+          not any(t in ("7th Standard Mathematics", "CHAPTER 1 | NUMBER SYSTEM", "www.kalvinews.com") or t.startswith("5/3/2019")
+                  for t in left), str(sorted(set(left))))
+    check("exactly the furniture went", removed == 4 * 20, str(removed))
+
+    page = book.pages[0]
+    cfg = Config()
+    check("is_furniture keeps an operator in the band",
+          is_furniture("=", Block(id="q", page=1, type="paragraph", bbox_pt=[300, 20, 308, 30], text="="), page, cfg) is None)
+    check("is_furniture keeps a label in the band",
+          is_furniture("Example 1.2", Block(id="q", page=1, type="paragraph", bbox_pt=[56, 20, 140, 30], text="Example 1.2"), page, cfg) is None)
+    check("is_furniture still drops a running head",
+          is_furniture("7th Standard Mathematics", Block(id="q", page=1, type="paragraph", bbox_pt=[56, 20, 260, 30],
+                                                         text="7th Standard Mathematics"), page, cfg) == "furniture_header")
+    cfg.furniture_keep_labels = cfg.furniture_keep_labels + ("Recall",)
+    check("the label list extends per book",
+          is_furniture("Recall", Block(id="q", page=1, type="paragraph", bbox_pt=[56, 20, 100, 30], text="Recall"), page, cfg) is None)
+
+
+@group
+def test_code_fences_stripped():
+    from eduverse_book2docx.ocr import strip_code_fences
+    md = "```markdown\n# Decimals\nA number line shows tenths.\n```"
+    got = [(m.kind, m.text) for m in parse_markdown(md)]
+    check("fences gone, the text kept", got == [("heading", "Decimals"), ("paragraph", "A number line shows tenths.")], str(got))
+    check("no fence survives as text", not any("```" in t for _, t in got))
+    tbl = [m for m in parse_markdown("```\n| a | b |\n|---|---|\n| 1 | 2 |\n```") if m.kind == "table"]
+    check("a fenced table still parses", tbl and tbl[0].rows_data == [["a", "b"], ["1", "2"]], str([m.kind for m in tbl]))
+    check("a glued fence goes", strip_code_fences("```markdown# Title") == "# Title" and strip_code_fences("end```") == "end")
+    check("a word after a fence is not taken for a language", strip_code_fences("```Example 1") == "Example 1")
+
+
+@group
+def test_sparse_grid_becomes_a_figure():
+    """A number line the table finder called "too sparse to be a table" was dropped as unsupported: one of the missing
+    figures. It is a drawing, so it goes to the figure path; the paragraphs around it stay text."""
+    import fitz
+    cfg = Config()
+    cfg.offline = True
+    with tempfile.TemporaryDirectory() as d:
+        pdf = os.path.join(d, "nl.pdf")
+        doc = fitz.open()
+        for n in range(1, 5):
+            pg = doc.new_page(width=595, height=842)
+            pg.insert_textbox(fitz.Rect(56, 80, 520, 200), "Mark the decimals on the number line below. Each step "
+                              "between two whole numbers is one, and the marks show tenths. " * 2, fontsize=11)
+            if n == 2:
+                pg.draw_line((100, 400), (500, 400), width=1.2)
+                for i in range(11):
+                    pg.draw_line((100 + 40 * i, 394), (100 + 40 * i, 406), width=1)
+                    pg.insert_text((97 + 40 * i, 420), str(i), fontsize=10)
+            pg.insert_textbox(fitz.Rect(56, 600, 520, 720), "Now write the decimal that each arrow points to, and "
+                              "check your answer with a partner. " * 2, fontsize=11)
+        doc.save(pdf)
+        doc.close()
+        res = run(pdf, os.path.join(d, "out"), cfg)
+        with open(os.path.join(d, "out", "ledger.jsonl"), encoding="utf-8") as fh:
+            drops = [json.loads(l) for l in fh.read().splitlines()[1:]]
+        p2 = res.book.pages[1].blocks
+        check("sparse grid ledger balanced", res.ledger.balanced(), f"imbalance {res.ledger.imbalance()}")
+        check("the number line is a figure", any(b.type == "figure" and b.bbox_pt[1] < 400 < b.bbox_pt[3] for b in p2),
+              str([(b.type, [round(v) for v in b.bbox_pt]) for b in p2]))
+        check("not dropped as too sparse",
+              not any(x.get("page") == 2 and "too sparse" in (x.get("detail") or "") for x in drops),
+              str([x.get("detail") for x in drops if x.get("page") == 2]))
+        check("the paragraphs around it are still text",
+              sum(1 for b in p2 if b.type == "paragraph" and "decimal" in (b.text or "").lower()) >= 2,
+              str([b.text[:30] for b in p2 if b.text]))
+
+
+@group
 def test_svg_from_spec():
     from eduverse_book2docx import svgdraw
     chart = {"kind": "chart", "chart_type": "bar", "title": "Speed of light",

@@ -535,12 +535,12 @@ def read_grid(client, crop, bid: str, page_no: int, bbox,
               cfg: Config) -> Optional[Block]:
     """Send one ruled region to the OCR model and take the markdown table back."""
     from . import figures as figmod
-    from .ocr import parse_markdown
+    from .ocr import parse_markdown, strip_code_fences
     try:
         md = client.ocr_page(figmod.to_png_bytes(crop, cfg.ocr_max_edge_px))
     except Exception:
         return None
-    for ml in parse_markdown(md):
+    for ml in parse_markdown(strip_code_fences(md)):
         if ml.kind == "table" and ml.rows_data:
             return from_markdown(ml.rows_data, bid, page_no, bbox, cfg)
     return None

@@ -67,8 +67,26 @@ def strip_layout_markup(md: str) -> str:
     return "\n".join(l.strip() for l in out.splitlines() if l.strip())
 
 
+# The vision model wraps its answer in a code fence often enough: ``` or ```markdown on a line of its own, or glued to
+# the first or last line. The fence is the model's packaging, never the book's text.
+_FENCE_OPEN_RE = re.compile(
+    r"^\s*(?:```|~~~)(?:(?:markdown|md|text|plaintext|latex|tex|math|html|json)(?=[\s#|*$]|$))?\s*", re.I)
+_FENCE_CLOSE_RE = re.compile(r"\s*(?:```|~~~)\s*$")
+
+
+def strip_code_fences(md: str) -> str:
+    """Remove code fences from model output and keep what was inside them."""
+    out = []
+    for line in (md or "").splitlines():
+        if "```" in line or "~~~" in line:
+            line = _FENCE_CLOSE_RE.sub("", _FENCE_OPEN_RE.sub("", line))
+        out.append(line)
+    return "\n".join(out)
+
+
 def parse_markdown(md: str, cfg=None) -> List[MdLine]:
     out: List[MdLine] = []
+    md = strip_code_fences(md)
     if (cfg is None or getattr(cfg, "strip_ocr_layout_tags", True)) \
             and looks_like_layout_markup(md):
         md = strip_layout_markup(md)

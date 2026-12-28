@@ -102,6 +102,36 @@ class SizeProfile:
 # Classification
 # ---------------------------------------------------------------------------
 
+# What a maths block is made of: numerals (any script, and ½), whitespace, and the operators, ASCII and their unicode
+# forms (minus and dashes, the dot and ratio operators, fraction and division slashes, the full-width forms).
+MATH_CHARS = set(".,=+-×÷/%():") | set("\u2212\u2012\u2013\u2014\u00b7\u22c5\u2219\u2715\u2a2f\u2236\u2044\u2215") \
+    | set("\uff0e\uff0c\uff1d\uff0b\uff0d\uff05\uff08\uff09\uff1a\uff0f")
+_LABEL_RES: Dict[tuple, "re.Pattern"] = {}
+# An InDesign slug's date and time, when it lands in a block of its own ("5/3/2019 3:27:44 PM" without the file name):
+# digits and operators only, but a print mark, not mathematics. A bare ratio such as "3:4" is not this shape.
+TIMESTAMP_RE = re.compile(r"\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\s+\d{1,2}:\d{2}|\b\d{1,2}:\d{2}:\d{2}\b")
+
+
+def _label_re(labels: tuple) -> "re.Pattern":
+    if labels not in _LABEL_RES:
+        alts = "|".join(re.escape(x.rstrip(".")) for x in sorted(labels, key=len, reverse=True))
+        # the label, its number and punctuation, nothing else: "Example 1.2", "Solution:", "Fig. 3.1", "Do you know?"
+        _LABEL_RES[labels] = re.compile(rf"^(?:{alts})\.?[\s\d.:?!()\-\u2013\u2014]*$", re.I)
+    return _LABEL_RES[labels]
+
+
+def never_furniture(text: str, cfg: Config) -> bool:
+    """The guard every furniture-header rule checks first, and nothing overrides: a block that is only numbers and
+    operators is mathematics, and a block that is one of the book's own labels (cfg.furniture_keep_labels) is
+    structure. In a maths book both repeat on most pages, which is exactly what the repeat rule looks for."""
+    t = (text or "").strip()
+    if not t:
+        return False
+    if all(c.isnumeric() or c.isspace() or c in MATH_CHARS for c in t):
+        return not TIMESTAMP_RE.search(t)
+    return bool(_label_re(tuple(cfg.furniture_keep_labels)).match(t))
+
+
 def is_furniture(text: str, block: Block, page: Page, cfg: Config) -> Optional[str]:
     t = (text or "").strip()
     if not t:
@@ -115,6 +145,8 @@ def is_furniture(text: str, block: Block, page: Page, cfg: Config) -> Optional[s
         return "furniture_printmark"
     if URL_RE.match(t) and (top or bottom) and len(t) < 60:
         return "furniture_printmark"
+    if never_furniture(t, cfg):
+        return None
     if (top or bottom) and len(t) < 70 and t.count(" ") <= 8 \
             and not t.endswith((".", ":", "?")):
         return "furniture_header"
@@ -658,27 +690,58 @@ def _furniture_key(text: str) -> str:
     return re.sub(r"\s+", " ", t)
 
 
+def _text_columns(book) -> Dict[int, Tuple[float, float]]:
+    """Each page's body text column (left and right edge), from its prose: blocks long enough to be sentences. A page
+    with no prose takes the median column of the pages on the same side of the spread (left and right pages can be
+    mirrored). A page with neither has no column, and then only the top and bottom bands can hold furniture."""
+    cols: Dict[int, Tuple[float, float]] = {}
+    for page in book.pages:
+        prose = [b for b in page.blocks
+                 if b.type in ("paragraph", "list_item") and len((b.text or "").strip()) >= 25
+                 and (b.text or "").count(" ") >= 3]
+        if prose:
+            cols[page.page] = (min(b.x0 for b in prose), max(b.x1 for b in prose))
+    for parity in (0, 1):
+        have = [v for k, v in cols.items() if k % 2 == parity]
+        if not have:
+            continue
+        mid = (sorted(x0 for x0, _ in have)[len(have) // 2], sorted(x1 for _, x1 in have)[len(have) // 2])
+        for page in book.pages:
+            if page.page % 2 == parity and page.page not in cols:
+                cols[page.page] = mid
+    return cols
+
+
+def _furniture_place(b: Block, page: Page, col: Optional[Tuple[float, float]], band: float = 0.14) -> Tuple[bool, bool]:
+    """(edge, side). edge: in the top or bottom band. side: narrow and wholly outside the body text column, in the side
+    margin, where a side tab sits. A narrow block inside the text column is neither: it is content (an operator, a
+    bare number), however often it repeats."""
+    edge = b.y1 <= page.height_pt * band or b.y0 >= page.height_pt * (1 - band)
+    side = (col is not None and b.width <= page.width_pt * 0.10
+            and (b.x0 >= col[1] or b.x1 <= col[0]))
+    return edge, side
+
+
 def find_repeating_furniture(book, cfg) -> Dict[str, int]:
     """A short line that appears in the same band on many pages is furniture.
 
     This is the only reliable way to catch a running head or a side tab: it is
     not in the margin, it is not styled differently, it is just repeated.
     """
-    band = 0.14
     seen: Dict[str, set] = {}
     pos: Dict[str, set] = {}
+    cols = _text_columns(book)
     for page in book.pages:
-        top = page.height_pt * band
-        bottom = page.height_pt * (1 - band)
         for b in page.blocks:
             if b.type not in ("paragraph", "heading", "list_item", "caption"):
                 continue
             t = (b.text or "").strip()
-            if not t or len(t) > 60:
+            if not t or len(t) > 60 or never_furniture(t, cfg):
                 continue
-            edge = b.y1 <= top or b.y0 >= bottom
-            narrow = b.width <= page.width_pt * 0.10
-            if not (edge or narrow):
+            # Only outside the body text: the top and bottom bands, or a narrow block out in the side margin. Being
+            # narrow is not enough: in a maths book every operator and bare number in the body is narrow and repeats.
+            edge, side = _furniture_place(b, page, cols.get(page.page))
+            if not (edge or side):
                 continue
             seen.setdefault(_furniture_key(t), set()).add(page.page)
             if edge:
@@ -704,24 +767,25 @@ def _position_key(text: str, b: Block) -> str:
 def drop_furniture(book, ledger, cfg) -> int:
     """Remove page numbers and repeating heads. Returns how many went."""
     repeats = find_repeating_furniture(book, cfg)
+    cols = _text_columns(book)
     removed = 0
     for page in book.pages:
-        top = page.height_pt * 0.14
-        bottom = page.height_pt * (1 - 0.14)
         keep = []
         for b in page.blocks:
             t = (b.text or "").strip()
             if b.type in ("paragraph", "heading", "list_item", "caption") and t:
-                edge = b.y1 <= top or b.y0 >= bottom
-                narrow = b.width <= page.width_pt * 0.10
+                edge, side = _furniture_place(b, page, cols.get(page.page))
                 if edge and PAGE_NO_RE.match(t) and len(t) <= 7:
                     ledger.drop(b.id, page.page, "furniture_pageno", t, b.bbox_pt)
                     removed += 1
                     continue
+                if never_furniture(t, cfg):      # checked before any repeat rule, and nothing overrides it
+                    keep.append(b)
+                    continue
                 key = _furniture_key(t)
-                if not ((edge or narrow) and key in repeats) and edge:
+                if edge and key not in repeats:
                     key = _position_key(t, b)
-                if (edge or narrow) and key in repeats:
+                if (edge or side) and key in repeats:
                     ledger.drop(b.id, page.page, "furniture_header",
                                 f"{t[:40]} (on {repeats[key]} pages)",
                                 b.bbox_pt)

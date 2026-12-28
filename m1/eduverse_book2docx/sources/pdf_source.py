@@ -93,12 +93,16 @@ def extract(path: str, out_dir: str, cfg: Config, ledger: Ledger,
         model_raster = raster if (raster is None or _ocr_dpi >= cfg.page_dpi) \
             else _raster(pg, _ocr_dpi)
 
+        # grids too sparse to be tables: decimal grids, number lines, charts. They are drawings, so the table paths
+        # hand them to the figure path instead of dropping them.
+        info["sparse_grids"] = []
         if info["route"] in ("hybrid", "scanned"):
             _build_scanned(pg, page, model_raster, cfg, ledger, client,
-                           only_gaps=(info["route"] == "hybrid"))
+                           only_gaps=(info["route"] == "hybrid"),
+                           sparse_grids=info["sparse_grids"])
 
         _rejoin_fractions(pg, page, cfg, ledger)
-        _build_tables(pg, page, cfg, ledger, raster, client)
+        _build_tables(pg, page, cfg, ledger, raster, client, sparse_grids=info["sparse_grids"])
         _build_figures(pg, page, raster, info, cfg, ledger, client, fig_dir)
         book.stats.setdefault("furniture", []).extend(info.get("furniture", []))
         book.pages.append(page)
@@ -373,7 +377,7 @@ def _maybe_equation(b: Block, cfg: Config) -> None:
 
 def _build_scanned(pg, page: Page, raster: Optional[Image.Image], cfg: Config,
                    ledger: Ledger, client: OllamaClient,
-                   only_gaps: bool = False) -> None:
+                   only_gaps: bool = False, sparse_grids: Optional[list] = None) -> None:
     if raster is None:
         return
     scale = raster.width / page.width_pt if page.width_pt else 1.0
@@ -416,8 +420,13 @@ def _build_scanned(pg, page: Page, raster: Optional[Image.Image], cfg: Config,
         if ml.kind == "table":
             blk = _md_table_block(ml, bid, page, bbox, cfg)
             if blk is None:
-                ledger.drop(bid, page.page, "unsupported",
-                            "markdown table too sparse")
+                # too sparse to be a table is a drawing, not rubbish: the figure path takes the region and counts it
+                if sparse_grids is not None:
+                    ledger.detect(-1)
+                    sparse_grids.append(tuple(bbox))
+                else:
+                    ledger.drop(bid, page.page, "unsupported",
+                                "markdown table too sparse")
                 continue
         else:
             runs = list(ml.runs)
@@ -535,6 +544,14 @@ def _build_figures(pg, page: Page, raster: Optional[Image.Image], info: Dict,
             continue
         cands.append(tuple(rect))
         sources.append("vector")
+
+    # Grids the table paths found too sparse to be tables (decimal grids, number lines, charts): drawings. Taken as
+    # they are unless another detector already has the same region.
+    for rect in info.get("sparse_grids", []):
+        if any(_overlaps(fitz.Rect(rect), fitz.Rect(c), 0.5) for c in cands):
+            continue
+        cands.append(tuple(rect))
+        sources.append("sparse_grid")
 
     # A published table or a shaded box can have artwork printed inside it too,
     # and its rectangle is claimed before the vector search ever sees it. Look
@@ -1585,8 +1602,67 @@ def _emit_figure(pg, page: Page, rect, bid: str, cfg: Config, ledger: Ledger,
 # Tables
 # ---------------------------------------------------------------------------
 
+def _drawing_regions(pg, page: Page, rect, cfg: Config) -> List[fitz.Rect]:
+    """The drawings inside a region the table finder could not make a table of.
+
+    The region itself is no figure: the "text" strategy's "table" is often the whole page, a graph and a number line
+    among the paragraphs. So the drawings are taken from what is drawn: the vector paths inside the region, grouped by
+    nearness, each group grown to take in the short labels beside it (a number line's ticks, an axis's values). A group
+    with prose inside it (a box drawn round a paragraph) is text that happened to be ruled, and stays text."""
+    r = fitz.Rect(rect)
+    # a straight line has no area (a tick is 0 wide, a number line 0 high), and an empty rectangle meets nothing, so
+    # each path is given a point of thickness first
+    try:
+        paths = [fitz.Rect(d["rect"]) + (-1, -1, 1, 1) for d in pg.get_drawings()]
+    except Exception:
+        paths = []
+    paths = [p & r for p in paths if p.intersects(r)]
+    prose = [fitz.Rect(b.bbox_pt) for b in page.blocks
+             if b.type in ("paragraph", "list_item", "heading") and len((b.text or "").strip()) >= 25
+             and (b.text or "").count(" ") >= 3]
+    # a border drawn round text (an activity box, a panel) is not part of a drawing, and it touches everything inside
+    # it, so it would chain the whole page into one group: leave out any path that encloses prose
+    paths = [p for p in paths if not any(p.contains(pr) for pr in prose)]
+    if len(paths) < cfg.sparse_grid_min_paths:
+        return []
+    gap = cfg.sparse_grid_label_gap_pt
+    # group paths that touch or nearly touch: a graph's axes, ticks and curve are one drawing
+    groups: List[List[fitz.Rect]] = []
+    for p in paths:
+        grown = fitz.Rect(p.x0 - gap / 2, p.y0 - gap / 2, p.x1 + gap / 2, p.y1 + gap / 2)
+        hit = [g for g in groups if any(grown.intersects(q) for q in g)]
+        merged = [p] + [q for g in hit for q in g]
+        groups = [g for g in groups if g not in hit] + [merged]
+    labels = [fitz.Rect(b.bbox_pt) for b in page.blocks
+              if b.type in ("paragraph", "list_item", "equation") and 0 < len((b.text or "").strip()) <= 12]
+    out: List[fitz.Rect] = []
+    for g in groups:
+        if len(g) < cfg.sparse_grid_min_paths:
+            continue
+        drawn = fitz.Rect(g[0])
+        for q in g[1:]:
+            drawn |= q
+        # a rule (dotted or solid) between rows is flat; a drawing has height and width of its own before its labels
+        if drawn.width < 6 or drawn.height < 6:
+            continue
+        for _ in range(2):               # labels of labels: a number, then its decimal under it
+            near = fitz.Rect(drawn.x0 - gap, drawn.y0 - gap, drawn.x1 + gap, drawn.y1 + gap)
+            for bb in labels:
+                if bb.intersects(near):
+                    drawn |= bb
+        if drawn.width < 8 or drawn.height < 8:
+            continue
+        # A drawing's own text is labels: a tick's number, an axis's name. Anything more inside it (a heading, an
+        # exercise's wording, even one short line of it) means the group is a ruled piece of text, which stays text.
+        if any(_overlaps(fitz.Rect(b.bbox_pt), drawn, 0.5) for b in page.blocks
+               if (b.text or "").strip() and (b.type == "heading" or len(b.text.split()) > 2)):
+            continue
+        out.append(drawn)
+    return out
+
+
 def _build_tables(pg, page: Page, cfg: Config, ledger: Ledger,
-                  raster=None, client=None) -> None:
+                  raster=None, client=None, sparse_grids: Optional[list] = None) -> None:
     h_rules, v_rules = tablemod.page_rules(pg, cfg)
     claimed: List[fitz.Rect] = []
 
@@ -1608,14 +1684,22 @@ def _build_tables(pg, page: Page, cfg: Config, ledger: Ledger,
                 continue                     # a diagram already claimed
             ti += 1
             bid = f"p{page.page:03d}_tbl{ti:02d}"
-            ledger.detect()
             blk = tablemod.build_native(pg, tb, rect, page.page, bid, cfg,
                                         h_rules, v_rules)
             if blk is None:
-                ledger.drop(bid, page.page, "unsupported",
-                            "grid found but too sparse to be a table",
-                            list(rect))
+                # A grid too sparse to be a table holds drawings (a decimal grid, a number line, a chart), not rubbish:
+                # the figure path takes the drawn parts, and counts them there, once. A "table" found in aligned
+                # sentences, with nothing drawn in it, is text and stays text.
+                drawings = _drawing_regions(pg, page, rect, cfg) if sparse_grids is not None else []
+                if drawings:
+                    sparse_grids.extend(tuple(d) for d in drawings)
+                else:
+                    ledger.detect()
+                    ledger.drop(bid, page.page, "unsupported",
+                                "grid found but too sparse to be a table",
+                                list(rect))
                 continue
+            ledger.detect()
             seen_boxes.append(rect)
             _absorb_into_table(page, rect, ledger, blk.table)
             page.blocks.append(blk)
