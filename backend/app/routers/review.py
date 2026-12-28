@@ -9,6 +9,7 @@ from ..models import Book, ReviewPage
 from ..security import require
 from ..audit import log
 from .. import content as C
+from .. import extraction_check as EC
 
 router = APIRouter(prefix="/api/review", tags=["review"])
 reviewer = require("reviewer", "super_admin")
@@ -114,7 +115,8 @@ def book(bid: int, db: Session = Depends(get_db), me=Depends(reviewer)):
             "flags": rep.get("needs_review", []), "m2": C.load_extra(b, "m2_report.json"), "to_choose": sum(choose.values()),
             "flag_options": flag_options(), "missing_pages": missing_pages(db, b), "updating_live": bool(b.live_key) and b.status != "live",
             **_drawings_waiting(db, b),
-            "review_note": b.review_note, "reviewed_by": b.reviewed_by, "reviewed_at": b.reviewed_at}
+            "review_note": b.review_note, "reviewed_by": b.reviewed_by, "reviewed_at": b.reviewed_at,
+            "extraction_check": EC.public(EC.current(db, b))}
 
 
 def _has_pdf_page(b, page: int) -> bool:
@@ -429,6 +431,7 @@ def decide_page(bid: int, page: int, decision: str, body: Decision, db: Session 
     if not r:
         raise HTTPException(404, "Page not found")
     if decision == "approve":
+        EC.require_clear(db, b)       # a failed extraction check is acknowledged before anything is approved
         from .. import m2
         waiting = m2.pending_on_page(C.load(b), page)
         if waiting:
@@ -462,6 +465,7 @@ def approve_remaining(bid: int, db: Session = Depends(get_db), me=Depends(review
     """Approve every page still pending (after looking through them). Rejected pages stay rejected."""
     from .. import m2
     b = get_book(db, bid, me); editable(b)
+    EC.require_clear(db, b)
     data = C.load(b)
     n, held = 0, []
     for r in db.query(ReviewPage).filter(ReviewPage.book_id == bid, ReviewPage.status == "pending"):
@@ -499,9 +503,27 @@ def page_list(pages: list[int]) -> str:
     return ", ".join(out)
 
 
+class Acknowledge(BaseModel):
+    reason: str = ""
+
+
+@router.post("/books/{bid}/extraction-check/acknowledge")
+def acknowledge_check(bid: int, body: Acknowledge, db: Session = Depends(get_db), me=Depends(reviewer)):
+    """The reviewer has seen what M1's check reported and says why the book is fine to approve. Recorded with who
+    and when; approving is open from here on. Never needed for a passing run."""
+    b = get_book(db, bid, me); editable(b)
+    row = EC.acknowledge(db, b, me, body.reason)
+    log(db, me, "review.extraction_check_acknowledged", "book", bid, job=row.job_id,
+        failures=row.failures[:10], pages=sorted(int(p) for p in (row.page_issues or {}))[:100],
+        reason=row.acknowledgement[:300])
+    db.commit()
+    return EC.public(row)
+
+
 @router.post("/books/{bid}/publish")
 def publish(bid: int, body: Decision, db: Session = Depends(get_db), me=Depends(reviewer)):
     b = get_book(db, bid, me); editable(b)
+    EC.require_clear(db, b)
     p = progress(db, bid)
     if p["total"] == 0 or p["approved"] != p["total"]:
         raise HTTPException(409, f"Every page must be approved first: {p['approved']} of {p['total']} approved, {p['rejected']} rejected")

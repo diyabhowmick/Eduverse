@@ -296,6 +296,9 @@ def startup():
     if _os.environ.get("EDUVERSE_SKIP_PICTURE_SWEEP") != "1":
         from .picturecheck import sweep_later
         sweep_later(SessionLocal)       # every picture file looked at once, so broken ones are known early (v61)
+    if _os.environ.get("EDUVERSE_SKIP_CHECK_BACKFILL") != "1":
+        from .extraction_check import backfill_later
+        backfill_later(SessionLocal)    # books already in review get their run's extraction check, pages included
     jobs.resume_unfinished()
     from . import tasks
     tasks.start_embedded()

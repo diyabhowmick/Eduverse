@@ -44,6 +44,9 @@ class RunResult:
     files: Dict[str, str] = field(default_factory=dict)
     passed: bool = True
     failures: List[str] = field(default_factory=list)
+    # the pages behind "no page issues: found N": page number -> what is wrong there. Reporting only, so the reviewer
+    # can be shown where to look; nothing in the extraction reads it.
+    page_issues: Dict[int, List[str]] = field(default_factory=dict)
     elapsed: float = 0.0
     coverage: Optional["coverage_mod.Coverage"] = None
 
@@ -230,6 +233,7 @@ def run(input_path: str, out_dir: str, cfg: Optional[Config] = None,
 
     res = RunResult(out_dir=out_dir, book=book, ledger=ledger, stats=stats,
                     files=files, passed=not failures, failures=failures,
+                    page_issues={p: list(v) for p, v in book_check.page_issues.items()},
                     elapsed=elapsed, coverage=cov)
     if cfg.fail_on_gate and failures:
         raise RuntimeError("gate failed: " + "; ".join(failures))

@@ -1244,6 +1244,11 @@ def test_crop_marks_do_not_swallow_the_page():
         p2 = res.book.pages[1].blocks
         figs = [b for b in p2 if b.type == "figure"]
         check("crop-marked page ledger balanced", res.ledger.balanced(), f"imbalance {res.ledger.imbalance()}")
+        # the run hands out the pages behind "no page issues", so the reviewer can be shown where to look
+        check("run result carries its page issues",
+              isinstance(res.page_issues, dict) and all(isinstance(k, int) for k in res.page_issues)
+              and bool(res.page_issues) == any(f.startswith("no page issues") for f in res.failures),
+              f"{res.page_issues} / {res.failures}")
         check("the grid is a figure", any(b.bbox_pt[1] < 310 and b.bbox_pt[3] > 440 for b in figs),
               str([[round(v) for v in b.bbox_pt] for b in figs]))
         check("the banner is not a figure", not any(b.bbox_pt[1] < 530 < b.bbox_pt[3] for b in figs),

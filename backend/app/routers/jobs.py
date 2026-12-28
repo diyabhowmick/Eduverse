@@ -29,13 +29,16 @@ def count_pages(src: Path, name: str) -> int:
     return 0
 
 
-def out(j: Job):
-    return {"id": j.id, "stage": j.stage, "filename": j.filename, "status": j.status, "pages": j.pages,
+def out(j: Job, check_failed: set | None = None):
+    d = {"id": j.id, "stage": j.stage, "filename": j.filename, "status": j.status, "pages": j.pages,
             "pages_done": j.pages_done, "cost_credits": j.cost_credits, "error": j.error, "note": j.note or "",
             "stages": j.stages or {},
             "triggered_by": j.triggered_by, "created_at": j.created_at, "finished_at": j.finished_at,
             "book_id": j.book_id, "book": j.book.title if j.book else "", "book_status": j.book.status if j.book else "",
             "kind": j.kind or ("flow" if j.filename.lower().endswith(".docx") else "book"), "has_extras": bool(j.extras_key)}
+    if check_failed is not None:      # only the job list knows; a single job returned from an action leaves it out
+        d["check_failed"] = j.id in check_failed
+    return d
 
 
 def is_flow_docx(src: Path) -> bool:
@@ -158,6 +161,7 @@ def _run_m1_extract(j: Job, store, job_id: int) -> bytes:
                     pass
         store.put(f"{extras}/m1_specs.json", json.dumps(specs, ensure_ascii=False).encode())
         store.put(f"{extras}/summary.json", json.dumps({"passed": res.passed, "failures": res.failures[:50],
+                                                        "page_issues": {str(p): v for p, v in (getattr(res, "page_issues", None) or {}).items()},
                                                         "elapsed": round(res.elapsed, 1), "stats": {k: v for k, v in res.book.stats.items() if isinstance(v, (int, float, str))}},
                                                        ensure_ascii=False).encode())
         return flow.read_bytes(), specs
@@ -225,6 +229,11 @@ def run_m1(job_id: int):
                 store.put(key, flow); j.book.flow_key = key
                 j.stage = "Convert"; _mark(j, "Convert"); db.commit()
             _rep = ingest_flow(db, j.book, flow)
+            if j.extras_key:
+                # M1's own verdict on this run, kept with the version it produced: a failed check is shown to the
+                # reviewer and holds back approval until acknowledged (extraction_check.py)
+                from .. import extraction_check
+                extraction_check.record_from_summary(db, j, store)
             # A book that had to be split by heading or by page still reaches
             # the reviewer, but the super admin should be told it is not a
             # normal conversion. Kept in its own field: error is only shown on
@@ -326,7 +335,9 @@ def resume_unfinished():
 
 @router.get("")
 def list_jobs(db: Session = Depends(get_db), _=Depends(super_admin)):
-    return [out(j) for j in db.query(Job).order_by(Job.created_at.desc()).all()]
+    from ..extraction_check import failed_job_ids
+    failed = failed_job_ids(db)    # whoever assigns the book sees that its run failed the check
+    return [out(j, failed) for j in db.query(Job).order_by(Job.created_at.desc()).all()]
 
 
 @router.get("/summary")

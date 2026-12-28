@@ -359,6 +359,30 @@ class ReviewPage(Base):
     fixed_by: Mapped[str] = mapped_column(String(160), default="")
 
 
+class ExtractionCheck(Base):
+    """What M1's own check said about one run, and who looked at it.
+
+    One row per M1 job. The reviewer is not the person who ran the job, so a run that failed its check is shown to the
+    reviewer and holds back approval until somebody acknowledges it with a reason. A new run is a new row, starting
+    unacknowledged. The row that counts is the one for the version under review (content_key)."""
+    __tablename__ = "extraction_checks"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    book_id: Mapped[int] = mapped_column(ForeignKey("books.id"), index=True)
+    job_id: Mapped[int | None] = mapped_column(ForeignKey("jobs.id"), nullable=True, unique=True)
+    content_key: Mapped[str] = mapped_column(String(300), default="", index=True)
+    passed: Mapped[bool] = mapped_column(Boolean, default=True)
+    failures: Mapped[list] = mapped_column(JSON, default=list)        # "no page issues: expected 0, found 18"
+    page_issues: Mapped[dict] = mapped_column(JSON, default=dict)     # {"9": ["p009_b003 heading with no level"]}
+    # run: the pages came with the run. recomputed: worked out again from the run's saved book and ledger, for runs
+    # made before the pages were kept. none: neither was possible, only the check names are known.
+    pages_source: Mapped[str] = mapped_column(String(20), default="run")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    acknowledged_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    acknowledged_by: Mapped[str] = mapped_column(String(160), default="")
+    acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    acknowledgement: Mapped[str] = mapped_column(Text, default="")    # why the reviewer approved it anyway
+
+
 class Setting(Base):
     __tablename__ = "settings"
     key: Mapped[str] = mapped_column(String(80), primary_key=True)
