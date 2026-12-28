@@ -81,6 +81,7 @@ export default function Processing() {
                 <td className="num">{num(j.cost_credits)}</td>
                 <td><Tag s={j.status === 'done' ? (j.book_status === 'live' ? 'live' : j.book_status === 'rejected' ? 'rejected' : 'in_review') : j.status}>{stage(j) || undefined}</Tag>
                   {j.status === 'running' && <div className="muted" style={{ fontSize: 12 }}>updating live<span className="dots" /></div>}
+                  {j.check_failed && <div><span className="tag bad" style={{ marginTop: 6 }} title="M1's own check failed for this run. The reviewer is shown what failed and must acknowledge it before approving.">Check failed</span></div>}
                   {j.note && <div className="note" style={{ fontSize: 12, marginTop: 6, maxWidth: 320 }}>{j.note}</div>}</td>
                 <td className="muted">{when(j.created_at)}</td>
                 <td className="acts">

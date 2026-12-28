@@ -204,6 +204,7 @@ export default function Workspace() {
   const [spot, setSpot] = useState(null)   // {ref, box}: a removed item, shown on the original page
   const [pics, setPics] = useState(null)   // pictures to check, for the whole book
   const [picsOpen, setPicsOpen] = useState(false)
+  const [ackOpen, setAckOpen] = useState(false); const [ackWhy, setAckWhy] = useState('')
   useEffect(() => setSpot(null), [page])
   const loadBook = useCallback(() => api('/api/review/books/' + id).then(b => { setBook(b); setPage(p => p ?? wanted ?? (b.pages.find(x => x.status !== 'approved') || b.pages[0])?.page) }), [id, wanted])
   const loadPage = useCallback(() => page != null && api(`/api/review/books/${id}/pages/${page}`).then(r => { setPageErr(''); setPg(r) }).catch(e => setPageErr(e.message || 'This page could not be loaded')), [id, page])
@@ -235,6 +236,13 @@ export default function Workspace() {
   const pageBlocks = pg ? pg.chapters.flatMap(c => c.blocks) : []
   const pageFigs = []; const walkF = bs => bs.forEach(x => { if (x.type === 'figure') pageFigs.push(x); if (x.type === 'box') walkF(x.children) }); walkF(pageBlocks)
   const cur = book.pages[idx]
+  // M1's own check on this run. A failed one is shown before anything else, and approving waits until somebody says
+  // why the book is fine anyway (the server refuses too). A passing run, or no M1 run, shows nothing at all.
+  const xc = book.extraction_check?.passed === false ? book.extraction_check : null
+  const xcHold = !!xc && !xc.acknowledged
+  const xcPages = Object.fromEntries((xc?.pages || []).map(x => [x.page, x.problems]))
+  const holdTip = 'Acknowledge the extraction check first'
+  const when = t => new Date(t + 'Z').toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
   return (
     <div className={'rv' + (book.status === 'in_review' ? '' : ' ro')}>
       <div className="rv-top">
@@ -247,10 +255,20 @@ export default function Workspace() {
         {book.status === 'in_review' ? <div className="rv-acts">
           <button className="btn sm" onClick={() => setFinal('back')}>Send back</button>
           <button className="btn sm" disabled={!book.to_choose} title={book.to_choose ? 'Keep the printed picture wherever no choice is made yet' : 'No pictures left to choose'} onClick={() => keepOriginals(book.to_choose)}>Keep all originals</button>
-          <button className="btn sm" disabled={!p.pending} onClick={async () => (await ask(`Approve the ${p.pending} pages still pending?`, { yes: 'Approve' })) && act(() => api(`/api/review/books/${id}/approve-all-remaining`, { method: 'POST' }), null, r => toast(r.held.length ? `${r.approved} pages approved. Still to choose a picture on page ${r.held.join(', ')}` : `${r.approved} pages approved`, !!r.held.length))}>Approve remaining</button>
-          <button className="btn primary sm" disabled={!allOk || book.missing_pages?.length > 0 || book.pending_drawings > 0 || book.pending_recaps > 0} title={book.missing_pages?.length ? 'Some pages are missing from the digital book' : book.pending_drawings ? 'Some drawings are waiting for a reviewer' : book.pending_recaps ? 'Some recaps are waiting for a reviewer' : allOk ? '' : 'Approve every page first'} onClick={() => setFinal('publish')}>Approve and publish</button>
+          <button className="btn sm" disabled={!p.pending || xcHold} title={xcHold ? holdTip : ''} onClick={async () => (await ask(`Approve the ${p.pending} pages still pending?`, { yes: 'Approve' })) && act(() => api(`/api/review/books/${id}/approve-all-remaining`, { method: 'POST' }), null, r => toast(r.held.length ? `${r.approved} pages approved. Still to choose a picture on page ${r.held.join(', ')}` : `${r.approved} pages approved`, !!r.held.length))}>Approve remaining</button>
+          <button className="btn primary sm" disabled={xcHold || !allOk || book.missing_pages?.length > 0 || book.pending_drawings > 0 || book.pending_recaps > 0} title={xcHold ? holdTip : book.missing_pages?.length ? 'Some pages are missing from the digital book' : book.pending_drawings ? 'Some drawings are waiting for a reviewer' : book.pending_recaps ? 'Some recaps are waiting for a reviewer' : allOk ? '' : 'Approve every page first'} onClick={() => setFinal('publish')}>Approve and publish</button>
         </div> : <div style={{ marginLeft: 'auto' }} className="muted">Read only: this book is not in review</div>}
       </div>
+      {xc && <div className={'rv-note rv-xc ' + (xcHold ? 'bad' : 'warn')}>
+        {xcHold ? <><b>This book failed its extraction check.</b> Look at what is listed before approving anything.</>
+          : <><b>Extraction check failed</b>, acknowledged by {xc.acknowledged_by}{xc.acknowledged_at ? ` on ${when(xc.acknowledged_at)}` : ''}: “{xc.acknowledgement}”</>}
+        <ul>{xc.failures.map((f, i) => <li key={i} title={f.raw}>{f.text}</li>)}</ul>
+        {xc.pages.length > 0 && <div>Pages with problems: {xc.pages.map(x => <button key={x.page} className={'rv-xcp' + (x.page === page ? ' cur' : '')} onClick={() => setPage(x.page)}
+          title={x.problems.map(q => q.text).join('; ')}>{x.page}</button>)}
+          {xc.pages_source === 'recomputed' && <span className="muted"> (worked out again from the saved run)</span>}</div>}
+        {!xc.pages.length && xc.pages_source === 'none' && <div>This run did not keep which pages have problems. Check every page, or ask Super Admin to run the book again so they are listed.</div>}
+        {xcHold && book.status === 'in_review' && <div style={{ marginTop: 6 }}><button className="btn sm" onClick={() => { setAckWhy(''); setAckOpen(true) }}>I have checked these — approve anyway</button></div>}
+      </div>}
       {book.pending_drawings > 0 && <div className="rv-note bad">{book.pending_drawings} drawing{book.pending_drawings === 1 ? ' is' : 's are'} still waiting for a reviewer{book.status === 'in_review' ? ', so this book cannot be published yet' : ''}. <Link to={`${sa ? '/sa' : '/review'}/drawings?book=${book.id}`}>Open them in Drawings</Link></div>}
       {book.pending_recaps > 0 && <div className="rv-note bad">{book.pending_recaps} recap{book.pending_recaps === 1 ? ' is' : 's are'} still waiting for a reviewer{book.status === 'in_review' ? ', so this book cannot be published yet' : ''}. <Link to={`${sa ? '/sa' : '/review'}/recaps?book=${book.id}`}>Open them in Recaps</Link></div>}
       {book.missing_pages?.length > 0 && <div className="rv-note bad">Pages {book.missing_pages.join(', ')} of the uploaded file are not in the digital book, so they cannot be reviewed. Send the book back so it can be converted again.</div>}
@@ -258,8 +276,8 @@ export default function Workspace() {
       {book.status === 'live' && <div className="rv-note">Published{book.reviewed_by ? ` by ${book.reviewed_by}` : ''}. This is the version students read.</div>}
       {book.updating_live && <div className="rv-note">{book.status === 'in_review' ? 'This is a new version of a live book. Students keep reading the published version until you publish this one.' : 'Students are still reading the published version of this book.'}</div>}
       <div className="rv-body">
-        <nav className="rv-pages">{book.pages.map(x => <button key={x.page} className={'rv-p ' + x.status + (x.page === page ? ' cur' : '')} onClick={() => setPage(x.page)} title={`Page ${x.page}${x.flags ? `, ${x.flags} flagged` : ''}`}>
-          {x.page}{x.choose ? <i className="m2" title={`${x.choose} pictures to choose`}>{x.choose}</i> : x.flags ? <i>{x.flags}</i> : null}</button>)}</nav>
+        <nav className="rv-pages">{book.pages.map(x => <button key={x.page} className={'rv-p ' + x.status + (x.page === page ? ' cur' : '')} onClick={() => setPage(x.page)} title={`Page ${x.page}${xcPages[x.page] ? ', extraction check: ' + xcPages[x.page].map(q => q.text).join('; ') : ''}${x.flags ? `, ${x.flags} flagged` : ''}`}>
+          {x.page}{xcPages[x.page] ? <i className="xc">check</i> : x.choose ? <i className="m2" title={`${x.choose} pictures to choose`}>{x.choose}</i> : x.flags ? <i>{x.flags}</i> : null}</button>)}</nav>
         <section className="rv-col"><div className="rv-colh">Original page {page}<span className="muted">{!pg ? '' : pg.original.pdf ? 'Uploaded PDF' : 'M1 extraction'}</span></div>
           <div className="rv-scroll">{pg ? <Original bookId={id} page={page} orig={pg.original} spot={spot?.box} /> : <div className="empty">{pageErr ? 'Page ' + page + ' could not be loaded: ' + pageErr : 'Loading'}</div>}</div></section>
         <section className="rv-col"><div className="rv-colh">Digital book, page {page}<span className="muted">{pg?.chapters.map(c => (c.number ? `Unit ${c.number} ` : 'Opening pages: ') + c.title).join(', ')}</span></div>
@@ -276,11 +294,14 @@ export default function Workspace() {
               {cur.rerun && <span className="muted" style={{ fontSize: 12, marginLeft: 8 }}>Fix: {(book.flag_options?.reruns || []).find(r => r.key === cur.rerun)?.label || cur.rerun}</span>}</div>}
             {cur?.comment && <div className="note" style={{ marginBottom: 10 }}>{cur.comment}</div>}
             {book.status === 'in_review' && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {cur?.status !== 'approved' && <button className="btn primary sm" onClick={() => decide('approve')}>Approve page</button>}
+              {cur?.status !== 'approved' && <button className="btn primary sm" disabled={xcHold} title={xcHold ? holdTip : ''} onClick={() => decide('approve')}>Approve page</button>}
               {cur?.status !== 'rejected' && <button className="btn sm" onClick={() => { setReject(page); setComment(''); setCat(''); setFix('') }}>Flag a problem</button>}
               {cur?.choose > 0 && <button className="btn sm" onClick={() => keepOriginals(cur.choose, page)}>Keep originals on this page</button>}
               {cur?.status !== 'pending' && <button className="btn ghost sm" onClick={() => decide('reopen')}>Reopen</button>}
               <button className="btn ghost sm" onClick={next}>Next page</button></div>}</div>
+          {xcPages[page] && <div className="rv-card bad"><div className="h">Extraction check: problems on this page</div>
+            {xcPages[page].map((q, i) => <div key={i} className="rv-flag" title={q.raw}>{q.text}</div>)}
+            <details className="muted" style={{ fontSize: 12, marginTop: 6 }}><summary>Original messages</summary>{xcPages[page].map((q, i) => <div key={i}><code>{q.raw}</code></div>)}</details></div>}
           {pics?.items.filter(x => x.page === page).length > 0 && <div className="rv-card flag"><div className="h">Pictures to check on this page</div>
             {pics.items.filter(x => x.page === page).map(it => <PictureItem key={it.id} it={it} bookId={id} editable={book.status === 'in_review'} act={act} compact
               onGo={(p, msg) => { msg && toast(msg) }} />)}</div>}
@@ -311,6 +332,13 @@ export default function Workspace() {
             <option value="">Not sure</option>
             {(book.flag_options?.reruns || []).map(r => <option key={r.key} value={r.key}>{r.label}</option>)}
           </select></Field></Modal>}
+      {ackOpen && xc && <Modal title="Approve a book that failed its check" onClose={() => setAckOpen(false)} footer={<><button className="btn" onClick={() => setAckOpen(false)}>Cancel</button>
+        <button className="btn primary" disabled={!ackWhy.trim()} onClick={() => act(() => api(`/api/review/books/${id}/extraction-check/acknowledge`, { method: 'POST', body: { reason: ackWhy } }), 'Extraction check acknowledged', () => setAckOpen(false))}>Acknowledge</button></>}>
+        <p style={{ marginTop: 0 }}>The extraction reported problems with this book:</p>
+        <ul>{xc.failures.map((f, i) => <li key={i} title={f.raw}>{f.text}</li>)}</ul>
+        {xc.pages.length > 0 && <p>On pages {xc.pages.map(x => x.page).join(', ')}.</p>}
+        <p className="muted">Your name, the time and your reason are recorded. If the book is not fine, send it back instead.</p>
+        <Field label="Why is this book fine to approve?"><input className="input" autoFocus value={ackWhy} onChange={e => setAckWhy(e.target.value)} placeholder="Checked each listed page against the printed book" /></Field></Modal>}
       {final && <Modal title={final === 'publish' ? 'Approve and publish' : 'Send the book back'} onClose={() => setFinal(null)} footer={<><button className="btn" onClick={() => setFinal(null)}>Cancel</button>
         <button className="btn primary" onClick={() => act(() => api(`/api/review/books/${id}/${final === 'publish' ? 'publish' : 'send-back'}`, { method: 'POST', body: { comment: note } }), final === 'publish' ? 'Book published' : 'Book sent back', () => nav(home))}>{final === 'publish' ? 'Publish book' : 'Send back'}</button></>}>
         {final === 'publish' ? <p style={{ margin: 0 }}>All {p.total} pages are approved. Publishing makes <b>{book.title}</b> available to schools and students straight away.</p>

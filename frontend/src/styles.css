@@ -363,6 +363,13 @@ tr.m1-changed td:first-child{box-shadow:inset 3px 0 0 var(--red)}
 .rv-acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .rv-note{padding:9px 20px;font-size:13px;background:var(--chrome,var(--panel));border-bottom:1px solid var(--line);color:var(--ink-2)}
 .rv-note.bad{background:var(--red-soft);color:var(--red)}
+/* M1's extraction check: red until acknowledged, amber after */
+.rv-note.warn{background:var(--warn-soft);color:var(--warn-ink)}
+.rv-xc ul{margin:4px 0 6px 18px;padding:0}
+.rv-xcp{border:1px solid currentColor;background:none;color:inherit;border-radius:6px;font:inherit;font-size:12px;padding:0 6px;margin:0 3px 3px 0;cursor:pointer}
+.rv-xcp.cur{outline:2px solid currentColor;font-weight:700}
+.rv-p i.xc{background:var(--red)}
+.rv-card.bad{border-color:var(--red);background:var(--red-soft)}
 /* remove-block control visible without hover, fully on touch screens */
 .rv-x{opacity:.35}
 @media (hover:none){.rv-x{opacity:1}}
