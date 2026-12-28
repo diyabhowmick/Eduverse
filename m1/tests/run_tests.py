@@ -1130,6 +1130,86 @@ def test_sparse_grid_becomes_a_figure():
 
 
 @group
+def test_crop_marks_do_not_swallow_the_page():
+    """Class 7 Maths: InDesign wrote all eight crop marks as one path, whose box is the whole page. The vector search
+    merged every drawing into that box and dropped it as a panel, so the decimal grids on the page were lost. Crop
+    marks are left out of the search; a heading banner and an exercise box stay text, not pictures."""
+    import fitz
+    from eduverse_book2docx.sources import pdf_source as ps
+    cfg = Config()
+    cfg.offline = True
+
+    def crop_marks(pg):
+        W, H = pg.rect.width, pg.rect.height
+        sh = pg.new_shape()                       # one path, eight strokes, one in each corner direction
+        for (a, b) in [((6, 30), (21, 30)), ((W - 21, 30), (W - 6, 30)), ((6, H - 30), (21, H - 30)),
+                       ((W - 21, H - 30), (W - 6, H - 30)), ((30, 6), (30, 21)), ((W - 30, 6), (W - 30, 21)),
+                       ((30, H - 21), (30, H - 6)), ((W - 30, H - 21), (W - 30, H - 6))]:
+            sh.draw_line(a, b)
+        sh.finish(color=(0, 0, 0), width=0.25)
+        sh.commit()
+
+    with tempfile.TemporaryDirectory() as d:
+        pdf = os.path.join(d, "crop.pdf")
+        doc = fitz.open()
+        for n in range(1, 5):
+            pg = doc.new_page(width=595, height=842)
+            crop_marks(pg)
+            pg.insert_textbox(fitz.Rect(56, 80, 520, 200), "Decimal grid or area models can be used to understand "
+                              "the process of addition and subtraction using decimal numbers. " * 2, fontsize=11)
+            if n == 2:
+                for i in range(10):                # a 10 by 10 decimal grid drawn cell by cell, as the book does
+                    for j in range(10):
+                        pg.draw_rect(fitz.Rect(150 + 15 * i, 300 + 15 * j, 165 + 15 * i, 315 + 15 * j),
+                                     color=(0, 0, 0), fill=(0.1, 0.5, 0.8) if i == 0 else None, width=0.5)
+                # a heading banner: a filled bar with the heading on it, and a rule under it
+                pg.draw_rect(fitz.Rect(56, 516, 540, 540), color=None, fill=(0.5, 0.4, 0.7))
+                pg.draw_line((56, 543), (540, 543), color=(0.5, 0.4, 0.7), width=1)
+                pg.insert_text((245, 535), "Exercise 1.1", fontsize=17, fontname="hebo", color=(1, 1, 1))
+            pg.insert_textbox(fitz.Rect(56, 600, 520, 720), "Find the sum of the decimals using a grid model, then "
+                              "check your answer with a partner. " * 2, fontsize=11)
+        doc.save(pdf)
+        doc.close()
+
+        doc = fitz.open(pdf)
+        p = doc[1]
+        cropped = [x for x in p.get_drawings() if fitz.Rect(x["rect"]).width > p.rect.width * 0.9]
+        check("the crop marks are one page-wide path", len(cropped) == 1, str(len(cropped)))
+        check("that path is a print mark", all(ps._is_print_mark(x, p, cfg) for x in cropped))
+        regions = ps._vector_regions(p, cfg, [])
+        check("no vector region spans the page", not any(ps._whole_page(r, p, cfg) for r in regions),
+              str([[round(v) for v in r] for r in regions]))
+        check("the grid is a vector region", any(r.y0 < 310 and r.y1 > 440 and r.x0 < 160 for r in regions),
+              str([[round(v) for v in r] for r in regions]))
+        doc.close()
+
+        res = run(pdf, os.path.join(d, "out"), cfg)
+        p2 = res.book.pages[1].blocks
+        figs = [b for b in p2 if b.type == "figure"]
+        check("crop-marked page ledger balanced", res.ledger.balanced(), f"imbalance {res.ledger.imbalance()}")
+        check("the grid is a figure", any(b.bbox_pt[1] < 310 and b.bbox_pt[3] > 440 for b in figs),
+              str([[round(v) for v in b.bbox_pt] for b in figs]))
+        check("the banner is not a figure", not any(b.bbox_pt[1] < 530 < b.bbox_pt[3] for b in figs),
+              str([[round(v) for v in b.bbox_pt] for b in figs]))
+        check("the banner's heading is still text", any("Exercise 1.1" in (b.text or "") for b in p2 if b.type != "figure"))
+
+
+@group
+def test_watermark_does_not_hide_a_drawing():
+    """A watermark URL printed diagonally across the page covers every drawing on it. Text counts as inside a drawing
+    only when its box lies wholly in it, so the watermark no longer stops a grid being a figure."""
+    import fitz
+    from eduverse_book2docx.sources import pdf_source as ps
+    grid = fitz.Rect(252, 362, 400, 512)
+    watermark = fitz.Rect(21, 141, 604, 724)
+    caption_inside = fitz.Rect(260, 470, 390, 485)
+    check("a page-wide watermark is not inside the grid", not ps._inside(watermark, grid))
+    check("the old test called it inside", ps._overlaps(watermark, grid, 0.5))
+    check("a line of text in the grid is inside it", ps._inside(caption_inside, grid))
+    check("text beside the grid is not inside it", not ps._inside(fitz.Rect(410, 400, 500, 415), grid))
+
+
+@group
 def test_svg_from_spec():
     from eduverse_book2docx import svgdraw
     chart = {"kind": "chart", "chart_type": "bar", "title": "Speed of light",

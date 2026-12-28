@@ -133,6 +133,13 @@ class Config:
 
     # ---- Figures ---------------------------------------------------------
     figure_min_area_frac: float = 0.008   # of page area
+    # Printer's marks (crop marks, registration targets, colour bars) sit in the page's outer edge. A path drawn
+    # wholly inside this band is one of them, and the vector search leaves it out the way furniture is left out of
+    # text: a single path holding all eight crop marks has the whole page as its box and swallowed every drawing.
+    print_mark_band_pt: float = 24.0
+    # A vector region this large in both directions (of the page's width and height) is a failed clustering, not a
+    # figure and not a panel: it is clustered again from what is inside it.
+    whole_page_region_frac: float = 0.9
     # An embedded image is something the publisher placed on purpose, so a
     # small one is a logo or a seal, not noise. Vector fragments need the
     # bigger floor; a native image gets this one.

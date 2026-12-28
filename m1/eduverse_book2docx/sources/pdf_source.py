@@ -949,10 +949,52 @@ def _overlaps(a: fitz.Rect, b: fitz.Rect, frac: float = 0.5) -> bool:
     return inter.get_area() > frac * min(a.get_area(), b.get_area())
 
 
-def _vector_regions(pg, cfg: Config, placed) -> List[fitz.Rect]:
+def _is_print_mark(d, pg, cfg: Config) -> bool:
+    """A path drawn wholly in the page's outer band: a crop mark, a registration target, a colour bar.
+
+    Judged item by item, not by the path's box: InDesign writes all eight crop marks as one path, whose box is then
+    the whole page although every stroke in it sits in a corner."""
+    band = cfg.print_mark_band_pt
+    W, H = pg.rect.width, pg.rect.height
+    items = d.get("items") or []
+    if not items:
+        return False
+    for it in items:
+        boxes = []
+        for p in it[1:]:
+            if isinstance(p, fitz.Point):
+                boxes.append(fitz.Rect(p, p))
+            elif isinstance(p, fitz.Rect):
+                boxes.append(fitz.Rect(p))
+            elif isinstance(p, fitz.Quad):
+                boxes.append(p.rect)
+        if not boxes:
+            return False
+        box = boxes[0]
+        for b in boxes[1:]:
+            box |= b
+        if not (box.x1 <= band or box.x0 >= W - band or box.y1 <= band or box.y0 >= H - band):
+            return False
+    return True
+
+
+def _page_drawings(pg, cfg: Config) -> list:
+    """The page's vector paths without its printer's marks."""
     try:
         drawings = pg.get_drawings()
     except Exception:
+        return []
+    return [d for d in drawings if not _is_print_mark(d, pg, cfg)]
+
+
+def _whole_page(r: fitz.Rect, pg, cfg: Config) -> bool:
+    f = cfg.whole_page_region_frac
+    return r.width >= pg.rect.width * f and r.height >= pg.rect.height * f
+
+
+def _vector_regions(pg, cfg: Config, placed) -> List[fitz.Rect]:
+    drawings = _page_drawings(pg, cfg)
+    if not drawings:
         return []
     rects, lines = [], []
     for d in drawings:
@@ -968,37 +1010,48 @@ def _vector_regions(pg, cfg: Config, placed) -> List[fitz.Rect]:
             continue
         rects.append(r)
 
-    def merge(boxes):
-        out_m: List[fitz.Rect] = []
-        for r in boxes:
-            for i, m in enumerate(out_m):
-                if _near_rect(r, m, 8):
-                    out_m[i] = m | r
-                    break
-            else:
-                out_m.append(r)
-        return out_m
+    def cluster(rects, lines):
+        def merge(boxes):
+            out_m: List[fitz.Rect] = []
+            for r in boxes:
+                for i, m in enumerate(out_m):
+                    if _near_rect(r, m, 8):
+                        out_m[i] = m | r
+                        break
+                else:
+                    out_m.append(r)
+            return out_m
 
-    merged = merge(rects)
-    while True:                          # until stable: one pass missed chains (A near C only through B)
-        again = merge(merged)
-        if len(again) == len(merged):
-            break
-        merged = again
-    # Connectors: a line touching two separate shapes joins them, line included. Before this the line was dropped,
-    # so a box joined to a circle came out as two pictures with no line between them.
-    joined = True
-    while joined and len(merged) > 1:
-        joined = False
-        for ln in lines:
-            touch = [i for i, m in enumerate(merged) if _near_rect(ln, m, 8)]
-            if len(touch) >= 2:
-                box = ln
-                for i in touch:
-                    box = box | merged[i]
-                merged = [m for i, m in enumerate(merged) if i not in touch] + [box]
-                joined = True
+        merged = merge(rects)
+        while True:                          # until stable: one pass missed chains (A near C only through B)
+            again = merge(merged)
+            if len(again) == len(merged):
                 break
+            merged = again
+        # Connectors: a line touching two separate shapes joins them, line included. Before this the line was dropped,
+        # so a box joined to a circle came out as two pictures with no line between them.
+        joined = True
+        while joined and len(merged) > 1:
+            joined = False
+            for ln in lines:
+                touch = [i for i, m in enumerate(merged) if _near_rect(ln, m, 8)]
+                if len(touch) >= 2:
+                    box = ln
+                    for i in touch:
+                        box = box | merged[i]
+                    merged = [m for i, m in enumerate(merged) if i not in touch] + [box]
+                    joined = True
+                    break
+        return merged
+
+    merged = cluster(rects, lines)
+    # A region that spans essentially the whole page is no figure and no panel: the clustering failed, most often
+    # because one path's box is the page (a frame, a page-sized background). Cluster again without such paths, and
+    # leave out whatever still spans the page rather than let it be dropped whole with the drawings inside it.
+    if any(_whole_page(m, pg, cfg) for m in merged):
+        merged = cluster([r for r in rects if not _whole_page(r, pg, cfg)],
+                         [ln for ln in lines if not _whole_page(ln, pg, cfg)])
+        merged = [m for m in merged if not _whole_page(m, pg, cfg)]
     out = []
     for r in merged:
         if r.get_area() < cfg.figure_min_area_frac * pg.rect.get_area():
@@ -1068,18 +1121,25 @@ def _regions_inside_panel(pg, panel, page: Page, cfg: Config) -> List[fitz.Rect]
                         # chain half the page into one imaginary picture
         inner.append(r)
     merged: List[fitz.Rect] = []
+    count: List[int] = []
     for r in inner:
         hit = False
         for i, m in enumerate(merged):
             if _near_rect(r, m, 8):
                 merged[i] = m | r
+                count[i] += 1
                 hit = True
                 break
         if not hit:
             merged.append(r)
+            count.append(1)
     floor = cfg.panel_inner_min_area_frac * pg.rect.get_area()
     out = []
-    for r in merged:
+    for r, k in zip(merged, count):
+        # One drawn shape with text printed on it is a shaded cell or bar behind the text (a table's header row),
+        # the panel's own styling and not artwork: the text stays text.
+        if k == 1 and any(_inside(b.bbox_pt, r, tol=2.0) for b in inside_blocks if (b.text or "").strip()):
+            continue
         if r.get_area() < floor:
             continue
         if r.width < 14 or r.height < 14:
@@ -1165,6 +1225,11 @@ def _is_panel(rect, page: Page, pg=None) -> bool:
     covered = sum(b.width * b.height for b in inside)
     area = rect.get_area()
     if area > 0 and covered / area > 0.18:
+        return True
+    # A heading banner ("Exercise 1.1" on a coloured bar) or an exercise box ("Try this" and its questions) can be
+    # mostly empty, and a small icon drawn in its corner, yet a heading or a sentence wholly inside it makes it text in a
+    # box, not a drawing. Its inside is still searched for artwork once it is set aside as a panel.
+    if any(b.type == "heading" or len(re.findall(r"[A-Za-z]{2,}", b.text or "")) >= 4 for b in inside):
         return True
     # A shaded side panel of short entries (a Keywords list) covers little of
     # its area, but nothing is drawn inside it except its own background, so
@@ -1612,10 +1677,7 @@ def _drawing_regions(pg, page: Page, rect, cfg: Config) -> List[fitz.Rect]:
     r = fitz.Rect(rect)
     # a straight line has no area (a tick is 0 wide, a number line 0 high), and an empty rectangle meets nothing, so
     # each path is given a point of thickness first
-    try:
-        paths = [fitz.Rect(d["rect"]) + (-1, -1, 1, 1) for d in pg.get_drawings()]
-    except Exception:
-        paths = []
+    paths = [fitz.Rect(d["rect"]) + (-1, -1, 1, 1) for d in _page_drawings(pg, cfg)]
     paths = [p & r for p in paths if p.intersects(r)]
     prose = [fitz.Rect(b.bbox_pt) for b in page.blocks
              if b.type in ("paragraph", "list_item", "heading") and len((b.text or "").strip()) >= 25
@@ -1654,7 +1716,9 @@ def _drawing_regions(pg, page: Page, rect, cfg: Config) -> List[fitz.Rect]:
             continue
         # A drawing's own text is labels: a tick's number, an axis's name. Anything more inside it (a heading, an
         # exercise's wording, even one short line of it) means the group is a ruled piece of text, which stays text.
-        if any(_overlaps(fitz.Rect(b.bbox_pt), drawn, 0.5) for b in page.blocks
+        # Inside means the text's box lies wholly in the drawing: a watermark printed diagonally across the page
+        # covers every drawing on it without being inside any of them.
+        if any(_inside(b.bbox_pt, drawn) for b in page.blocks
                if (b.text or "").strip() and (b.type == "heading" or len(b.text.split()) > 2)):
             continue
         out.append(drawn)
