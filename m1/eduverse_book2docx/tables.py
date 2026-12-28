@@ -21,7 +21,7 @@ import numpy as np
 
 from .config import Config
 from .schema import Block, Run, TableCell, TableData
-from .structure import merge_runs
+from .structure import line_angle, merge_runs, rotated_mark
 from .textclean import clean
 
 BOLD_FLAG = 1 << 4
@@ -86,13 +86,20 @@ def rules_in(rect, h_rules, v_rules, cfg: Config) -> Tuple[bool, bool]:
 # Native extraction
 # ---------------------------------------------------------------------------
 
-def _spans_of(pg) -> List[Dict]:
+def _spans_of(pg, rotated_marks=None, cfg: Optional[Config] = None) -> List[Dict]:
     out: List[Dict] = []
     d = pg.get_text("rawdict")
+    min_deg = cfg.rotated_text_min_deg if cfg else 5.0
     for blk in d.get("blocks", []):
         if blk.get("type") != 0:
             continue
         for line in blk.get("lines", []):
+            if rotated_marks and abs(line_angle(line.get("dir"))) >= min_deg:
+                # a watermark set diagonally across the page lands in whichever cell holds its centre: leave it out
+                text = "".join(s.get("text") if "text" in s else "".join(c.get("c", "") for c in s.get("chars", []))
+                               for s in line.get("spans", []))
+                if rotated_mark(clean(text, keep_breaks=False), rotated_marks):
+                    continue
             for span in line.get("spans", []):
                 raw = (span.get("text") if "text" in span else
                        "".join(c.get("c", "") for c in span.get("chars", [])))
@@ -200,14 +207,14 @@ def _index_of(v: float, bounds: List[float], tol: float = 3.0) -> int:
 
 
 def build_native(pg, tb, rect, page_no: int, bid: str, cfg: Config,
-                 h_rules, v_rules) -> Optional[Block]:
+                 h_rules, v_rules, rotated_marks=None) -> Optional[Block]:
     """One PyMuPDF table into a TableData with runs, spans and real widths."""
     raw_cells = [c for c in (getattr(tb, "cells", None) or []) if c]
     data = tb.extract() or []
     if not raw_cells and not data:
         return None
 
-    spans = _spans_of(pg)
+    spans = _spans_of(pg, rotated_marks, cfg)
 
     if raw_cells:
         xs, ys = grid_from_cells(raw_cells)

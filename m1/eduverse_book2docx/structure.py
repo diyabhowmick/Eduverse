@@ -7,6 +7,8 @@ all vote. Reading order comes from column detection, not from raw y order.
 
 from __future__ import annotations
 
+import difflib
+import math
 import re
 from collections import Counter
 from typing import Dict, List, Optional, Tuple
@@ -730,6 +732,7 @@ def find_repeating_furniture(book, cfg) -> Dict[str, int]:
     """
     seen: Dict[str, set] = {}
     pos: Dict[str, set] = {}
+    rot: Dict[str, set] = {}
     cols = _text_columns(book)
     for page in book.pages:
         for b in page.blocks:
@@ -738,6 +741,9 @@ def find_repeating_furniture(book, cfg) -> Dict[str, int]:
             t = (b.text or "").strip()
             if not t or len(t) > 60 or never_furniture(t, cfg):
                 continue
+            # A rotated line repeating across pages is a watermark, wherever it sits: body text is never rotated
+            if "rotated" in b.flags:
+                rot.setdefault(_rotated_key(t), set()).add(page.page)
             # Only outside the body text: the top and bottom bands, or a narrow block out in the side margin. Being
             # narrow is not enough: in a maths book every operator and bare number in the body is narrow and repeats.
             edge, side = _furniture_place(b, page, cols.get(page.page))
@@ -756,7 +762,33 @@ def find_repeating_furniture(book, cfg) -> Dict[str, int]:
     # spot on three pages are furniture however few pages that is.
     out.update({k: len(v) for k, v in pos.items()
                 if len(v) >= cfg.furniture_min_same_spot_pages})
+    out.update({k: len(v) for k, v in rot.items()
+                if len(v) >= cfg.furniture_rotated_min_pages})
     return out
+
+
+def _rotated_key(text: str) -> str:
+    return f"~{_furniture_key(text)}"
+
+
+def line_angle(direction) -> float:
+    """Degrees from horizontal, from a text line's writing direction (PyMuPDF's "dir")."""
+    dx, dy = (direction or (1.0, 0.0))[:2]
+    return math.degrees(math.atan2(dy, dx))
+
+
+def rotated_mark(text: str, marks) -> Optional[str]:
+    """The repeating rotated mark this text is, if any: its key, or None.
+
+    A near match counts. A watermark's letters can be read one short on a page ("www.kalvinews.om") when one of them
+    lands among other text, and it is still the same watermark."""
+    k = _rotated_key((text or "").strip())
+    if k in marks:
+        return k
+    for m in marks:
+        if m.startswith("~") and difflib.SequenceMatcher(None, k, m).ratio() >= 0.9:
+            return m
+    return None
 
 
 def _position_key(text: str, b: Block) -> str:
@@ -785,6 +817,9 @@ def drop_furniture(book, ledger, cfg) -> int:
                 key = _furniture_key(t)
                 if edge and key not in repeats:
                     key = _position_key(t, b)
+                rk = rotated_mark(t, repeats) if "rotated" in b.flags else None
+                if rk:
+                    key, edge = rk, True     # a repeating watermark: furniture wherever it sits
                 if (edge or side) and key in repeats:
                     ledger.drop(b.id, page.page, "furniture_header",
                                 f"{t[:40]} (on {repeats[key]} pages)",

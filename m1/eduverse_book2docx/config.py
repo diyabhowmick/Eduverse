@@ -61,6 +61,10 @@ class Config:
     front_matter_max_pages: int = 8   # cover, copyright and contents
     caption_max_gap_pt: float = 40.0
     furniture_min_same_spot_pages: int = 3
+    # Body text is never set at an angle. A rotated line (a watermark printed diagonally across the page) that
+    # repeats on this many pages is furniture wherever it sits, not only in the top and bottom bands.
+    furniture_rotated_min_pages: int = 3
+    rotated_text_min_deg: float = 5.0     # a line turned further than this from horizontal is rotated
     vlm_table_kinds: tuple = ("table",)   # model kinds offered to as_table
     text_only_min_line_pt: float = 6.5
     label_max_font_pt: float = 14.0

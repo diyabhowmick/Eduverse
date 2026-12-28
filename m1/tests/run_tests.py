@@ -1079,6 +1079,63 @@ def test_furniture_spares_maths_and_labels():
 
 
 @group
+def test_rotated_watermark_is_furniture():
+    """Class 7 Maths prints "www.kalvinews.com" diagonally across the middle of every page. Outside the top and bottom
+    bands it survived the furniture test, came out as a heading on 27 pages and was glued into table cells. A rotated
+    line that repeats on three pages is furniture wherever it sits; body text is never rotated."""
+    import fitz
+    check("a 45 degree line is rotated", abs(structure.line_angle((0.707, 0.707)) - 45) < 0.5)
+    check("a level line is not", structure.line_angle((1.0, 0.0)) == 0)
+    marks = {"~www.example-mark.com"}
+    check("the mark read one letter short still matches",
+          structure.rotated_mark("www.example-mark.om", marks) == "~www.example-mark.com")
+    check("other text does not match", structure.rotated_mark("Symmetry", marks) is None)
+
+    cfg = Config()
+    cfg.offline = True
+    with tempfile.TemporaryDirectory() as d:
+        pdf = os.path.join(d, "wm.pdf")
+        doc = fitz.open()
+        for n in range(1, 5):
+            pg = doc.new_page(width=595, height=842)
+            pg.insert_textbox(fitz.Rect(56, 90, 520, 200), "Decimal numbers are added column by column, the "
+                              "tenths under the tenths and the hundredths under the hundredths. " * 2, fontsize=11)
+            pg.insert_text((280, 300), "=", fontsize=12)
+            pg.insert_text((300, 330), "100", fontsize=12)
+            if n == 2:                         # a ruled table whose middle cell holds the page's centre
+                for i in range(4):
+                    pg.draw_line((150, 380 + 30 * i), (450, 380 + 30 * i), width=0.8)
+                for x in (150, 250, 350, 450):
+                    pg.draw_line((x, 380), (x, 470), width=0.8)
+                for r, row in enumerate([("Number", "Tenths", "Hundredths"), ("0.25", "2", "5"),
+                                         ("1.07", "0", "7")]):
+                    for c, cell in enumerate(row):
+                        pg.insert_text((160 + 100 * c, 400 + 30 * r), cell, fontsize=10)
+            pg.insert_textbox(fitz.Rect(56, 600, 520, 720), "Check each answer by adding the numbers again in "
+                              "the opposite order, as a partner would. " * 2, fontsize=11)
+            # the watermark: diagonal, through the middle of the page, light grey
+            pg.insert_text((150, 560), "www.example-mark.com", fontsize=30, color=(0.85, 0.85, 0.85),
+                           morph=(fitz.Point(150, 560), fitz.Matrix(-45)))
+        doc.save(pdf)
+        doc.close()
+
+        res = run(pdf, os.path.join(d, "out"), cfg)
+        texts = [(p.page, b.type, b.text or "") for p in res.book.pages for b in p.blocks if b.type != "table"]
+        cells = [c.text for p in res.book.pages for b in p.blocks if b.type == "table" and b.table
+                 for c in b.table.cells]
+        check("watermark ledger balanced", res.ledger.balanced(), f"imbalance {res.ledger.imbalance()}")
+        check("the watermark is in no text block", not any("example-mark" in t for _, _, t in texts),
+              str([x for x in texts if "example-mark" in x[2]]))
+        check("the watermark is in no table cell", not any("example-mark" in c for c in cells), str(cells))
+        check("the table kept its cells", "Hundredths" in cells and "0.25" in cells, str(cells))
+        check("= and 100 mid-page survive on every page",
+              sum(1 for _, _, t in texts if t.strip() == "=") == 4
+              and sum(1 for _, _, t in texts if t.strip() == "100") == 4,
+              str([t for _, _, t in texts if len(t.strip()) <= 3]))
+        check("the body text survives", sum(1 for _, _, t in texts if "Decimal numbers" in t) == 4)
+
+
+@group
 def test_code_fences_stripped():
     from eduverse_book2docx.ocr import strip_code_fences
     md = "```markdown\n# Decimals\nA number line shows tenths.\n```"

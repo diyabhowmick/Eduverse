@@ -7,6 +7,7 @@ box, which is what rules 13 to 20 require.
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Sequence, Tuple
@@ -69,6 +70,7 @@ class Line:
     is_title: bool = False
     spans: List[dict] = field(default_factory=list)
     is_fraction: bool = False
+    angle: float = 0.0               # degrees from horizontal, from the line's writing direction
 
     @property
     def x0(self): return self.bbox[0]
@@ -266,10 +268,12 @@ def read_lines(page_dict) -> List[Line]:
             dominant = max(colors, key=colors.get) if colors else None
             if dominant and colors[dominant] < total * 0.6:
                 dominant = None
+            dx, dy = (line.get("dir") or (1.0, 0.0))[:2]
             out.append(Line(bbox=tuple(line["bbox"]), text=text, runs=runs,
                             max_size=max_size,
                             bold_frac=(bold_chars / total) if total else 0.0,
-                            color=dominant, spans=spans))
+                            color=dominant, spans=spans,
+                            angle=math.degrees(math.atan2(dy, dx))))
     return _drop_shadow_lines(_reseat_bullets(out))
 
 
@@ -344,7 +348,7 @@ def _line_from_spans(spans: List[dict], src: Line) -> Line:
     return Line(bbox=bb, text="".join(parts), runs=runs,
                 max_size=max_size or src.max_size,
                 bold_frac=(bold_chars / total) if total else 0.0,
-                color=dominant, spans=list(spans))
+                color=dominant, spans=list(spans), angle=src.angle)
 
 
 def _span_chars(sp: dict) -> List[dict]:
@@ -438,8 +442,11 @@ def fold_fraction_lines(lines: List[Line], rules, cfg=None) -> Tuple[List[Line],
     down = getattr(cfg, "fraction_leg_max_drop_pt", 17.0) if cfg else 17.0
     max_chars = getattr(cfg, "fraction_leg_max_chars", 40) if cfg else 40
 
+    min_deg = getattr(cfg, "rotated_text_min_deg", 5.0) if cfg else 5.0
     index: List[Tuple[Line, dict, dict]] = []
     for l in lines:
+        if abs(l.angle) >= min_deg:
+            continue    # a line set at an angle (a diagonal watermark) has no part in a level fraction
         for sp in l.spans:
             for ch in _span_chars(sp):
                 index.append((l, sp, ch))

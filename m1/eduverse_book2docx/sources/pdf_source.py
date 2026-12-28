@@ -27,7 +27,7 @@ from .. import mathtools
 from ..mathtools import find_math_spans, looks_like_formula, prepare
 from ..ollama_client import OllamaClient
 from ..schema import (Block, Book, FigureMeta, Page, Run, TableCell, TableData)
-from ..structure import SizeProfile, is_numbered_caption, merge_runs
+from ..structure import SizeProfile, _rotated_key, is_numbered_caption, line_angle, merge_runs
 from ..textclean import broken_ratio, clean, font_family
 
 BOLD_FLAG = 1 << 4
@@ -71,6 +71,7 @@ def extract(path: str, out_dir: str, cfg: Config, ledger: Ledger,
     profile.finalise()
 
     # pass 2: build blocks
+    rotated_marks = _rotated_marks(doc, cfg)
     for pno in range(doc.page_count):
         pg = doc[pno]
         info = raw_pages[pno]
@@ -102,7 +103,8 @@ def extract(path: str, out_dir: str, cfg: Config, ledger: Ledger,
                            sparse_grids=info["sparse_grids"])
 
         _rejoin_fractions(pg, page, cfg, ledger)
-        _build_tables(pg, page, cfg, ledger, raster, client, sparse_grids=info["sparse_grids"])
+        _build_tables(pg, page, cfg, ledger, raster, client, sparse_grids=info["sparse_grids"],
+                      rotated_marks=rotated_marks)
         _build_figures(pg, page, raster, info, cfg, ledger, client, fig_dir)
         book.stats.setdefault("furniture", []).extend(info.get("furniture", []))
         book.pages.append(page)
@@ -278,6 +280,8 @@ def _build_native(pg, page: Page, info: Dict, cfg: Config, ledger: Ledger,
             b.flags.append("in_panel")
         if g.is_title:
             b.flags.append("box_title")
+        if g.lines and all(abs(ln.angle) >= cfg.rotated_text_min_deg for ln in g.lines):
+            b.flags.append("rotated")     # set at an angle: a diagonal watermark, never body text
         classify_text_block(b, page, profile, cfg, max_size,
                             bold_frac > 0.6, color)
         if g.is_title and b.type == "paragraph":
@@ -1725,8 +1729,30 @@ def _drawing_regions(pg, page: Page, rect, cfg: Config) -> List[fitz.Rect]:
     return out
 
 
+def _rotated_marks(doc, cfg: Config) -> frozenset:
+    """Short rotated lines that repeat on several pages: a watermark set diagonally across every page.
+
+    Body text is never rotated, so a rotated line on this many pages is furniture. Found once for the whole book,
+    before any page is read, so the table reader can leave it out of the cells it lands in."""
+    pages: Dict[str, set] = {}
+    for pno in range(doc.page_count):
+        try:
+            d = doc[pno].get_text("dict")
+        except Exception:
+            continue
+        for blk in d.get("blocks", []):
+            for line in blk.get("lines", []):
+                if abs(line_angle(line.get("dir"))) < cfg.rotated_text_min_deg:
+                    continue
+                t = "".join(s.get("text", "") for s in line.get("spans", [])).strip()
+                if t and len(t) <= 60:
+                    pages.setdefault(_rotated_key(t), set()).add(pno)
+    return frozenset(k for k, v in pages.items() if len(v) >= cfg.furniture_rotated_min_pages)
+
+
 def _build_tables(pg, page: Page, cfg: Config, ledger: Ledger,
-                  raster=None, client=None, sparse_grids: Optional[list] = None) -> None:
+                  raster=None, client=None, sparse_grids: Optional[list] = None,
+                  rotated_marks: Optional[frozenset] = None) -> None:
     h_rules, v_rules = tablemod.page_rules(pg, cfg)
     claimed: List[fitz.Rect] = []
 
@@ -1749,7 +1775,7 @@ def _build_tables(pg, page: Page, cfg: Config, ledger: Ledger,
             ti += 1
             bid = f"p{page.page:03d}_tbl{ti:02d}"
             blk = tablemod.build_native(pg, tb, rect, page.page, bid, cfg,
-                                        h_rules, v_rules)
+                                        h_rules, v_rules, rotated_marks=rotated_marks)
             if blk is None:
                 # A grid too sparse to be a table holds drawings (a decimal grid, a number line, a chart), not rubbish:
                 # the figure path takes the drawn parts, and counts them there, once. A "table" found in aligned
