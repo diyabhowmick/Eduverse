@@ -13,6 +13,11 @@
 /* the covers are dark artwork: on the dark card a faint light edge keeps their outline (Book3D's own shading kept) */
 [data-theme=dark] .hm-book .b3-cv{box-shadow:inset 4px 0 0 rgba(255,255,255,.06),inset 7px 0 6px -4px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.16)}
 .hm .hello{margin-bottom:0}
+/* type scale (student Home first): heading, subtitle, card titles, stats. The greys are the light theme's; dark keeps
+   its own lighter muted text, which #6B6576 would sink on a dark card */
+.hm .hello h1{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.hm .hello .muted{font-size:15px}
+:root:not([data-theme=dark]) .hm .hello .muted{color:#6B6576}
 .hm .hm-note{margin:0}
 
 /* ---------- Home's cards (.ev-card gives the fill, radius, shadow and dark edge) ---------- */
@@ -20,7 +25,7 @@
 .hm .ev-icon-sq.white{background:#fff}
 .hm-head{display:flex;align-items:center;gap:12px}
 .hm-ht{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.hm-ht b{font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hm-ht b{font-size:16px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hm-muted{font-size:12px;color:var(--ev-text-muted)}
 .hm-gap{margin-top:10px;font-size:12.5px}
 .hm-rule{margin:14px 0;border:0;border-top:1px solid var(--ev-hairline)}
@@ -45,8 +50,9 @@
 .hm-stat{display:flex;align-items:center;gap:12px;min-width:172px;padding:12px 30px 12px 18px}
 /* the icons stand on the card, no tile: the clock and the check thin outlines in the text colour, the flame in colour */
 .hm-ic{flex:none;display:grid;place-items:center;width:24px;height:24px;color:var(--ev-text)}
-.hm-stat b{display:block;font-size:14px;font-weight:700;color:var(--ev-text)}
-.hm-stat small{display:block;font-size:10.5px;color:var(--ev-text-muted)}
+.hm-stat b{display:block;font-size:25px;font-weight:700;letter-spacing:-.02em;color:var(--ev-text)}
+.hm-stat small{display:block;font-size:13px;color:var(--ev-text-muted)}
+:root:not([data-theme=dark]) .hm-stat small{color:#6B6576}
 .hm-stat.fill .hm-ic{color:var(--ev-accent)}   /* today's goal reached */
 
 /* ---------- the hero (Home.jsx's HeroBanner): ev.css's hero banner (.ev-hero, 7:1, a size container: cqw is 1% of its
