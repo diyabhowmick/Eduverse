@@ -141,7 +141,13 @@ function TeacherShell() {
   )
 }
 
-const ST_NAV = [['', 'home', 'Home'], ['universe', 'star', 'My universe'], ['map', 'target', 'Learning map'], ['books', 'book', 'My books'], ['notebook', 'note', 'Notebook'], ['board', 'pen', 'Whiteboard'], ['videos', 'play', 'Videos'], ['revise', 'repeat', 'Revise'], ['progress', 'chart', 'Progress'], ['store', 'price', 'Store']]   // My avatar opens from the avatar in the top bar
+const ST_NAV = [
+  ['', 'home', 'Home'],
+  ['__group', 'Learning'], ['universe', 'star', 'My universe'], ['map', 'target', 'Learning map'], ['progress', 'chart', 'Progress'],
+  ['__group', 'Books & study'], ['books', 'book', 'My books'], ['notebook', 'note', 'Notebook'], ['revise', 'repeat', 'Revise'],
+  ['__group', 'Tools'], ['board', 'pen', 'Whiteboard'], ['videos', 'play', 'Videos'],
+  ['store', 'price', 'Store'],
+]   // My avatar opens from the avatar in the top bar
 
 function StudentShell() {
   // One request per page change, as the revise count always was: it also carries the topbar's book, streak and stars.
