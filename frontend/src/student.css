@@ -277,11 +277,9 @@ a.hb-item:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 :root[data-portal="student"] .acc a{display:inline-flex;align-items:center;min-height:var(--tap)}
 /* the narrow rail (the reader) is 68px wide: its foot gives the 44px buttons room */
 :root[data-portal="student"] .shell.collapsed .rail-foot{padding-left:12px;padding-right:12px}
-/* the student sidebar: a warm dark gradient, lighter item text, the active page a solid red pill. Only the student
-   portal; the admin, teacher and reviewer sidebars keep polish.css as it is */
-:root[data-portal="student"] .rail{background:linear-gradient(180deg,#17121A 0%,#1C1218 60%,#221016 100%)}
-:root[data-portal="student"] .nav .grp{color:#7E7589}
-:root[data-portal="student"] .nav a{color:#D8D3E0;font-size:14.5px}
+/* the student sidebar: larger items and the active page a solid red pill. Only the student portal; the gradient and
+   the text colours are every portal's (premium.css) */
+:root[data-portal="student"] .nav a{font-size:14.5px}
 :root[data-portal="student"] .nav a.active{background:#C8102E;color:#fff;font-size:15px;font-weight:600;box-shadow:none}
 :root[data-portal="student"] .nav a.active svg{color:#fff}
 :root[data-portal="student"] .brand{font-size:17px;font-weight:700}
