@@ -47,7 +47,7 @@
   /* the sidebar and the dark bars: the old blue-blacks turned warm at the same luminance, so only the hue moves
      (rail #15171C/#101217 0.00856/0.00605 -> 0.00834/0.00682; bar #16181D 0.00913 -> #1C1712 0.00903).
      The rail since: a warmer wine-dark gradient in three stops, the same in every portal. */
-  --rail-top:#17121A; --rail-mid:#1C1218; --rail-bottom:#221016; --bar-dark:23,24,26;
+  --rail-top:#17121A; --rail-mid:#1C1218; --rail-bottom:#30101C; --bar-dark:23,24,26;
   /* the quiet text on the surfaces that are dark in both themes (the sidebar, the sign-in art): the warm grey of dark's
      --ink-3, a step dimmer. It replaces a cool #6E7584 from before the warm palette (3.18-4.12:1 there); 5.19:1 at worst,
      on the sign-in story's score card, 5.95:1 on the sidebar */
@@ -99,7 +99,7 @@
 .rail{background:linear-gradient(180deg,var(--rail-top) 0%,var(--rail-mid) 60%,var(--rail-bottom) 100%)}
 /* the sidebar's text, every portal: item text and the group headings. The active item and the sizes stay per portal */
 .nav a{color:#D8D3E0}
-.nav .grp{color:#8A8194}   /* 4.90:1 at worst, on the rail's #221016 end */
+.nav .grp{color:#8A8194}   /* 4.64:1 at worst, on the rail's #30101C foot */
 [data-theme=dark] .topbar{background:rgba(var(--bar-dark),.82)}
 @media (max-width:900px){[data-theme=dark] .tabbar{background:rgba(var(--bar-dark),.94)}}
 
