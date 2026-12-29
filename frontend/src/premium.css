@@ -99,7 +99,7 @@
 .rail{background:linear-gradient(180deg,var(--rail-top) 0%,var(--rail-mid) 60%,var(--rail-bottom) 100%)}
 /* the sidebar's text, every portal: item text and the group headings. The active item and the sizes stay per portal */
 .nav a{color:#D8D3E0}
-.nav .grp{color:#7E7589}
+.nav .grp{color:#8A8194}   /* 4.90:1 at worst, on the rail's #221016 end */
 [data-theme=dark] .topbar{background:rgba(var(--bar-dark),.82)}
 @media (max-width:900px){[data-theme=dark] .tabbar{background:rgba(var(--bar-dark),.94)}}
 
