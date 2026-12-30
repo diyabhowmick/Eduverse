@@ -24,7 +24,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # backend/, so "app" imports
 
 from fastapi.testclient import TestClient                  # noqa: E402
-from sqlalchemy import create_engine                       # noqa: E402
+from sqlalchemy import create_engine, event, text          # noqa: E402
 from sqlalchemy.orm import sessionmaker                    # noqa: E402
 
 from app import m1  # noqa: E402,F401                     puts eduverse_book2docx on the path
@@ -32,7 +32,7 @@ from app.config import settings                            # noqa: E402
 from app.db import get_db                                  # noqa: E402
 from app.main import app                                   # noqa: E402
 from app.models import (AuditLog, Base, Book, Job, MockAttempt, Question, QuestionPaper, QuestionProgress,  # noqa: E402
-                        ReviewPage, StudentProgress, User, ChapterQuestion)
+                        ReviewPage, StudentProgress, User, ChapterQuestion, ExtractionCheck)
 from app.security import current_user                      # noqa: E402
 from eduverse_book2docx.ledger import Ledger               # noqa: E402
 
@@ -157,6 +157,27 @@ def test_a_never_published_book_goes_completely(w):
     assert a.target_id == str(bid) and a.detail["approved_pages"] == 2 and a.detail["files_removed"] == 8
     assert w.files() == sorted([*w.files(f"books/{other.id}/"), *w.files(f"covers/{other.id}/"), *w.files(f"m1/{other.id}/"),
                                 *w.files(f"originals/{other.id}/"), f"deleted/books/{bid}/ledger.jsonl"])
+
+
+@world
+def test_a_book_with_an_extraction_check_can_be_deleted(w):
+    """extraction_checks.job_id references jobs.id: the check rows go with the book, before its jobs. Postgres enforces
+    the key; SQLite only with foreign_keys on, so this test turns it on (else it passes with the rows left behind)."""
+    eng = w.db.get_bind()
+    event.listen(eng, "connect", lambda con, _: con.execute("PRAGMA foreign_keys=ON"))
+    eng.dispose()
+    assert w.db.execute(text("PRAGMA foreign_keys")).scalar() == 1
+    b = w.book(status="in_review"); bid = b.id
+    j = w.db.query(Job).filter(Job.book_id == bid).one()
+    w.db.add(ExtractionCheck(book_id=bid, job_id=j.id, content_key=b.content_key, passed=False,
+                             failures=["no page issues: expected 0, found 3"], page_issues={"9": ["p009_b003 heading with no level"]}))
+    w.db.add(ExtractionCheck(book_id=bid, job_id=None, content_key="books/older/v0", passed=True))   # a row with no job
+    w.db.commit()
+    r = w.http.delete(f"/api/books/{bid}"); assert r.status_code == 200, r.text
+    w.db.expire_all()
+    assert w.db.get(Book, bid) is None and not w.db.query(Job).filter(Job.book_id == bid).count()
+    assert not w.db.query(ExtractionCheck).filter(ExtractionCheck.book_id == bid).count()
+    assert r.json()["rows"]["extraction checks"] == 2
 
 
 @world
