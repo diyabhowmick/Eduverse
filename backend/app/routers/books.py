@@ -306,6 +306,7 @@ def delete_book(bid: int, db: Session = Depends(get_db), me=Depends(super_admin)
     gone("recaps and drawings", db.query(M.ChapterExtra).filter(M.ChapterExtra.book_id == bid))
     gone("review pages", db.query(M.ReviewPage).filter(M.ReviewPage.book_id == bid))
     gone("preparation jobs", db.query(M.PrepJob).filter(M.PrepJob.book_id == bid))
+    gone("extraction checks", db.query(M.ExtractionCheck).filter(M.ExtractionCheck.book_id == bid))   # before the jobs they name
     gone("conversion jobs", db.query(M.Job).filter(M.Job.book_id == bid))
     kept = db.query(M.AiUsage).filter(M.AiUsage.book_id == bid).update({M.AiUsage.book_id: None}, synchronize_session=False)
     for pack in db.query(Book).filter(Book.track == "exam"):
