@@ -1,3 +1,31 @@
+# v72 (2 Jan 2027): Second brain is now called Falak
+
+Falak: the sky, and the path the sun and moon travel in. Only the name and its line ("Know what you know") change. Addresses (`/student/brain`), tables and file names stay the same, so saved links and data keep working.
+
+# v71 (2 Jan 2027): the map holds only what was studied
+
+1. **Topics inside topics.** AWS, then ECS, then instance types. Eddy files each thing in its place and asks when he cannot tell. Anything can be moved or renamed. Nothing unstudied is on the map: a goal's skill list is only a guide on the Goals page.
+2. **Only what you took in.** From a video, reel or page: your notes. From a talk: what you said, worked out or followed. A transcript alone is never mapped.
+3. **Teach-back.** "Explain it to Eddy": he says what is right, missing and wrong, asks one follow up, then decides. Passing turns the star bright.
+4. **Log real work.** The strongest star. It counts only when you say what you did and what you chose, or why.
+5. **Fading.** A bright star fades after 30 days, then 60, 120 and at most 180 as you keep proving it. A one question recap brings it back.
+6. **Sky or Tree.** The same map as a flow.
+
+Changed: a solved challenge now means Understood; Applied comes from real work only. New: `brain_teach`, `brain_skills.parent_id`, `brain_ideas.path/unsure/kind`, all added on startup.
+
+# v70 (1 Jan 2027): Second brain
+
+For adults with their own account (not school accounts, not under 18s). Menu: Second brain. New accounts that pick "Grow in my career" at sign up open on it.
+
+1. **Goals and skills.** Several goals at once. CTO, CMO, CEO, COO, Sales and Content writer have built-in skill lists, so they work without an AI key; other goals are drafted by Eddy and can be edited. A skill two goals need is one skill.
+2. **Own API key.** Claude or ChatGPT, checked when saved, encrypted (`hardening.seal`), never sent back or logged. Monthly token limit. There is no fallback to EduVerse's key. Set `SETTINGS_KEY` in production: changing it (or `JWT_SECRET` when it is not set) makes saved keys unreadable.
+3. **Talk.** Eddy is given the learner's goals, levels and what they kept before. "Save what I learned to my map" suggests ideas; only kept ideas reach the map.
+4. **Add.** YouTube, Instagram and other links, transcripts, text and spoken notes. A saved YouTube video or public reel plays inside EduVerse (the sites' own players; `frame-src` allows www.instagram.com) with notes beside it that save by themselves (`brain_sources.notes`). Nothing is downloaded from those sites. Installed on Android, EduVerse appears in the share menu (`public/manifest.json`).
+5. **Challenges.** Saved, Understood, Applied. Only an applied answer turns a star bright.
+6. **Map.** The learner's own 3D map on the Knowledge Universe engine. The shared universe is not changed.
+
+Files: `models_brain.py`, `brain.py`, `brain_ai.py`, `routers/brain.py`, `pages/student/Brain.jsx`, `brain.css`, `tests/test_brain.py`. Eleven new tables, all `brain_*`, created on startup; no existing table changes.
+
 # v69 (15 Dec): Demo build: six features for the live demo
 
 Turn it on with `EDUVERSE_DEMO=1`. Real books and the live AI are not touched; demo content lives in one demo school.

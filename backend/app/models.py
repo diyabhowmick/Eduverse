@@ -788,3 +788,4 @@ def _scrub_question(mapper, connection, q):
 # Knowledge Universe tables live in their own module; imported here so create_all sees them.
 from .models_universe import *  # noqa: E402,F401,F403
 from .models_board import *  # noqa: E402,F401,F403
+from .models_brain import *  # noqa: E402,F401,F403

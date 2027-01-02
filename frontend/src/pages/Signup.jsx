@@ -13,7 +13,7 @@ export default function Signup() {
   const levels = v.track === 'exam' ? ['school', 'degree', 'competitive'] : ['school', 'degree']
   async function submit(e) {
     e.preventDefault(); setErr(''); setBusy(true)
-    try { const r = await api('/api/auth/signup', { method: 'POST', body: v }); auth.set(r.token, r.user); nav('/student/store') }
+    try { const r = await api('/api/auth/signup', { method: 'POST', body: v }); auth.set(r.token, r.user); nav(v.track === 'growth' ? '/student/brain' : '/student/store') }
     catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
   if (tx && !tx.public_signup) return <div className="login"><section className="login-form"><div><h1>Sign up is closed</h1><p className="muted">Ask your school or college for an account.</p><Link to="/login/student">Back to sign in</Link></div></section></div>
@@ -36,9 +36,10 @@ export default function Signup() {
           <div className="field"><label>Phone (optional)</label><input className="input" value={v.phone} onChange={set('phone')} /></div>
           <div className="field"><label>Password</label><input className="input" type="password" autoComplete="new-password" minLength={8} value={v.password} onChange={set('password')} required /></div>
           <div className="field"><label>I want to</label><div className="seg">
-            <button type="button" className={v.track === 'textbook' ? 'on' : ''} onClick={() => setV(x => ({ ...x, track: 'textbook', level: x.level === 'competitive' ? 'school' : x.level }))}>Study my textbooks</button>
-            <button type="button" className={v.track === 'exam' ? 'on' : ''} onClick={() => setV(x => ({ ...x, track: 'exam' }))}>Prepare for an exam</button></div></div>
-          <div className="field"><label>Level</label>{sel('level', levels.map(l => [l, tx?.levels[l] || l]), 'Pick one')}</div>
+            <button type="button" className={v.track === 'textbook' ? 'on' : ''} onClick={() => setV(x => ({ ...x, track: 'textbook', level: ['competitive', 'work'].includes(x.level) ? 'school' : x.level }))}>Study my textbooks</button>
+            <button type="button" className={v.track === 'exam' ? 'on' : ''} onClick={() => setV(x => ({ ...x, track: 'exam', level: x.level === 'work' ? 'school' : x.level }))}>Prepare for an exam</button>
+            <button type="button" className={v.track === 'growth' ? 'on' : ''} onClick={() => setV(x => ({ ...x, track: 'growth', level: 'work' }))}>Grow in my career</button></div></div>
+          {v.track !== 'growth' && <div className="field"><label>Level</label>{sel('level', levels.map(l => [l, tx?.levels[l] || l]), 'Pick one')}</div>}
           {v.level === 'school' && <div className="grid2">
             <div className="field"><label>Board</label>{sel('board', tx?.boards || [], 'Pick your board')}</div>
             <div className="field"><label>Class</label>{sel('grade', (tx?.grades || []).map(g => [g, 'Class ' + g]), 'Pick')}</div></div>}

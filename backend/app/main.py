@@ -4,7 +4,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from .config import settings
 from .db import Base, engine, SessionLocal
-from .routers import auth, admins, schools, pricing, books, jobs, platform, analytics, school, requests, explain, review, reviewers, student, teacher, pipeline, exams, learn, tests, voice, study, issues, reviewtools, drawings, recaps, universe as universe_routes, portrait as portrait_routes, boards as board_routes, videos as video_routes, demo as demo_routes
+from .routers import auth, admins, schools, pricing, books, jobs, platform, analytics, school, requests, explain, review, reviewers, student, teacher, pipeline, exams, learn, tests, voice, study, issues, reviewtools, drawings, recaps, universe as universe_routes, portrait as portrait_routes, boards as board_routes, videos as video_routes, demo as demo_routes, brain as brain_routes
 from .seed import ensure_core
 from .content import ContentMissing
 from fastapi.middleware.gzip import GZipMiddleware
@@ -139,6 +139,7 @@ app.include_router(board_routes.trouter)
 app.include_router(board_routes.prouter)
 app.include_router(video_routes.router)
 app.include_router(demo_routes.router)
+app.include_router(brain_routes.router)
 
 
 @app.get("/api/taxonomy")

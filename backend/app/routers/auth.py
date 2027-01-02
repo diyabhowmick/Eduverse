@@ -9,6 +9,7 @@ from ..security import check_pw, make_token, current_user, hash_pw, set_session_
 from ..defaults import FEATURES
 from ..audit import log
 from .. import hardening as H
+from .brain import allowed as brain_allowed
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -54,7 +55,7 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
     log(db, user, "login", "user", user.id, ip=ip)
     db.commit()
     tok = make_token(user); set_session_cookie(response, tok, request)
-    return {"token": tok, "user": {"id": user.id, "name": user.name, "email": user.email, "role": user.role, "school": user.school.name if user.school else "",
+    return {"token": tok, "user": {"id": user.id, "name": user.name, "email": user.email, "role": user.role, "school": user.school.name if user.school else "", "brain": brain_allowed(user), "track": (user.profile or {}).get("track", ""),
                                                 "nickname": (user.profile or {}).get("nickname", "") if hasattr(user, "profile") else ""}}
 
 
@@ -80,7 +81,11 @@ def signup(body: SignupIn, request: Request, response: Response, db: Session = D
         raise HTTPException(422, "Enter a valid email")
     if db.query(User).filter(User.email == email).first():
         raise HTTPException(409, "An account with this email already exists. Sign in instead.")
-    if body.track not in ("textbook", "exam") or body.level not in ("school", "degree", "competitive"):
+    if body.track == "growth":      # a working adult learning for their own goals: the second brain
+        if body.age_group != "adult":
+            raise HTTPException(422, "Growing in your career is for learners aged 18 or older")
+        body.level = "work"
+    elif body.track not in ("textbook", "exam") or body.level not in ("school", "degree", "competitive"):
         raise HTTPException(422, "Pick what you are studying")
     prof = {k: (getattr(body, k) or "").strip() for k in ("track", "level", "board", "grade", "exam", "university", "course")}
     # A record of consent: who agreed, when, from where. A minor's account carries their guardian's consent.
@@ -92,7 +97,7 @@ def signup(body: SignupIn, request: Request, response: Response, db: Session = D
     log(db, u, "student.signup", "user", u.id, **{k: v for k, v in prof.items() if k != "consent"}, consent_by=prof["consent"]["by"])
     db.commit()
     tok = make_token(u); set_session_cookie(response, tok, request)
-    return {"token": tok, "user": {"id": u.id, "name": u.name, "email": u.email, "role": u.role, "school": ""}}
+    return {"token": tok, "user": {"id": u.id, "name": u.name, "email": u.email, "role": u.role, "school": "", "brain": brain_allowed(u), "track": prof["track"]}}
 
 
 @router.post("/refresh")

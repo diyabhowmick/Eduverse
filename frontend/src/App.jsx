@@ -60,6 +60,7 @@ const RDrawings = lazy(() => import('./pages/reviewer/Drawings'))
 const RTestBooks = lazy(() => import('./pages/reviewer/Tests').then(m => ({ default: m.TestBooks })))
 const SMap = lazy(() => import('./pages/student/LearningMap'))
 const SADemo = lazy(() => import('./pages/Demo'))
+const SBrain = lazy(() => import('./pages/student/Brain'))
 const SUniverse = lazy(() => import('./pages/student/universe/Universe'))
 const RUniverse = lazy(() => import('./pages/reviewer/Universe'))
 const SPicture = lazy(() => import('./pages/student/Picture'))
@@ -157,13 +158,16 @@ function StudentShell() {
   // way back to the book. On Home the bar keeps its place, with the mark a phone shows there when nothing else does.
   // Videos leave the menu, and any video stops, when the school turns them off or an exam window starts.
   useEffect(() => { if (status?.videos === false) stopVideo() }, [status?.videos])
-  const nav = status?.videos === false ? ST_NAV.filter(n => n[0] !== 'videos') : ST_NAV
+  const base = status?.videos === false ? ST_NAV.filter(n => n[0] !== 'videos') : ST_NAV
+  // Falak (the second brain) is for adults with their own account (the server decides: user.brain). A session from before it existed has no answer yet and gets the link.
+  const own = !u?.school && u?.brain !== false
+  const nav = own ? [base[0], ['brain', 'ai', 'Falak'], ...base.slice(1)] : base
   const home = loc.pathname.replace(/\/+$/, '') === '/student'
   // Home's bar also holds the search field: the student's books, their sections and notes (TopTools.jsx)
   const bar = home ? <div className="st-bar"><img className="topbar-mark" src="/brand/eduverse_mark.png" alt="EduVerse" /><TopSearch /></div> : <StatusBar s={status} />
   return (
     <Layout nav={nav} base="/student" role={u?.school || 'Learner'} loginPath="/login/student" collapse={loc.pathname.includes('/read/')} counts={{ revise: status?.due || 0 }} topbar={bar} avatar={<MyAvatar />} onAvatar={() => setYouOpen(true)} avatarLabel="You: my avatar and my data" tools={<Bell />} avatarMenu>
-      <Routes><Route index element={<SHome />} /><Route path="universe" element={<SUniverse />} /><Route path="map" element={<SMap />} /><Route path="map/:id" element={<SMap />} /><Route path="books" element={<SBooks />} /><Route path="store" element={<SStore />} /><Route path="notebook" element={<SNotebook />} /><Route path="board" element={<SBoard />} /><Route path="board/:id" element={<SBoard />} /><Route path="videos" element={<SVideos />} /><Route path="revise" element={<SRevise />} /><Route path="progress" element={<SProgress />} /><Route path="picture" element={<><SHome /><SPicture /></>} /><Route path="read/:id" element={<SReader />} /><Route path="exam/:id" element={<SExam />} /><Route path="test/:bid/:ch" element={<STest />} /><Route path="result/:aid" element={<SResult />} /></Routes>
+      <Routes><Route index element={u?.track === 'growth' && own ? <Navigate to="/student/brain" replace /> : <SHome />} /><Route path="brain/*" element={<SBrain />} /><Route path="universe" element={<SUniverse />} /><Route path="map" element={<SMap />} /><Route path="map/:id" element={<SMap />} /><Route path="books" element={<SBooks />} /><Route path="store" element={<SStore />} /><Route path="notebook" element={<SNotebook />} /><Route path="board" element={<SBoard />} /><Route path="board/:id" element={<SBoard />} /><Route path="videos" element={<SVideos />} /><Route path="revise" element={<SRevise />} /><Route path="progress" element={<SProgress />} /><Route path="picture" element={<><SHome /><SPicture /></>} /><Route path="read/:id" element={<SReader />} /><Route path="exam/:id" element={<SExam />} /><Route path="test/:bid/:ch" element={<STest />} /><Route path="result/:aid" element={<SResult />} /></Routes>
       <VideoDock />
       {youOpen && <YouMenu onClose={() => setYouOpen(false)} onAvatar={() => setAvatarOpen(true)} onSignOut={() => { auth.clear(); location.href = '/login/student' }} />}
       {avatarOpen && <Suspense fallback={null}><SAvatarPanel onClose={() => setAvatarOpen(false)} /></Suspense>}
@@ -225,6 +229,9 @@ function SessionGate() {
 }
 
 const Guard = ({ role, to, children }) => auth.token && auth.user()?.role === role ? children : <Navigate to={to} replace />
+
+// A link shared into the installed app before signing in waits here until the Add page opens (pages/student/Brain.jsx).
+try { if (!auth.token && location.pathname === '/student/brain/add' && location.search) sessionStorage.setItem('ev_brain_share', location.search.slice(1)) } catch { /* private mode */ }
 
 export default function App() {
   return (

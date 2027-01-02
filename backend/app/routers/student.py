@@ -475,6 +475,7 @@ def store_book(bid: int, db: Session = Depends(get_db), me=Depends(student)):
 def my_data(db: Session = Depends(get_db), me=Depends(student)):
     """Everything EduVerse holds about this learner, as one file they can keep."""
     from ..models import ExplanationVote, StudentDay, Note, SavedExplanation, Mistake, Board
+    from ..brain import export as brain_export
     log(db, me, "student.data_export", "user", me.id); db.commit()
     return {"account": {"name": me.name, "email": me.email, "phone": me.phone, "created_at": me.created_at, "last_login": me.last_login,
                         "organisation": me.school.name if me.school else "", "profile": me.profile or {}},
@@ -488,7 +489,8 @@ def my_data(db: Session = Depends(get_db), me=Depends(student)):
             "mistakes": [{"question": f"{m.qsource}:{m.question_id}", "topic": m.topic, "my_answer": m.my_answer, "wrong": m.wrong_count, "not_sure": m.not_sure,
                           "status": m.status} for m in db.query(Mistake).filter(Mistake.user_id == me.id)],
             "boards": [{"title": b.title, "book_id": b.book_id, "chapter": b.chapter, "paper": b.paper, "pages": b.pages, "at": b.updated_at}
-                       for b in db.query(Board).filter(Board.user_id == me.id)]}
+                       for b in db.query(Board).filter(Board.user_id == me.id)],
+            "second_brain": brain_export(db, me.id)}
 
 
 @router.post("/me/delete-request")
